@@ -5,7 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
 const corsHeaders = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
+  'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, x-supabase-api-version',
   'content-type': 'application/json; charset=utf-8',
   'vary': 'origin',
 }
@@ -14,9 +14,15 @@ function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: corsHeaders })
 }
 
-async function hashIp(ip: string) {
-  const bytes = new TextEncoder().encode(ip || 'unknown')
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
+async function hashIp(ip: string, secret: string) {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip || 'unknown'))
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
@@ -74,7 +80,7 @@ Deno.serve(async (req) => {
 
   const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   const ip = req.headers.get('cf-connecting-ip')?.trim() || forwarded || 'unknown'
-  const ipHash = await hashIp(ip)
+  const ipHash = await hashIp(ip, serviceKey)
 
   const { data, error } = await supabase.rpc('ingest_public_form_submission', {
     p_slug: slug,
