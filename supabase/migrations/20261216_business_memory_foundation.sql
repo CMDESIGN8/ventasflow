@@ -31,6 +31,12 @@ create index if not exists idx_business_knowledge_search
     to_tsvector('simple', coalesce(title, '') || ' ' || coalesce(content, '') || ' ' || coalesce(normalized_key, ''))
   );
 
+-- Composite unique keys must exist before the provenance foreign keys are declared.
+create unique index if not exists idx_conversations_id_business
+  on public.conversations (id, business_id);
+create unique index if not exists idx_messages_id_business
+  on public.messages (id, business_id);
+
 -- Each knowledge item can cite multiple original messages. This keeps the
 -- provenance auditable and allows future re-evaluation when source messages change.
 create table if not exists public.business_knowledge_sources (
@@ -54,11 +60,6 @@ create index if not exists idx_business_knowledge_sources_knowledge
 create index if not exists idx_business_knowledge_sources_message
   on public.business_knowledge_sources (business_id, message_id);
 
--- Composite unique keys allow the provenance table to enforce tenant consistency.
-create unique index if not exists idx_conversations_id_business
-  on public.conversations (id, business_id);
-create unique index if not exists idx_messages_id_business
-  on public.messages (id, business_id);
 
 alter table public.business_knowledge enable row level security;
 alter table public.business_knowledge_sources enable row level security;
