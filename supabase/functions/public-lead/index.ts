@@ -95,12 +95,29 @@ Deno.serve(async (req) => {
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
 
   if (req.method === 'GET') {
-    const slug = new URL(req.url).searchParams.get('slug')?.trim().toLowerCase()
+    const url = new URL(req.url)
+    const slug = url.searchParams.get('slug')?.trim().toLowerCase()
+    const sessionId = url.searchParams.get('sessionId')?.trim() || ''
     if (!slug || slug.length > 100) return json({ error: 'Comercio no encontrado' }, 404)
     const { data, error } = await supabase.from('businesses').select('name').eq('slug', slug).maybeSingle()
     if (error) return json({ error: 'No se pudo cargar el comercio' }, 500)
     if (!data) return json({ error: 'Comercio no encontrado' }, 404)
-    return json({ businessName: data.name })
+    if (uuidPattern.test(sessionId)) {
+      const { data: context, error: contextError } = await supabase.rpc('get_public_chat_context', {
+        p_slug: slug, p_session_id: sessionId, p_query: '',
+      })
+      if (contextError) {
+        console.error('Public chat history lookup failed:', contextError.message)
+        return json({ error: 'No pudimos recuperar la conversación.' }, 500)
+      }
+      const messages = Array.isArray(context?.messages) ? context.messages.map((item: {direction?: string; body?: string; received_at?: string}) => ({
+        text: item.body || '',
+        time: item.received_at ? new Date(item.received_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '',
+        direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
+      })) : []
+      return json({ businessName: data.name, messages })
+    }
+    return json({ businessName: data.name, messages: [] })
   }
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405)
 
