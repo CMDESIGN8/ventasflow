@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.public-lead]
 verify_jwt = false
+
+[functions.whatsapp-send]
+verify_jwt = true
