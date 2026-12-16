@@ -171,13 +171,11 @@ function PublicForm({slug}) {
  const [businessName,setBusinessName]=useState('');
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
- const [sent,setSent]=useState(false);
+ const [sentMessages,setSentMessages]=useState([]);
  const [error,setError]=useState('');
  const [draft,setDraft]=useState('');
- const [messages,setMessages]=useState([]);
- const [contact,setContact]=useState({name:'',phone:''});
- const [captureStep,setCaptureStep]=useState('conversation');
- const [firstMessage,setFirstMessage]=useState('');
+ const [sessionId]=useState(()=>crypto.randomUUID());
+ const [conversationStarted,setConversationStarted]=useState(false);
  const scrollRef=React.useRef(null);
  useEffect(()=>{
   let active=true;
@@ -193,88 +191,44 @@ function PublicForm({slug}) {
   })();
   return()=>{active=false};
  },[slug]);
- useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[messages]);
- const timeNow=()=>new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
- const addBubble=(from,text,list)=>[...list,{from,text,time:timeNow()}];
- const extractPhone=text=>{
-  const match=text.match(/(?:\+?\d[\d\s().-]{7,}\d)/);
-  if(!match)return '';
-  const digits=match[0].replace(/\D/g,'');
-  return digits.length>=8&&digits.length<=15?digits:'';
- };
- const persistConversation=async(transcript,details)=>{
+ useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[sentMessages]);
+ const sendMessage=async(value=draft)=>{
+  const message=value.trim();
+  if(!message||busy)return;
   setBusy(true);setError('');
   try{
    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead`,{
     method:'POST',headers:{'content-type':'application/json',apikey:supabaseKey},
-    body:JSON.stringify({slug,name:details.name,phone:details.phone,title:(transcript.find(m=>m.from==='visitor')?.text||'Consulta desde el chat').slice(0,180),notes:transcript.map(m=>`${m.from==='visitor'?'Cliente':'Asistente'}: ${m.text}`).join('\n').slice(0,2000),website:''})
+    body:JSON.stringify({slug,sessionId,message,website:''})
    });
    const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||'No pudimos registrar la conversación. Intentá nuevamente.');
-   setSent(true);
-  }catch(err){setError(err.message||'No pudimos enviar tu consulta.')}
+   if(!response.ok)throw new Error(data.error||'No pudimos guardar tu mensaje. Intentá nuevamente.');
+   setSentMessages(prev=>[...prev,{text:message,time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
+   setDraft('');
+   if(!conversationStarted)setConversationStarted(true);
+  }catch(err){setError(err.message||'No pudimos enviar tu mensaje.')}
   finally{setBusy(false)}
- };
- const sendMessage=(value=draft)=>{
-  const text=value.trim();
-  if(!text||busy||sent)return;
-  let next=addBubble('visitor',text,messages);
-  if(!firstMessage)setFirstMessage(text);
-  setDraft('');
-  const phone=extractPhone(text);
-  let nextContact={...contact};
-  let nextStep=captureStep;
-  let reply='';
-  if(phone){
-   nextContact.phone=phone;
-   if(!nextContact.name){
-    nextStep='name';
-    reply='¡Gracias! Ya tengo tu número. ¿Me decís tu nombre para identificar la consulta?';
-   }else{
-    next=[...next, {from:'merchant',text:'¡Perfecto! Ya tengo tus datos. Estoy dejando tu consulta registrada para que el comercio pueda continuar.',time:timeNow()}];
-    setMessages(next);setContact(nextContact);setCaptureStep('complete');
-    persistConversation(next,nextContact);
-    return;
-   }
-  }else if(captureStep==='name'){
-   const cleaned=text.replace(/^(me llamo|soy|mi nombre es)\s+/i,'').trim();
-   if(cleaned.length>=2&&cleaned.length<=100&&!/[?¿]/.test(cleaned)){
-    nextContact.name=cleaned;
-    nextStep='phone';
-    reply='Gracias, '+cleaned+' 😊 ¿A qué número de WhatsApp pueden contactarte? Podés escribirlo acá mismo.';
-   }else{
-    reply='Para identificar tu consulta, ¿me compartís tu nombre?';
-   }
-  }else if(captureStep==='phone'){
-   reply='No llegué a identificar un número de teléfono. ¿Podés escribirlo con código de área?';
-  }else{
-   nextStep='name';
-   reply='¡Gracias por escribirnos! Te leo. Para que el equipo pueda identificar tu consulta, ¿cómo te llamás?';
-  }
-  if(reply)next=addBubble('merchant',reply,next);
-  setMessages(next);setContact(nextContact);setCaptureStep(nextStep);
  };
  if(loading)return <div className="public-page"><div className="public-brand"><div className="brand-mark">V</div><b>VENTA FLOW</b></div><div className="public-card">Conectando con {businessName||'el comercio'}…</div></div>;
  return <div className="public-chat-page">
   <div className="public-chat-shell">
    <header className="public-chat-header">
     <div className="public-chat-avatar">{(businessName||'C').slice(0,1).toUpperCase()}</div>
-    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Asistente virtual</span></div>
+    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Canal de consultas</span></div>
     <span className="public-chat-brand">VENTA FLOW</span>
    </header>
-   {sent?<div className="public-chat-success"><div className="success-check"><Check size={25}/></div><h2>¡Conversación registrada!</h2><p>Gracias por escribir a {businessName}. El comercio recibió tu consulta y podrá continuar desde VENTA FLOW.</p></div>:<>
-    <div className="public-chat-thread" ref={scrollRef}>
-     <div className="chat-day-label">HOY</div>
-     <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Soy el asistente virtual de {businessName||'este comercio'}.</p><p>Contame con tus palabras qué necesitás. Podés escribir libremente, no hace falta completar un formulario.</p><small>Ahora</small></div></div>
-     {messages.map((m,i)=><div className={`public-chat-row ${m.from==='visitor'?'visitor':''}`} key={i}><div className={`public-chat-bubble ${m.from}`}><p>{m.text}</p><small>{m.time} {m.from==='visitor'?'✓✓':''}</small></div></div>)}
-    </div>
-    {error&&<div className="public-chat-error" role="alert">{error}</div>}
-    <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
-     <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder={captureStep==='name'?'Escribí tu nombre…':captureStep==='phone'?'Escribí tu WhatsApp…':'Escribí tu mensaje…'} aria-label="Escribí tu mensaje" maxLength="1800" disabled={busy}/>
-     <button className="public-chat-send" type="submit" disabled={!draft.trim()||busy}><ArrowUpRight size={18}/></button>
-    </form>
-    <div className="public-chat-privacy">Conversación con un asistente virtual. Tus datos se comparten con {businessName||'el comercio'} para responder tu consulta.</div>
-   </>}
+   <div className="public-chat-thread" ref={scrollRef}>
+    <div className="chat-day-label">HOY</div>
+    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Estás en el canal de consultas de {businessName||'este comercio'}.</p><p>Escribinos con tus propias palabras. Podés hacer una consulta y seguir agregando mensajes como en un chat. No hace falta completar un formulario ni dejar tus datos para empezar.</p><small>Ahora</small></div></div>
+    {sentMessages.map((m,i)=><div className="public-chat-row visitor" key={i}><div className="public-chat-bubble visitor"><p>{m.text}</p><small>{m.time} ✓✓</small></div></div>)}
+    {conversationStarted&&<div className="public-chat-row"><div className="public-chat-bubble merchant"><p>Tu conversación quedó registrada. Podés seguir escribiendo acá; el comercio verá los mensajes en su bandeja de VENTA FLOW.</p><small>Recibido</small></div></div>}
+   </div>
+   {error&&<div className="public-chat-error" role="alert">{error}</div>}
+   <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
+    <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Escribí tu mensaje…" aria-label="Escribí tu mensaje" maxLength="1800" disabled={busy}/>
+    <button className="public-chat-send" type="submit" disabled={!draft.trim()||busy}>{busy?'…':<ArrowUpRight size={18}/>}</button>
+   </form>
+   <div className="public-chat-privacy">Tus mensajes se guardan para que {businessName||'el comercio'} pueda atender tu consulta.</div>
   </div>
   <div className="public-chat-footer">Una conversación de <b>{businessName||'tu comercio'}</b> · Organizado con <b>VENTA FLOW</b></div>
  </div>
