@@ -26,6 +26,40 @@ async function hashIp(ip: string, secret: string) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+function buildGenericReply(input: string) {
+  const text = input.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
+  const has = (...terms: string[]) => terms.some((term) => text.includes(term))
+
+  if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello)([!.,? ]|$)/.test(text)) {
+    return '¡Hola! 😊 Gracias por escribirnos. Soy el asistente virtual del comercio. ¿En qué podemos ayudarte?'
+  }
+  if (/^(muchas )?gracias([!., ]|$)/.test(text)) {
+    return '¡De nada! 😊 Estamos para ayudarte. Si te queda alguna duda, escribinos cuando quieras.'
+  }
+  if (has('horario', 'abren', 'abierto', 'abren hoy', 'hasta que hora', 'cierran')) {
+    return '¡Claro! 😊 Para no pasarte un horario incorrecto, el equipo del comercio tiene que confirmártelo. ¿Querés consultar por el horario de hoy o por otro día?'
+  }
+  if (has('pago', 'pagar', 'tarjeta', 'transferencia', 'efectivo', 'cuotas', 'mercado pago')) {
+    return '¡Buena consulta! 😊 Los medios de pago y las opciones de cuotas pueden variar según el comercio. ¿Qué forma de pago tenías en mente? El equipo te confirma las opciones disponibles.'
+  }
+  if (has('envio', 'envian', 'envian a', 'delivery', 'domicilio', 'retirar', 'retiro', 'entrega')) {
+    return '¡Por supuesto! 😊 Para orientarte mejor, ¿a qué localidad o zona sería el envío o retiro? El comercio te confirma las opciones disponibles.'
+  }
+  if (has('precio', 'cuanto sale', 'cuanto cuesta', 'valor', 'presupuesto', 'cotizacion')) {
+    return '¡Claro! 😊 ¿Me contás qué producto o servicio te interesa y, si corresponde, qué modelo o variante buscás? Así el comercio puede confirmarte el precio correcto.'
+  }
+  if (has('stock', 'disponible', 'disponibilidad', 'tienen', 'hay')) {
+    return '¡Dale! 😊 ¿Qué producto estás buscando? Si podés, indicame también modelo, talle, color o alguna característica. El comercio podrá confirmarte la disponibilidad.'
+  }
+  if (has('pedido', 'compra', 'seguimiento', 'demora', 'no llego')) {
+    return '¡Claro, te ayudamos! 😊 ¿Tenés un número de pedido o el nombre con el que realizaste la compra? No compartas datos de tarjetas ni contraseñas.'
+  }
+  if (has('producto', 'servicio', 'informacion')) {
+    return '¡Por supuesto! 😊 Contanos qué producto o servicio te interesa y qué te gustaría saber. Vamos a ayudarte a encaminar la consulta.'
+  }
+  return '¡Gracias por escribirnos! 😊 Contanos un poquito más sobre lo que necesitás y te orientamos. Si hace falta confirmar un dato específico, el equipo del comercio podrá responderte desde VENTA FLOW.'
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { status: 200, headers: corsHeaders })
 
@@ -97,5 +131,34 @@ Deno.serve(async (req) => {
   if (data?.status === 'invalid') return json({ error: 'Revisá el mensaje e intentá nuevamente.' }, 400)
   if (data?.status === 'rate_limited') return json({ error: 'Recibimos muchos mensajes desde este dispositivo. Probá nuevamente en unos minutos.' }, 429)
 
-  return json({ ok: true, conversationId: data?.conversation_id })
+  const reply = buildGenericReply(message)
+
+  // Save the automatic response in the same conversation so the merchant can
+  // see the complete exchange in the VENTA FLOW inbox.
+  const { data: conversation, error: conversationError } = await supabase
+    .from('conversations')
+    .select('business_id')
+    .eq('id', data?.conversation_id)
+    .maybeSingle()
+
+  if (conversationError || !conversation?.business_id) {
+    console.error('Public chat conversation lookup failed:', conversationError?.message)
+    return json({ error: 'Tu mensaje quedó registrado, pero no pudimos preparar la respuesta.' }, 500)
+  }
+
+  const { error: replyError } = await supabase.from('messages').insert({
+    business_id: conversation.business_id,
+    conversation_id: data?.conversation_id,
+    direction: 'outbound',
+    message_type: 'text',
+    body: reply,
+    received_at: new Date().toISOString(),
+  })
+
+  if (replyError) {
+    console.error('Public chat reply persistence failed:', replyError.message)
+    return json({ error: 'Tu mensaje quedó registrado, pero no pudimos responder automáticamente.' }, 500)
+  }
+
+  return json({ ok: true, conversationId: data?.conversation_id, reply })
 })

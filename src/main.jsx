@@ -203,7 +203,12 @@ function PublicForm({slug}) {
    });
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'No pudimos guardar tu mensaje. Intentá nuevamente.');
-   setSentMessages(prev=>[...prev,{text:message,time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
+   const time=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+   setSentMessages(prev=>[
+    ...prev,
+    {text:message,time,direction:'visitor'},
+    ...(data.reply?[{text:data.reply,time,direction:'merchant'}]:[])
+   ]);
    setDraft('');
    if(!conversationStarted)setConversationStarted(true);
   }catch(err){setError(err.message||'No pudimos enviar tu mensaje.')}
@@ -219,9 +224,8 @@ function PublicForm({slug}) {
    </header>
    <div className="public-chat-thread" ref={scrollRef}>
     <div className="chat-day-label">HOY</div>
-    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Estás en el canal de consultas de {businessName||'este comercio'}.</p><p>Escribinos con tus propias palabras. Podés hacer una consulta y seguir agregando mensajes como en un chat. No hace falta completar un formulario ni dejar tus datos para empezar.</p><small>Ahora</small></div></div>
-    {sentMessages.map((m,i)=><div className="public-chat-row visitor" key={i}><div className="public-chat-bubble visitor"><p>{m.text}</p><small>{m.time} ✓✓</small></div></div>)}
-    {conversationStarted&&<div className="public-chat-row"><div className="public-chat-bubble merchant"><p>Tu conversación quedó registrada. Podés seguir escribiendo acá; el comercio verá los mensajes en su bandeja de VENTA FLOW.</p><small>Recibido</small></div></div>}
+    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Gracias por comunicarte con {businessName||'este comercio'}.</p><p>Soy el asistente virtual. Escribinos con tus propias palabras y te voy a orientar. Si hace falta confirmar algún dato específico, el equipo del comercio podrá ayudarte.</p><small>Ahora</small></div></div>
+    {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':' · Asistente virtual'}</small></div></div>)}
    </div>
    {error&&<div className="public-chat-error" role="alert">{error}</div>}
    <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
