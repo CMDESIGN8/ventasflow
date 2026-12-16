@@ -18,20 +18,20 @@ function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
 }
 function extractContact(value: string, priorMessages: Array<{direction?: string; body?: string}> = []) {
-  const email = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
-  const phoneMatch = value.match(/(?:\\+?\\d[\\d\\s().-]{6,}\\d)/)
-  const phoneDigits = phoneMatch?.[0].replace(/\\D/g, '') || ''
+  const email = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
+  const phoneMatch = value.match(/(?:\+?\d[\d\s().-]{6,}\d)/)
+  const phoneDigits = phoneMatch?.[0].replace(/\D/g, '') || ''
   const phone = phoneDigits.length >= 8 && phoneDigits.length <= 16 ? phoneDigits : null
   let name: string | null = null
-  const explicit = value.match(/\\b(?:me llamo|mi nombre es|soy|nombre es)\\s+([a-záéíóúüñ]+(?:\\s+[a-záéíóúüñ]+){0,3})/i)
+  const explicit = value.match(/\b(?:me llamo|mi nombre es|soy|nombre es)\s+([a-záéíóúüñ]+(?:\s+[a-záéíóúüñ]+){0,3})/i)
   if (explicit) name = explicit[1].trim()
   const lastAssistant = [...priorMessages].reverse().find((item) => item.direction === 'outbound')?.body || ''
   const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(normalize(lastAssistant))
   if (!name && waitingForName && !email && !phone) {
     const candidate = value.trim()
     const normalizedCandidate = normalize(candidate)
-    if (candidate.length >= 2 && candidate.length <= 60 && candidate.split(/\\s+/).length <= 4 &&
-        !/\\d|@/.test(candidate) && !/^(hola|buenas|gracias|dale|ok|si|no|perfecto)$/i.test(normalizedCandidate)) {
+    if (candidate.length >= 2 && candidate.length <= 60 && candidate.split(/\s+/).length <= 4 &&
+        !/\d|@/.test(candidate) && !/^(hola|buenas|gracias|dale|ok|si|no|perfecto)$/i.test(normalizedCandidate)) {
       name = candidate
     }
   }
