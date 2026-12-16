@@ -7,18 +7,23 @@ CRM liviano para comercios minoristas: consultas, oportunidades, clientes, segui
 - npm
 - Para el webhook: proyecto Supabase nuevo y Supabase CLI
 
-## Ejecutar la demo local
+## Ejecutar la aplicación
+1. Crear el archivo `.env.local` tomando como referencia `.env.example`.
+2. Completar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`.
+3. Instalar y ejecutar:
 ```bash
 npm install
 npm run dev
 ```
-Abrir la URL local que muestra Vite. La demo guarda sus oportunidades en `localStorage`.
+La aplicación requiere Supabase configurado para iniciar sesión y crear el primer comercio. Las oportunidades se leen y escriben en Supabase; no se cargan datos ficticios.
 
 ## Supabase: base de datos
 1. Crear un proyecto nuevo en Supabase.
 2. Ejecutar `supabase/schema.sql` completo en SQL Editor.
-3. Crear el comercio y su primer owner mediante un flujo backend confiable. El alta de comercios no se habilita desde el navegador en esta versión.
-4. Copiar `.env.example` como `.env.local` y completar únicamente `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` para la futura conexión frontend.
+3. Ejecutar `supabase/migrations/20261216_auth_onboarding.sql` en SQL Editor. Esta migración crea la RPC segura `create_business_for_current_user(text)`, que usa `auth.uid()` y crea el comercio y su primer owner en una operación.
+4. Configurar Authentication > URL Configuration con la URL local/de producción y sus redirect URLs.
+5. En Authentication > Providers > Email, decidir si se requiere confirmación de correo. Si está activa, el usuario debe confirmar el email antes de iniciar sesión.
+6. Configurar en el hosting las variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`. La publishable/anon key puede estar en frontend; nunca usar service_role.
 
 ## WhatsApp Cloud API · recepción automática
 El webhook recibe mensajes entrantes de WhatsApp Cloud API, verifica el challenge de Meta, valida `X-Hub-Signature-256`, identifica el comercio usando `phone_number_id`, crea/actualiza el cliente, crea una oportunidad para la primera conversación abierta y guarda los mensajes siguientes en la misma conversación. Los IDs externos se deduplican para tolerar reintentos.
@@ -65,9 +70,10 @@ No usar el número visible del teléfono en lugar del `phone_number_id` que entr
 - La RPC de ingesta solo es ejecutable por `service_role`.
 - Los mensajes duplicados se descartan por `external_message_id`; los eventos se serializan por comercio/contacto para evitar conversaciones duplicadas.
 - Esta versión solo recibe y almacena mensajes. No envía respuestas por WhatsApp, no conecta Instagram y no incluye OAuth/autoservicio para vincular números.
-- La demo React continúa en modo `localStorage`; la sincronización completa del frontend con Supabase, autenticación y onboarding multi-comercio siguen pendientes. No presentar como SaaS productivo hasta completar y probar esos módulos.
+- El frontend ya incorpora registro, inicio/cierre de sesión, recuperación de sesión, onboarding del primer comercio y lectura/escritura de oportunidades bajo RLS. La integración del formulario público todavía requiere una Edge Function con validación, rate limiting y honeypot. WhatsApp debe vincularse después de crear el primer comercio y registrar su `phone_number_id`. No habilitar el formulario público ni considerar producción validada hasta probar el flujo completo.
 
 ## Estructura
 - `src/`: aplicación React/Vite.
 - `supabase/schema.sql`: esquema y políticas RLS, canales WhatsApp y RPC de ingesta.
+- `supabase/migrations/20261216_auth_onboarding.sql`: RPC segura para crear el primer comercio y asignar el owner.
 - `supabase/functions/whatsapp-webhook/`: endpoint Meta GET/POST.
