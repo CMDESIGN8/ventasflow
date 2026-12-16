@@ -68,7 +68,7 @@ function PublicForm({slug}) {
   (async()=>{
    if(!supabaseUrl||!supabaseKey){if(active){setError('El formulario no está configurado.');setLoading(false)}return}
    try{
-    const response=await fetch(`${supabaseUrl.replace(/\\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}`,{headers:{apikey:supabaseKey}});
+    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
     if(active)setBusinessName(data.businessName||'');
@@ -80,7 +80,7 @@ function PublicForm({slug}) {
  const submit=async e=>{
   e.preventDefault();setBusy(true);setError('');
   try{
-   const response=await fetch(`${supabaseUrl.replace(/\\/$/,'')}/functions/v1/public-lead`,{
+   const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead`,{
     method:'POST',
     headers:{'content-type':'application/json',apikey:supabaseKey},
     body:JSON.stringify({...f,slug})
