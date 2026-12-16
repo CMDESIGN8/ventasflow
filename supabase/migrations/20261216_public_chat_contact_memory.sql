@@ -35,6 +35,8 @@ declare
   v_first_message text;
   v_customer_name text;
   v_is_identified boolean := false;
+  v_has_name boolean := false;
+  v_has_contact boolean := false;
 begin
   if p_session_id is null
      or length(v_message) < 1 or length(v_message) > 1800
@@ -122,11 +124,12 @@ begin
   where id = v_conversation_id and business_id = v_business_id;
 
   select
-    coalesce(nullif(trim(name), ''), '') not in ('Visitante web', 'Cliente')
-      and ((phone is not null and trim(phone) <> '') or (email is not null and trim(email) <> ''))
-    into v_is_identified
+    coalesce(nullif(trim(name), ''), '') not in ('Visitante web', 'Cliente'),
+    ((phone is not null and trim(phone) <> '') or (email is not null and trim(email) <> ''))
+  into v_has_name, v_has_contact
   from public.customers
   where id = v_customer_id and business_id = v_business_id;
+  v_is_identified := coalesce(v_has_name, false) and coalesce(v_has_contact, false);
 
   -- A qualified lead requires a real name and at least one direct contact method.
   -- Keep the conversation alive without creating an anonymous opportunity.
@@ -151,6 +154,8 @@ begin
     'customer_id', v_customer_id,
     'opportunity_id', v_opportunity_id,
     'identified', coalesce(v_is_identified, false),
+    'has_name', coalesce(v_has_name, false),
+    'has_contact', coalesce(v_has_contact, false),
     'identity_conflict', v_match_count > 1
   );
 end;
