@@ -190,6 +190,7 @@ declare
   v_conversation_id uuid;
   v_customer_id uuid;
   v_messages jsonb := '[]'::jsonb;
+  v_customer_history jsonb := '[]'::jsonb;
   v_knowledge jsonb := '[]'::jsonb;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Not authorized'; end if;
@@ -204,17 +205,47 @@ begin
   limit 1;
 
   if v_conversation_id is not null then
-    select coalesce(jsonb_agg(jsonb_build_object(
-      'direction', recent.direction, 'body', recent.body, 'received_at', recent.received_at
-    ) order by recent.received_at asc), '[]'::jsonb)
+    -- The visible transcript belongs only to this browser session/conversation.
+    select coalesce(jsonb_agg(
+      jsonb_build_object(
+        'direction', recent.direction,
+        'body', recent.body,
+        'received_at', recent.received_at
+      ) order by recent.received_at asc
+    ), '[]'::jsonb)
     into v_messages
     from (
       select m.direction, m.body, m.received_at
       from public.messages m
-      join public.conversations c on c.id = m.conversation_id and c.business_id = m.business_id
-      where m.business_id = v_business_id and c.customer_id = v_customer_id
-        and m.message_type = 'text' and m.body is not null
-      order by m.received_at desc, m.id desc limit 20
+      where m.business_id = v_business_id
+        and m.conversation_id = v_conversation_id
+        and m.message_type = 'text'
+        and m.body is not null
+      order by m.received_at desc, m.id desc
+      limit 20
+    ) recent;
+
+    -- The assistant can also use the same customer's recent history across
+    -- previous web conversations without mixing those messages into the UI transcript.
+    select coalesce(jsonb_agg(
+      jsonb_build_object(
+        'direction', recent.direction,
+        'body', recent.body,
+        'received_at', recent.received_at
+      ) order by recent.received_at asc
+    ), '[]'::jsonb)
+    into v_customer_history
+    from (
+      select m.direction, m.body, m.received_at
+      from public.messages m
+      join public.conversations c
+        on c.id = m.conversation_id and c.business_id = m.business_id
+      where m.business_id = v_business_id
+        and c.customer_id = v_customer_id
+        and m.message_type = 'text'
+        and m.body is not null
+      order by m.received_at desc, m.id desc
+      limit 30
     ) recent;
   end if;
 
