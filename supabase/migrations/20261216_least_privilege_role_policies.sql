@@ -33,7 +33,7 @@ revoke all privileges on table
 from authenticated;
 
 grant select on table public.businesses, public.business_members to authenticated;
-grant select, insert, update on table public.customers, public.opportunities to authenticated;
+grant select, insert, update, delete on table public.customers, public.opportunities to authenticated;
 
 -- Role-aware authorization helper. Membership roles are owner, admin, member.
 create or replace function public.has_business_role(
