@@ -181,7 +181,16 @@ function PublicForm({slug}) {
  const [sentMessages,setSentMessages]=useState([]);
  const [error,setError]=useState('');
  const [draft,setDraft]=useState('');
- const [sessionId]=useState(()=>crypto.randomUUID());
+ const [sessionId]=useState(()=>{
+  const key=`ventasflow:public-chat:${slug}:session`;
+  try{
+   const saved=window.localStorage.getItem(key);
+   if(saved&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved))return saved;
+   const created=crypto.randomUUID();
+   window.localStorage.setItem(key,created);
+   return created;
+  }catch{return crypto.randomUUID()}
+ });
  const [conversationStarted,setConversationStarted]=useState(false);
  const scrollRef=React.useRef(null);
  useEffect(()=>{
@@ -189,10 +198,10 @@ function PublicForm({slug}) {
   (async()=>{
    if(!supabaseUrl||!supabaseKey){if(active){setError('El canal de consultas no está configurado.');setLoading(false)}return}
    try{
-    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}`,{headers:{apikey:supabaseKey}});
+    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
-    if(active)setBusinessName(data.businessName||'');
+    if(active){setBusinessName(data.businessName||'');setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
    }catch(err){if(active)setError(err.message||'No pudimos cargar el comercio.')}
    finally{if(active)setLoading(false)}
   })();
