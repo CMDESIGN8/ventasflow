@@ -13,7 +13,6 @@ const initial = []; /* Demo records removed: each workspace starts with its own 
 const demoRecordsRemoved = [];
 const money = n => new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(Number(n)||0);
 function CRMApp({business,user}){
- const isPublic = window.location.pathname.startsWith('/c/');
  const [tab,setTab]=useState('Dashboard'); const [items,setItems]=useState([]);
  const [customers,setCustomers]=useState([]); const [query,setQuery]=useState(''); const [modal,setModal]=useState(false); const [editing,setEditing]=useState(null); const [toast,setToast]=useState(''); const [mobile,setMobile]=useState(false); const [filter,setFilter]=useState('all'); const [form,setForm]=useState({name:'',phone:'',title:'',amount:'',source:'WhatsApp',next:'',notes:''});
  useEffect(()=>{let alive=true;(async()=>{if(!supabase||!business?.id)return;const {data,error}=await supabase.from('opportunities').select('id,customer_id,title,amount,status,source,next_follow_up,notes,customers!opportunities_customer_id_fkey(id,name,phone)').eq('business_id',business.id).order('created_at',{ascending:false});if(error){notify('No se pudieron cargar las oportunidades: '+error.message);return}if(alive)setItems((data||[]).map(o=>({id:o.id,customer_id:o.customer_id,name:o.customers?.name||'Cliente',phone:o.customers?.phone||'',title:o.title,amount:Number(o.amount)||0,status:o.status,source:o.source,next:o.next_follow_up||'',notes:o.notes||''})));})();return()=>{alive=false}},[business?.id]);
@@ -27,7 +26,6 @@ function CRMApp({business,user}){
  const move=async(id,status)=>{const {error}=await supabase.from('opportunities').update({status,updated_at:new Date().toISOString()}).eq('business_id',business.id).eq('id',id);if(error){notify('No se pudo actualizar: '+error.message);return}setItems(prev=>prev.map(x=>x.id===id?{...x,status}:x));notify('Etapa actualizada')};
  const whatsapp=x=>{if(!x.phone){notify('Este contacto no tiene teléfono cargado');return}const msg=encodeURIComponent(`Hola ${x.name.split(' ')[0]}, ¿cómo estás? Te escribo por tu consulta sobre ${x.title}.`);window.open(`https://wa.me/${x.phone.replace(/\D/g,'')}?text=${msg}`,'_blank','noopener,noreferrer')};
  const filtered=items.filter(x=>(x.name+' '+x.title+' '+x.source).toLowerCase().includes(query.toLowerCase())&&(filter==='all'||x.status===filter));
- if(isPublic)return <PublicForm onSubmit={data=>{setItems(prev=>[{...data,id:crypto.randomUUID(),amount:Number(data.amount)||0,status:'new'},...prev]);notify('Consulta recibida correctamente');window.history.replaceState({},'', '/c/mi-comercio');}}/>;
  return <div className="app-shell">
   <aside className={`sidebar ${mobile?'show':''}`}><div className="brand"><div className="brand-mark">V</div><div><b>VENTA FLOW</b><small>GESTIÓN COMERCIAL</small></div><button className="close-mobile" onClick={()=>setMobile(false)}><X size={18}/></button></div>
    <div className="workspace"><div className="store-icon"><Store size={18}/></div><div><b>{business?.name||'Mi comercio'}</b><small>Espacio de trabajo</small></div><ChevronDown size={15}/></div>
@@ -58,17 +56,76 @@ function Stat({icon:Icon,label,value,hint}){return <div className="stat-card"><d
 function Stage({status}){const s=stages.find(x=>x.id===status)||stages[0];return <span className="stage-pill"><i style={{background:s.color}}/>{s.label}</span>}
 function initials(n=''){return n.split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase()}
 function formatDate(d){return new Date(d+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'short'})}
-function PublicForm({onSubmit}){const [f,setF]=useState({name:'',phone:'',title:'',amount:'',source:'Formulario web',next:'',notes:''});const [sent,setSent]=useState(false);return <div className="public-page"><div className="public-brand"><div className="brand-mark">V</div><b>VENTA FLOW</b></div><div className="public-card"><div className="public-eyebrow">{business?.name||'MI COMERCIO'}</div><h1>¡Hola! ¿Qué estás buscando?</h1><p>Dejanos tus datos y tu consulta. Nos pondremos en contacto con vos.</p>{sent?<div className="success-state"><div><Check size={28}/></div><h2>¡Consulta recibida!</h2><p>Gracias por escribirnos. El comercio ya recibió tu consulta.</p><button className="outline-btn" onClick={()=>{setSent(false);setF({name:'',phone:'',title:'',amount:'',source:'Formulario web',next:'',notes:''})}}>Enviar otra consulta</button></div>:<form onSubmit={e=>{e.preventDefault();onSubmit(f);setSent(true)}}><label>Tu nombre *<input required value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Nombre y apellido"/></label><label>WhatsApp *<input required value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} placeholder="Código de área + número"/></label><label>¿Qué producto o servicio te interesa? *<input required value={f.title} onChange={e=>setF({...f,title:e.target.value})} placeholder="Contanos qué necesitás"/></label><label>Mensaje adicional<textarea rows="3" value={f.notes} onChange={e=>setF({...f,notes:e.target.value})} placeholder="Agregá detalles (opcional)"/></label><button className="primary-btn full" type="submit">Enviar consulta <ArrowUpRight size={16}/></button><small className="privacy-note">Tus datos se utilizarán únicamente para responder tu consulta.</small></form>}</div><div className="public-foot">Organizado con <b>VENTA FLOW</b></div></div>}
+function PublicForm({slug}) {
+ const [businessName,setBusinessName]=useState('');
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [sent,setSent]=useState(false);
+ const [error,setError]=useState('');
+ const [f,setF]=useState({name:'',phone:'',title:'',notes:'',website:''});
+ useEffect(()=>{
+  let active=true;
+  (async()=>{
+   if(!supabaseUrl||!supabaseKey){if(active){setError('El formulario no está configurado.');setLoading(false)}return}
+   try{
+    const response=await fetch(`${supabaseUrl.replace(/\\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}`,{headers:{apikey:supabaseKey}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
+    if(active)setBusinessName(data.businessName||'');
+   }catch(err){if(active)setError(err.message||'No pudimos cargar el formulario.')}
+   finally{if(active)setLoading(false)}
+  })();
+  return()=>{active=false};
+ },[slug]);
+ const submit=async e=>{
+  e.preventDefault();setBusy(true);setError('');
+  try{
+   const response=await fetch(`${supabaseUrl.replace(/\\/$/,'')}/functions/v1/public-lead`,{
+    method:'POST',
+    headers:{'content-type':'application/json',apikey:supabaseKey},
+    body:JSON.stringify({...f,slug})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'No pudimos recibir tu consulta.');
+   setSent(true);
+  }catch(err){setError(err.message||'No pudimos recibir tu consulta. Intentá nuevamente.')}
+  finally{setBusy(false)}
+ };
+ const reset=()=>{setSent(false);setError('');setF({name:'',phone:'',title:'',notes:'',website:''})};
+ if(loading)return <div className="public-page"><div className="public-brand"><div className="brand-mark">V</div><b>VENTA FLOW</b></div><div className="public-card">Cargando formulario…</div></div>;
+ return <div className="public-page">
+  <div className="public-brand"><div className="brand-mark">V</div><b>VENTA FLOW</b></div>
+  <div className="public-card">
+   <div className="public-eyebrow">{businessName||'MI COMERCIO'}</div>
+   {sent?<div className="success-state"><div><Check size={28}/></div><h2>¡Consulta recibida!</h2><p>Gracias por escribirnos. El comercio ya recibió tu consulta y podrá continuar el seguimiento desde VENTA FLOW.</p><button className="outline-btn" onClick={reset}>Enviar otra consulta</button></div>:<>
+    <h1>¡Hola! ¿Qué estás buscando?</h1>
+    <p>Dejanos tus datos y tu consulta. Nos pondremos en contacto con vos.</p>
+    {error&&<div className="public-error" role="alert">{error}</div>}
+    {businessName&&<form onSubmit={submit}>
+     <label>Tu nombre *<input required minLength="2" maxLength="100" value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Nombre y apellido"/></label>
+     <label>WhatsApp *<input required type="tel" maxLength="40" value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} placeholder="Código de área + número"/></label>
+     <label>¿Qué producto o servicio te interesa? *<input required minLength="3" maxLength="180" value={f.title} onChange={e=>setF({...f,title:e.target.value})} placeholder="Contanos qué necesitás"/></label>
+     <label>Mensaje adicional<textarea rows="3" maxLength="2000" value={f.notes} onChange={e=>setF({...f,notes:e.target.value})} placeholder="Agregá detalles (opcional)"/></label>
+     <div className="honeypot" aria-hidden="true"><label>No completar<input tabIndex="-1" autoComplete="off" value={f.website} onChange={e=>setF({...f,website:e.target.value})}/></label></div>
+     <button className="primary-btn full" type="submit" disabled={busy}>{busy?'Enviando…':<>Enviar consulta <ArrowUpRight size={16}/></>}</button>
+     <small className="privacy-note">Tus datos se utilizarán únicamente para responder tu consulta.</small>
+    </form>}
+   </>}
+  </div>
+  <div className="public-foot">Organizado con <b>VENTA FLOW</b></div>
+ </div>
+}
 
 
 function App(){
  const isPublicPath=window.location.pathname.startsWith('/c/');
+ const publicSlug=isPublicPath?decodeURIComponent(window.location.pathname.slice(3).split('/')[0]||''):'';
  const [session,setSession]=useState(null),[business,setBusiness]=useState(null),[loading,setLoading]=useState(true),[authMode,setAuthMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[businessName,setBusinessName]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>{if(!supabase){setLoading(false);return}supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>{setSession(next);if(!next)setBusiness(null)});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{let active=true;(async()=>{if(!session?.user){setBusiness(null);return}const {data,error}=await supabase.from('business_members').select('business_id,role,businesses(id,name,slug)').eq('user_id',session.user.id).limit(1).maybeSingle();if(!active)return;if(error){setMessage(error.message);return}setBusiness(data?.businesses||null)})();return()=>{active=false}},[session?.user?.id]);
  const submitAuth=async e=>{e.preventDefault();setBusy(true);setMessage('');try{if(authMode==='register'){const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:window.location.origin}});if(error)throw error;if(!data.session){setMessage('Cuenta creada. Revisá tu correo para confirmar el registro y después iniciá sesión.');setAuthMode('login')}else setMessage('Cuenta creada correctamente.')}else{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error}}catch(err){setMessage(err.message)}finally{setBusy(false)}};
  const createBusiness=async e=>{e.preventDefault();setBusy(true);setMessage('');try{const {data,error}=await supabase.rpc('create_business_for_current_user',{p_business_name:businessName.trim()});if(error)throw error;setBusiness(Array.isArray(data)?data[0]:data)}catch(err){setMessage(err.message)}finally{setBusy(false)}};
- if(isPublicPath)return <div className="auth-screen"><div className="auth-card"><div className="auth-brand"><div className="brand-mark">V</div><div><b>VENTA FLOW</b><small>CAPTACIÓN DE CONSULTAS</small></div></div><h1>Formulario en preparación</h1><p>El formulario público se habilitará cuando terminemos el endpoint seguro de recepción de consultas.</p><a className="primary-btn full" href="/">Volver a VENTA FLOW</a></div></div>;
+ if(isPublicPath)return <PublicForm slug={publicSlug}/>;
  if(loading)return <div className="auth-screen"><div className="auth-card">Cargando VENTA FLOW…</div></div>;
  if(!supabase)return <div className="auth-screen"><div className="auth-card"><div className="brand-mark">V</div><h1>Falta configurar Supabase</h1><p>Definí VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY en las variables de entorno del proyecto.</p></div></div>;
  if(!session)return <div className="auth-screen"><form className="auth-card" onSubmit={submitAuth}><div className="auth-brand"><div className="brand-mark">V</div><div><b>VENTA FLOW</b><small>GESTIÓN COMERCIAL</small></div></div><div className="eyebrow">TU ESPACIO DE TRABAJO</div><h1>{authMode==='register'?'Crear tu cuenta':'Bienvenido de nuevo'}</h1><p>Accedé a tu espacio comercial seguro.</p><label>Correo electrónico<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@comercio.com"/></label><label>Contraseña<input type="password" required minLength="6" autoComplete={authMode==='register'?'new-password':'current-password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo 6 caracteres"/></label>{message&&<div className="auth-message">{message}</div>}<button className="primary-btn full" disabled={busy}>{busy?'Procesando…':authMode==='register'?'Crear cuenta':'Iniciar sesión'}</button><button type="button" className="auth-switch" onClick={()=>{setAuthMode(authMode==='login'?'register':'login');setMessage('')}}>{authMode==='login'?'¿Todavía no tenés cuenta? Crear una':'Ya tengo cuenta. Iniciar sesión'}</button></form></div>;
