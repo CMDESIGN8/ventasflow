@@ -7,7 +7,7 @@ Run these read-only checks in the Supabase SQL Editor after applying
 
 Expected direct privileges:
 - `anon`: no privileges on the nine private CRM tables.
-- `authenticated`: SELECT on businesses and business_members; SELECT/INSERT/UPDATE
+- `authenticated`: SELECT on businesses and business_members; SELECT/INSERT/UPDATE/DELETE
   on customers and opportunities; no other table privileges.
 
 ```sql
@@ -68,17 +68,20 @@ order by tablename, policyname;
 
 ## Current role contract
 
-- **owner**: full commercial access; can delete customers, opportunities, follow-ups,
-  and conversations. Ownership transfer/member administration remains backend-only.
-- **admin**: same operational permissions as owner except ownership transfer and
-  membership administration remain backend-only.
-- **member**: can read/create/update customers, opportunities, follow-ups and
-  conversations; cannot delete.
-- All roles can read their business and its memberships. Activity logs remain
-  tenant-scoped and append-only.
-- The current UI only uses authenticated SELECT on memberships and
-  SELECT/INSERT/UPDATE on customers and opportunities. Other tables are not granted
-  to browser roles until their UI workflows are implemented and reviewed.
+- **owner**: can read/create/update commercial records and delete customers or
+  opportunities. Member administration and ownership transfer remain backend-only.
+- **admin**: same browser-visible commercial permissions as owner; member
+  administration and ownership transfer remain backend-only.
+- **member**: can read/create/update customers and opportunities; cannot delete.
+- The RLS policies also define owner/admin-only deletion for follow-ups and
+  conversations, but browser table privileges for those tables are intentionally
+  withheld until their UI workflows are implemented.
+- Activity logs, messages, follow-ups, conversations and WhatsApp channels are not
+  directly accessible to browser roles under this migration. Trusted backend
+  operations using `service_role` are not changed.
+- The current UI uses authenticated SELECT on memberships and
+  SELECT/INSERT/UPDATE on customers and opportunities. DELETE is granted on those
+  two tables but RLS restricts it to owner/admin.
 
 ## Important scope
 
