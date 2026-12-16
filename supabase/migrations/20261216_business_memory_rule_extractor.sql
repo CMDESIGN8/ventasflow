@@ -1,5 +1,5 @@
 -- VENTA FLOW · Rule-based conversation learning (no external AI)
--- Reviews inbound messages and proposes conservative knowledge candidates.
+-- Reviews inbound and outbound text messages and proposes conservative knowledge candidates.
 -- Nothing is auto-confirmed and no customer-facing replies are generated.
 
 create or replace function public.process_business_conversation_history(
@@ -127,4 +127,4 @@ revoke all on function public.process_business_conversation_history(uuid,integer
 grant execute on function public.process_business_conversation_history(uuid,integer) to authenticated;
 
 comment on function public.process_business_conversation_history(uuid,integer) is
-  'Rule-based extraction of candidate business facts from inbound text messages. Candidates remain suggested until a business user reviews them.';
+  'Rule-based extraction of candidate business facts from conversation text messages. Candidates remain suggested until a business user reviews them.';
