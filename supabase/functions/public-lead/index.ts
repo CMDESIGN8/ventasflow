@@ -47,7 +47,15 @@ Deno.serve(async (req) => {
       .eq('slug', slug)
       .maybeSingle()
 
-    if (error) return json({ error: 'No se pudo cargar el formulario' }, 500)
+    if (error) {
+      console.error('Public form lookup failed:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint,
+      })
+      return json({ error: 'No se pudo cargar el formulario' }, 500)
+    }
     if (!data) return json({ error: 'Comercio no encontrado' }, 404)
     return json({ businessName: data.name })
   }
