@@ -185,7 +185,7 @@ function PublicForm({slug}) {
   (async()=>{
    if(!supabaseUrl||!supabaseKey){if(active){setError('El formulario no está configurado.');setLoading(false)}return}
    try{
-    const response=await fetch(`${supabaseUrl.replace(/\\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}`,{headers:{apikey:supabaseKey}});
+    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
     if(active)setBusinessName(data.businessName||'');
@@ -210,8 +210,8 @@ function PublicForm({slug}) {
   if(!firstMessage||!contact.name.trim()||!contact.phone.trim())return;
   setBusy(true);setError('');
   try{
-   const transcript=messages.map(m=>`${m.from==='visitor'?'Visitante':'Comercio'}: ${m.text}`).join('\\n');
-   const response=await fetch(`${supabaseUrl.replace(/\\/$/,'')}/functions/v1/public-lead`,{
+   const transcript=messages.map(m=>`${m.from==='visitor'?'Visitante':'Comercio'}: ${m.text}`).join('\n');
+   const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead`,{
     method:'POST',headers:{'content-type':'application/json',apikey:supabaseKey},
     body:JSON.stringify({slug,name:contact.name.trim(),phone:contact.phone.trim(),title:firstMessage.slice(0,180),notes:transcript.slice(0,2000),website:''})
    });
