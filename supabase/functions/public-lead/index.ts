@@ -14,8 +14,29 @@ async function hashIp(ip: string, secret: string) {
   const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip || 'unknown'))
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+function extractContact(value: string, priorMessages: Array<{direction?: string; body?: string}> = []) {
+  const email = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
+  const phoneMatch = value.match(/(?:\+?\d[\d\s().-]{6,}\d)/)
+  const phoneDigits = phoneMatch?.[0].replace(/\D/g, '') || ''
+  const phone = phoneDigits.length >= 8 && phoneDigits.length <= 16 ? phoneDigits : null
+  let name: string | null = null
+  const explicit = value.match(/\b(?:me llamo|mi nombre es|soy|nombre es)\s+([a-záéíóúüñ]+(?:\s+[a-záéíóúüñ]+){0,3})/i)
+  if (explicit) name = explicit[1].trim()
+  const lastAssistant = [...priorMessages].reverse().find((item) => item.direction === 'outbound')?.body || ''
+  const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(normalize(lastAssistant))
+  if (!name && waitingForName && !email && !phone) {
+    const candidate = value.trim()
+    const normalizedCandidate = normalize(candidate)
+    if (candidate.length >= 2 && candidate.length <= 60 && candidate.split(/\s+/).length <= 4 &&
+        !/\d|@/.test(candidate) && !/^(hola|buenas|gracias|dale|ok|si|no|perfecto)$/i.test(normalizedCandidate)) {
+      name = candidate
+    }
+  }
+  return { name, phone, email }
 }
 function productMention(value: string) {
   const text = normalize(value)
@@ -75,12 +96,29 @@ Deno.serve(async (req) => {
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
 
   if (req.method === 'GET') {
-    const slug = new URL(req.url).searchParams.get('slug')?.trim().toLowerCase()
+    const url = new URL(req.url)
+    const slug = url.searchParams.get('slug')?.trim().toLowerCase()
+    const sessionId = url.searchParams.get('sessionId')?.trim() || ''
     if (!slug || slug.length > 100) return json({ error: 'Comercio no encontrado' }, 404)
     const { data, error } = await supabase.from('businesses').select('name').eq('slug', slug).maybeSingle()
     if (error) return json({ error: 'No se pudo cargar el comercio' }, 500)
     if (!data) return json({ error: 'Comercio no encontrado' }, 404)
-    return json({ businessName: data.name })
+    if (uuidPattern.test(sessionId)) {
+      const { data: context, error: contextError } = await supabase.rpc('get_public_chat_context', {
+        p_slug: slug, p_session_id: sessionId, p_query: '',
+      })
+      if (contextError) {
+        console.error('Public chat history lookup failed:', contextError.message)
+        return json({ error: 'No pudimos recuperar la conversación.' }, 500)
+      }
+      const messages = Array.isArray(context?.messages) ? context.messages.map((item: {direction?: string; body?: string; received_at?: string}) => ({
+        text: item.body || '',
+        time: item.received_at ? new Date(item.received_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '',
+        direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
+      })) : []
+      return json({ businessName: data.name, messages })
+    }
+    return json({ businessName: data.name, messages: [] })
   }
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405)
 
@@ -95,14 +133,27 @@ Deno.serve(async (req) => {
   const slug = typeof payload.slug === 'string' ? payload.slug.trim().toLowerCase() : ''
   const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId.trim() : ''
   const message = typeof payload.message === 'string' ? payload.message.trim() : ''
-  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-  if (!slug || slug.length > 100 || !uuidPattern.test(sessionId) || !message || message.length > 1800) return json({ error: 'No pudimos validar el mensaje.' }, 400)
+    if (!slug || slug.length > 100 || !uuidPattern.test(sessionId) || !message || message.length > 1800) return json({ error: 'No pudimos validar el mensaje.' }, 400)
 
   const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   const ip = req.headers.get('cf-connecting-ip')?.trim() || forwarded || 'unknown'
   const ipHash = await hashIp(ip, serviceKey)
-  const { data: ingested, error: ingestError } = await supabase.rpc('ingest_public_chat_message', {
-    p_slug: slug, p_session_id: sessionId, p_message: message, p_ip_hash: ipHash,
+  // Read the previous turn before ingesting this one so a short reply like "Ana"
+  // can be understood as the answer to the assistant's last contact question.
+  const { data: previousContext } = await supabase.rpc('get_public_chat_context', {
+    p_slug: slug, p_session_id: sessionId, p_query: message,
+  })
+  const previousMessages = Array.isArray(previousContext?.messages) ? previousContext.messages : []
+  const contact = extractContact(message, previousMessages)
+
+  const { data: ingested, error: ingestError } = await supabase.rpc('ingest_public_chat_message_with_contact', {
+    p_slug: slug,
+    p_session_id: sessionId,
+    p_message: message,
+    p_ip_hash: ipHash,
+    p_name: contact.name,
+    p_phone: contact.phone,
+    p_email: contact.email,
   })
   if (ingestError) {
     console.error('Public chat ingestion failed:', ingestError.message)
@@ -116,11 +167,38 @@ Deno.serve(async (req) => {
     p_slug: slug, p_session_id: sessionId, p_query: message,
   })
   if (contextError) console.error('Public chat context lookup failed:', contextError.message)
-  const reply = buildContextualReply(
+  const conversationMessages = Array.isArray(context?.customer_history) ? context.customer_history : (Array.isArray(context?.messages) ? context.messages : [])
+  let reply = buildContextualReply(
     message,
-    Array.isArray(context?.messages) ? context.messages : [],
+    conversationMessages,
     Array.isArray(context?.knowledge) ? context.knowledge : [],
   )
+
+  const normalizedMessage = normalize(message)
+  const isGreetingOrThanks = /^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello|gracias|muchas gracias|genial gracias|dale gracias)$/.test(normalizedMessage)
+  if (ingested?.identity_conflict) {
+    reply = 'Veo que el teléfono y el email podrían corresponder a registros distintos. Para no mezclar consultas, ¿me confirmás cuál de esos datos querés usar para identificarte?'
+  } else if (ingested?.identified) {
+    if (contact.name) reply += ' ¡Gracias, ' + contact.name + '! Ya dejé tu consulta asociada a tus datos. 😊'
+    else if (contact.email || contact.phone) reply += ' ¡Perfecto! Ya asocié esta consulta a tus datos para que el comercio pueda retomarla. 😊'
+  } else if (ingested?.has_name && !ingested?.has_contact) {
+    const displayName = contact.name || String(ingested?.customer_name || '')
+    reply = '¡Gracias' + (displayName ? ', ' + displayName : '') + '! 😊 Para que puedan responderte, ¿preferís dejar un teléfono o un email de contacto?'
+  } else if (ingested?.has_contact && !ingested?.has_name) {
+    reply = 'Perfecto, ya tengo un medio para contactarte. 😊 ¿Me decís tu nombre así dejamos la consulta a tu nombre?'
+  } else if (contact.name) {
+    reply = '¡Gracias, ' + contact.name + '! 😊 Para que puedan responderte, ¿preferís dejar un teléfono o un email de contacto?'
+  } else if (contact.email || contact.phone) {
+    reply = 'Perfecto, ya tengo un medio para contactarte. 😊 ¿Me decís tu nombre así dejamos la consulta a tu nombre?'
+  } else if (!isGreetingOrThanks) {
+    const alreadyAskedForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(
+      normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
+    )
+    if (!alreadyAskedForName) {
+      reply += ' Y para que el comercio pueda retomar tu consulta, ¿me decís tu nombre?'
+    }
+  }
+
   const { data: saved, error: saveError } = await supabase.rpc('save_public_chat_reply', {
     p_slug: slug, p_session_id: sessionId, p_reply: reply,
   })
