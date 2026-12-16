@@ -31,7 +31,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_updated boolean := false;
+  v_updated integer := 0;
 begin
   if p_status not in ('sent','delivered','read','failed') then
     raise exception 'Invalid WhatsApp message status';
@@ -52,7 +52,7 @@ begin
     and m.direction = 'outbound';
 
   get diagnostics v_updated = row_count;
-  return v_updated;
+  return v_updated > 0;
 end;
 $$;
 
