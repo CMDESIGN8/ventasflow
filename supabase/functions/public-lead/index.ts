@@ -1,4 +1,4 @@
-// VENTA FLOW · Public web lead endpoint
+// VENTA FLOW · Public web chat endpoint
 // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (provided by Supabase Edge Functions)
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
 
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
       .eq('slug', slug)
       .maybeSingle()
 
-    if (error) return json({ error: 'No se pudo cargar el formulario' }, 500)
+    if (error) return json({ error: 'No se pudo cargar el comercio' }, 500)
     if (!data) return json({ error: 'Comercio no encontrado' }, 404)
     return json({ businessName: data.name })
   }
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
   let payload: Record<string, unknown>
   try {
     const raw = await req.text()
-    if (raw.length > 10000) return json({ error: 'La consulta es demasiado extensa' }, 413)
+    if (raw.length > 5000) return json({ error: 'El mensaje es demasiado extenso' }, 413)
     payload = JSON.parse(raw)
   } catch {
     return json({ error: 'Solicitud inválida' }, 400)
@@ -69,36 +69,33 @@ Deno.serve(async (req) => {
   }
 
   const slug = typeof payload.slug === 'string' ? payload.slug.trim().toLowerCase() : ''
-  const name = typeof payload.name === 'string' ? payload.name.trim() : ''
-  const phone = typeof payload.phone === 'string' ? payload.phone.trim() : ''
-  const title = typeof payload.title === 'string' ? payload.title.trim() : ''
-  const notes = typeof payload.notes === 'string' ? payload.notes.trim() : ''
+  const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId.trim() : ''
+  const message = typeof payload.message === 'string' ? payload.message.trim() : ''
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-  if (!slug || !name || !phone || !title || name.length > 100 || phone.length > 40 || title.length > 180 || notes.length > 2000) {
-    return json({ error: 'Revisá los datos ingresados.' }, 400)
+  if (!slug || slug.length > 100 || !uuidPattern.test(sessionId) || !message || message.length > 1800) {
+    return json({ error: 'No pudimos validar el mensaje.' }, 400)
   }
 
   const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   const ip = req.headers.get('cf-connecting-ip')?.trim() || forwarded || 'unknown'
   const ipHash = await hashIp(ip, serviceKey)
 
-  const { data, error } = await supabase.rpc('ingest_public_form_submission', {
+  const { data, error } = await supabase.rpc('ingest_public_chat_message', {
     p_slug: slug,
-    p_name: name,
-    p_phone: phone,
-    p_title: title,
-    p_notes: notes || null,
+    p_session_id: sessionId,
+    p_message: message,
     p_ip_hash: ipHash,
   })
 
   if (error) {
-    console.error('Public form ingestion failed:', error.message)
-    return json({ error: 'No pudimos recibir tu consulta. Intentá nuevamente.' }, 500)
+    console.error('Public chat ingestion failed:', error.message)
+    return json({ error: 'No pudimos guardar tu mensaje. Intentá nuevamente.' }, 500)
   }
 
   if (data?.status === 'not_found') return json({ error: 'No encontramos este comercio.' }, 404)
-  if (data?.status === 'invalid') return json({ error: 'Revisá el nombre, teléfono y consulta.' }, 400)
-  if (data?.status === 'rate_limited') return json({ error: 'Recibimos varias consultas desde este dispositivo. Probá nuevamente en unos minutos.' }, 429)
+  if (data?.status === 'invalid') return json({ error: 'Revisá el mensaje e intentá nuevamente.' }, 400)
+  if (data?.status === 'rate_limited') return json({ error: 'Recibimos muchos mensajes desde este dispositivo. Probá nuevamente en unos minutos.' }, 429)
 
-  return json({ ok: true })
+  return json({ ok: true, conversationId: data?.conversation_id })
 })
