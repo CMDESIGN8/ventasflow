@@ -124,9 +124,10 @@ begin
   where id = v_conversation_id and business_id = v_business_id;
 
   select
+    name,
     coalesce(nullif(trim(name), ''), '') not in ('Visitante web', 'Cliente'),
     ((phone is not null and trim(phone) <> '') or (email is not null and trim(email) <> ''))
-  into v_has_name, v_has_contact
+  into v_customer_name, v_has_name, v_has_contact
   from public.customers
   where id = v_customer_id and business_id = v_business_id;
   v_is_identified := coalesce(v_has_name, false) and coalesce(v_has_contact, false);
@@ -138,7 +139,7 @@ begin
       select left(body, 180) into v_first_message
       from public.messages
       where business_id = v_business_id and conversation_id = v_conversation_id and direction = 'inbound'
-        and lower(trim(body)) !~ '^(hola|holi|buenas|buen dia|buenas tardes|buenas noches|hey|hello) received_at asc, id asc limit 1;
+        and lower(trim(body)) !~ '^(hola|holi|buenas|buen dia|buenas tardes|buenas noches|hey|hello)$'
       insert into public.opportunities (business_id, customer_id, title, amount, status, source, notes)
       values (v_business_id, v_customer_id, coalesce(nullif(v_first_message,''),'Consulta desde el chat'), 0, 'new', 'Chat web', 'Oportunidad creada al identificar al visitante desde el chat.')
       returning id into v_opportunity_id;
