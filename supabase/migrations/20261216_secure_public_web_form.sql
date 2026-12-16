@@ -107,11 +107,21 @@ begin
     values (v_business_id, v_customer_id, v_opportunity_id, 'web', now())
     returning id into v_conversation_id;
   else
-    update public.opportunities
-    set title = v_title,
-        notes = case when v_notes is not null then v_notes else notes end,
-        updated_at = now()
-    where id = v_opportunity_id and business_id = v_business_id;
+    if v_opportunity_id is null then
+      insert into public.opportunities (business_id, customer_id, title, amount, status, source, notes)
+      values (v_business_id, v_customer_id, v_title, 0, 'new', 'Formulario web', v_notes)
+      returning id into v_opportunity_id;
+
+      update public.conversations
+      set opportunity_id = v_opportunity_id
+      where id = v_conversation_id and business_id = v_business_id;
+    else
+      update public.opportunities
+      set title = v_title,
+          notes = case when v_notes is not null then v_notes else notes end,
+          updated_at = now()
+      where id = v_opportunity_id and business_id = v_business_id;
+    end if;
   end if;
 
   insert into public.messages (business_id, conversation_id, direction, message_type, body, received_at)
