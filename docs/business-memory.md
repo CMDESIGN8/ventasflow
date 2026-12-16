@@ -32,3 +32,28 @@ Revisar y ejecutar manualmente en Supabase SQL Editor:
 `supabase/migrations/20261216_business_memory_foundation.sql`
 
 No se despliega ninguna Edge Function ni se modifica el proyecto Supabase desde este cambio.
+
+
+## Procesador histórico por reglas (sin proveedor externo)
+
+La migración adicional `20261216_business_memory_rule_extractor.sql` agrega
+`process_business_conversation_history(p_business_id, p_limit, p_offset)`.
+
+- Recorre hasta 1.000 mensajes de texto entrantes y salientes por ejecución (por defecto 500).
+- Reconoce patrones explícitos y conservadores para pagos, envíos/retiros, horarios, precios y productos/disponibilidad.
+- Crea candidatos en estado `suggested` y conserva el mensaje/conversación de origen.
+- No confirma datos, no responde al visitante y no usa servicios externos.
+- No analiza medios adjuntos ni audios.
+- Los mensajes que no coinciden con reglas no generan conocimiento.
+
+Después de aplicar la migración, un usuario autenticado con acceso al comercio puede ejecutar:
+
+```sql
+select public.process_business_conversation_history(
+  'UUID_DEL_COMERCIO'::uuid,
+  500,
+  0
+);
+```
+
+El UUID del comercio se obtiene desde la tabla `businesses`. Para recorrer el historial en lotes, ejecutar con desplazamientos 0, 500, 1000, etc. (por ejemplo, límite 500 y offset 500 para el segundo lote). Los vínculos de origen no se duplican. Esta primera versión todavía no incluye una interfaz de revisión ni procesamiento incremental automático.
