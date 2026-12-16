@@ -95,8 +95,8 @@ begin
   if v_match_customer_id is not null and v_match_customer_id <> v_session_customer_id then
     update public.customers
     set name = case when name is null or name = '' or name = 'Visitante web' then coalesce(v_name, name) else name end,
-        phone = coalesce(phone, v_phone),
-        email = coalesce(email, v_email),
+        phone = case when v_match_count <= 1 then coalesce(phone, v_phone) else phone end,
+        email = case when v_match_count <= 1 then coalesce(email, v_email) else email end,
         updated_at = now()
     where id = v_match_customer_id and business_id = v_business_id;
     v_customer_id := v_match_customer_id;
@@ -107,8 +107,8 @@ begin
     v_customer_id := v_session_customer_id;
     update public.customers
     set name = case when v_name is not null and (name is null or name = '' or name = 'Visitante web') then v_name else name end,
-        phone = coalesce(phone, v_phone),
-        email = coalesce(email, v_email),
+        phone = case when v_match_count <= 1 then coalesce(phone, v_phone) else phone end,
+        email = case when v_match_count <= 1 then coalesce(email, v_email) else email end,
         updated_at = now()
     where id = v_customer_id and business_id = v_business_id;
   end if;
