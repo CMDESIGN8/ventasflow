@@ -193,19 +193,30 @@ declare
   v_customer_history jsonb := '[]'::jsonb;
   v_knowledge jsonb := '[]'::jsonb;
 begin
-  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Not authorized'; end if;
-  select b.id, b.name into v_business_id, v_business_name
-  from public.businesses b where b.slug = lower(trim(coalesce(p_slug, ''))) limit 1;
-  if v_business_id is null then return jsonb_build_object('status', 'not_found'); end if;
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Not authorized';
+  end if;
 
-  select c.id, c.customer_id into v_conversation_id, v_customer_id
+  select b.id, b.name
+    into v_business_id, v_business_name
+  from public.businesses b
+  where b.slug = lower(trim(coalesce(p_slug, '')))
+  limit 1;
+
+  if v_business_id is null then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+
+  select c.id, c.customer_id
+    into v_conversation_id, v_customer_id
   from public.conversations c
-  where c.business_id = v_business_id and c.channel = 'web'
-    and c.external_conversation_id = p_session_id::text and c.status = 'open'
+  where c.business_id = v_business_id
+    and c.channel = 'web'
+    and c.external_conversation_id = p_session_id::text
+    and c.status = 'open'
   limit 1;
 
   if v_conversation_id is not null then
-    -- The visible transcript belongs only to this browser session/conversation.
     select coalesce(jsonb_agg(
       jsonb_build_object(
         'direction', recent.direction,
@@ -225,8 +236,6 @@ begin
       limit 20
     ) recent;
 
-    -- The assistant can also use the same customer's recent history across
-    -- previous web conversations without mixing those messages into the UI transcript.
     select coalesce(jsonb_agg(
       jsonb_build_object(
         'direction', recent.direction,
@@ -249,20 +258,35 @@ begin
     ) recent;
   end if;
 
-  select coalesce(jsonb_agg(item), '[]'::jsonb) into v_knowledge
+  select coalesce(jsonb_agg(item), '[]'::jsonb)
+    into v_knowledge
   from (
-    select jsonb_build_object('category', k.category, 'title', k.title, 'content', k.content,
-      'normalized_key', k.normalized_key, 'updated_at', k.updated_at) as item
+    select jsonb_build_object(
+      'category', k.category,
+      'title', k.title,
+      'content', k.content,
+      'normalized_key', k.normalized_key,
+      'updated_at', k.updated_at
+    ) as item
     from public.business_knowledge k
-    where k.business_id = v_business_id and k.status = 'confirmed'
+    where k.business_id = v_business_id
+      and k.status = 'confirmed'
       and (k.valid_from is null or k.valid_from <= now())
       and (k.valid_until is null or k.valid_until > now())
-    order by k.updated_at desc limit 50
+    order by k.updated_at desc
+    limit 50
   ) facts;
 
-  return jsonb_build_object('status', 'accepted', 'business_id', v_business_id,
-    'business_name', v_business_name, 'conversation_id', v_conversation_id,
-    'customer_id', v_customer_id, 'messages', v_messages, 'knowledge', v_knowledge);
+  return jsonb_build_object(
+    'status', 'accepted',
+    'business_id', v_business_id,
+    'business_name', v_business_name,
+    'conversation_id', v_conversation_id,
+    'customer_id', v_customer_id,
+    'messages', v_messages,
+    'customer_history', v_customer_history,
+    'knowledge', v_knowledge
+  );
 end;
 $$;
 
@@ -283,6 +307,7 @@ grant execute on function public.get_public_chat_context(text, uuid, text) to se
     'status', 'accepted',
     'conversation_id', v_conversation_id,
     'customer_id', v_customer_id,
+    'customer_name', v_customer_name,
     'opportunity_id', v_opportunity_id,
     'identified', coalesce(v_is_identified, false),
     'has_name', coalesce(v_has_name, false),
