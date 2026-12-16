@@ -57,7 +57,7 @@ function CRMApp({business,user}){
   finally{setMessagesLoading(false)}
  };
  const openWhatsAppConversation=conversation=>{
-  const phone=(conversation.customer?.phone||'').replace(/\\D/g,'');
+  const phone=(conversation.customer?.phone||'').replace(/\D/g,'');
   if(!phone){notify('Este contacto no tiene un teléfono válido');return}
   window.open(`https://wa.me/${phone}`,'_blank','noopener,noreferrer');
  };
