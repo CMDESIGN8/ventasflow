@@ -106,6 +106,12 @@ begin
     update public.conversations
     set customer_id = v_customer_id, updated_at = now()
     where id = v_conversation_id and business_id = v_business_id;
+
+    if v_opportunity_id is not null then
+      update public.opportunities
+      set customer_id = v_customer_id, updated_at = now()
+      where id = v_opportunity_id and business_id = v_business_id;
+    end if;
   else
     v_customer_id := v_session_customer_id;
     update public.customers
