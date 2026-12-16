@@ -207,7 +207,7 @@ function PublicForm({slug}) {
   try{
    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead`,{
     method:'POST',headers:{'content-type':'application/json',apikey:supabaseKey},
-    body:JSON.stringify({slug,name:details.name,phone:details.phone,title:(transcript.find(m=>m.from==='visitor')?.text||'Consulta desde el chat').slice(0,180),notes:transcript.map(m=>`${m.from==='visitor'?'Cliente':'Asistente'}: ${m.text}`).join('\n').slice(0,4000),website:''})
+    body:JSON.stringify({slug,name:details.name,phone:details.phone,title:(transcript.find(m=>m.from==='visitor')?.text||'Consulta desde el chat').slice(0,180),notes:transcript.map(m=>`${m.from==='visitor'?'Cliente':'Asistente'}: ${m.text}`).join('\n').slice(0,2000),website:''})
    });
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'No pudimos registrar la conversación. Intentá nuevamente.');
