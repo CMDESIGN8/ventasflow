@@ -64,13 +64,45 @@ No usar el número visible del teléfono en lugar del `phone_number_id` que entr
 - Los POST se aceptan únicamente si la firma HMAC SHA-256 del cuerpo original coincide con `X-Hub-Signature-256`.
 - Enviar un mensaje desde un teléfono de prueba y comprobar `customers`, `opportunities`, `conversations` y `messages`.
 
+## Formulario web público
+
+Cada comercio tiene un formulario público en `/c/SLUG`, donde `SLUG` es el valor de `businesses.slug`. El visitante no necesita crear una cuenta. El formulario consulta el nombre público del comercio y envía la consulta al endpoint `public-lead`.
+
+### 1. Aplicar la migración
+
+Revisar y ejecutar manualmente en Supabase SQL Editor:
+
+`supabase/migrations/20261216_secure_public_web_form.sql`
+
+La migración crea el rate limit privado y la RPC `ingest_public_form_submission`. La RPC solo puede ejecutarse con `service_role`; no se habilitan escrituras anónimas directas sobre las tablas del CRM.
+
+### 2. Desplegar la Edge Function
+
+Desde la carpeta del proyecto:
+
+```bash
+supabase functions deploy public-lead --no-verify-jwt
+```
+
+La función usa los secretos estándar `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`. No agregar la service role key al frontend ni a variables `VITE_*`.
+
+### 3. Probar el formulario
+
+Abrir `https://TU_DOMINIO/c/SLUG` y enviar una consulta de prueba. El resultado esperado es:
+- Un cliente asociado al comercio correcto.
+- Una oportunidad con origen `Formulario web`.
+- Una conversación del canal `web`.
+- Un mensaje entrante con la consulta del visitante.
+
+El endpoint valida campos y longitudes, incorpora honeypot y limita a cinco envíos por IP hash y comercio cada 15 minutos. Los datos se guardan dentro del tenant resuelto por slug; el navegador nunca envía un `business_id`.
+
 ## Seguridad y límites
 - La Edge Function nunca confía en un `business_id` enviado por el usuario: resuelve el comercio por `phone_number_id` registrado.
 - El webhook valida la firma del cuerpo sin parsearlo previamente.
 - La RPC de ingesta solo es ejecutable por `service_role`.
 - Los mensajes duplicados se descartan por `external_message_id`; los eventos se serializan por comercio/contacto para evitar conversaciones duplicadas.
 - Esta versión solo recibe y almacena mensajes. No envía respuestas por WhatsApp, no conecta Instagram y no incluye OAuth/autoservicio para vincular números.
-- El frontend ya incorpora registro, inicio/cierre de sesión, recuperación de sesión, onboarding del primer comercio y lectura/escritura de oportunidades bajo RLS. La integración del formulario público todavía requiere una Edge Function con validación, rate limiting y honeypot. WhatsApp debe vincularse después de crear el primer comercio y registrar su `phone_number_id`. No habilitar el formulario público ni considerar producción validada hasta probar el flujo completo.
+- El frontend ya incorpora registro, inicio/cierre de sesión, recuperación de sesión, onboarding del primer comercio y lectura/escritura de oportunidades bajo RLS. El formulario público requiere aplicar la migración `20261216_secure_public_web_form.sql` y desplegar la Edge Function `public-lead`. WhatsApp debe vincularse después de crear el primer comercio y registrar su `phone_number_id`. No considerar producción validada hasta probar ambos recorridos completos.
 
 ## Estructura
 - `src/`: aplicación React/Vite.
