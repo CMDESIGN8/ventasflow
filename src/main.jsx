@@ -64,7 +64,7 @@ function CRMApp({business,user}){
  useEffect(()=>{if(tab==='Conversaciones')loadConversations()},[tab,business?.id]);
  useEffect(()=>{let alive=true;(async()=>{
   if(!business?.id)return;
-  const {data,error}=await supabase.from('whatsapp_channels').select('phone_number_id,display_phone_number,is_active').eq('business_id',business.id).maybeSingle();
+  const {data,error}=await supabase.from('whatsapp_channels').select('display_phone_number,is_active').eq('business_id',business.id).maybeSingle();
   if(alive)setWhatsappChannel(error?null:data);
  })();return()=>{alive=false}},[business?.id]);
  const openNew=()=>{setEditing(null);setForm({name:'',phone:'',title:'',amount:'',source:'WhatsApp',next:'',notes:''});setModal(true)};
