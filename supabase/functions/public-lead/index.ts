@@ -135,8 +135,19 @@ Deno.serve(async (req) => {
 
   // Save the automatic response in the same conversation so the merchant can
   // see the complete exchange in the VENTA FLOW inbox.
+  const { data: conversation, error: conversationError } = await supabase
+    .from('conversations')
+    .select('business_id')
+    .eq('id', data?.conversation_id)
+    .maybeSingle()
+
+  if (conversationError || !conversation?.business_id) {
+    console.error('Public chat conversation lookup failed:', conversationError?.message)
+    return json({ error: 'Tu mensaje quedó registrado, pero no pudimos preparar la respuesta.' }, 500)
+  }
+
   const { error: replyError } = await supabase.from('messages').insert({
-    business_id: data?.business_id,
+    business_id: conversation.business_id,
     conversation_id: data?.conversation_id,
     direction: 'outbound',
     message_type: 'text',
