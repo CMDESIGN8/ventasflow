@@ -174,16 +174,15 @@ function PublicForm({slug}) {
  const [sent,setSent]=useState(false);
  const [error,setError]=useState('');
  const [draft,setDraft]=useState('');
- const [firstMessage,setFirstMessage]=useState('');
  const [messages,setMessages]=useState([]);
  const [contact,setContact]=useState({name:'',phone:''});
- const [showContact,setShowContact]=useState(false);
- const [stage,setStage]=useState('chat');
+ const [captureStep,setCaptureStep]=useState('conversation');
+ const [firstMessage,setFirstMessage]=useState('');
  const scrollRef=React.useRef(null);
  useEffect(()=>{
   let active=true;
   (async()=>{
-   if(!supabaseUrl||!supabaseKey){if(active){setError('El formulario no está configurado.');setLoading(false)}return}
+   if(!supabaseUrl||!supabaseKey){if(active){setError('El canal de consultas no está configurado.');setLoading(false)}return}
    try{
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
@@ -194,65 +193,92 @@ function PublicForm({slug}) {
   })();
   return()=>{active=false};
  },[slug]);
- useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[messages,showContact]);
- const sendMessage=(value=draft)=>{
-  const text=value.trim();
-  if(!text||busy||showContact)return;
-  setFirstMessage(prev=>prev||text);
-  setMessages(prev=>[...prev,{from:'visitor',text,time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
-  setDraft('');
-  setStage('contact');
-  setShowContact(true);
-  setMessages(prev=>[...prev,{from:'business',text:'¡Gracias por contarnos! 😊 Para que podamos responderte, ¿nos compartís tu nombre y tu WhatsApp?',time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
+ useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[messages]);
+ const timeNow=()=>new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+ const addBubble=(from,text,list)=>[...list,{from,text,time:timeNow()}];
+ const extractPhone=text=>{
+  const match=text.match(/(?:\+?\d[\d\s().-]{7,}\d)/);
+  if(!match)return '';
+  const digits=match[0].replace(/\D/g,'');
+  return digits.length>=8&&digits.length<=15?digits:'';
  };
- const submit=async e=>{
-  e.preventDefault();
-  if(!firstMessage||!contact.name.trim()||!contact.phone.trim())return;
+ const persistConversation=async(transcript,details)=>{
   setBusy(true);setError('');
   try{
-   const transcript=messages.map(m=>`${m.from==='visitor'?'Visitante':'Comercio'}: ${m.text}`).join('\n');
    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead`,{
     method:'POST',headers:{'content-type':'application/json',apikey:supabaseKey},
-    body:JSON.stringify({slug,name:contact.name.trim(),phone:contact.phone.trim(),title:firstMessage.slice(0,180),notes:transcript.slice(0,2000),website:''})
+    body:JSON.stringify({slug,name:details.name,phone:details.phone,title:(transcript.find(m=>m.from==='visitor')?.text||'Consulta desde el chat').slice(0,180),notes:transcript.map(m=>`${m.from==='visitor'?'Cliente':'Asistente'}: ${m.text}`).join('\n').slice(0,4000),website:''})
    });
    const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||'No pudimos enviar tu mensaje. Intentá nuevamente.');
+   if(!response.ok)throw new Error(data.error||'No pudimos registrar la conversación. Intentá nuevamente.');
    setSent(true);
-  }catch(err){setError(err.message||'No pudimos enviar tu mensaje.')}
+  }catch(err){setError(err.message||'No pudimos enviar tu consulta.')}
   finally{setBusy(false)}
+ };
+ const sendMessage=(value=draft)=>{
+  const text=value.trim();
+  if(!text||busy||sent)return;
+  let next=addBubble('visitor',text,messages);
+  if(!firstMessage)setFirstMessage(text);
+  setDraft('');
+  const phone=extractPhone(text);
+  let nextContact={...contact};
+  let nextStep=captureStep;
+  let reply='';
+  if(phone){
+   nextContact.phone=phone;
+   if(!nextContact.name){
+    nextStep='name';
+    reply='¡Gracias! Ya tengo tu número. ¿Me decís tu nombre para identificar la consulta?';
+   }else{
+    next=[...next, {from:'merchant',text:'¡Perfecto! Ya tengo tus datos. Estoy dejando tu consulta registrada para que el comercio pueda continuar.',time:timeNow()}];
+    setMessages(next);setContact(nextContact);setCaptureStep('complete');
+    persistConversation(next,nextContact);
+    return;
+   }
+  }else if(captureStep==='name'){
+   const cleaned=text.replace(/^(me llamo|soy|mi nombre es)\s+/i,'').trim();
+   if(cleaned.length>=2&&cleaned.length<=100&&!/[?¿]/.test(cleaned)){
+    nextContact.name=cleaned;
+    nextStep='phone';
+    reply='Gracias, '+cleaned+' 😊 ¿A qué número de WhatsApp pueden contactarte? Podés escribirlo acá mismo.';
+   }else{
+    reply='Para identificar tu consulta, ¿me compartís tu nombre?';
+   }
+  }else if(captureStep==='phone'){
+   reply='No llegué a identificar un número de teléfono. ¿Podés escribirlo con código de área?';
+  }else{
+   nextStep='name';
+   reply='¡Gracias por escribirnos! Te leo. Para que el equipo pueda identificar tu consulta, ¿cómo te llamás?';
+  }
+  if(reply)next=addBubble('merchant',reply,next);
+  setMessages(next);setContact(nextContact);setCaptureStep(nextStep);
  };
  if(loading)return <div className="public-page"><div className="public-brand"><div className="brand-mark">V</div><b>VENTA FLOW</b></div><div className="public-card">Conectando con {businessName||'el comercio'}…</div></div>;
  return <div className="public-chat-page">
   <div className="public-chat-shell">
    <header className="public-chat-header">
     <div className="public-chat-avatar">{(businessName||'C').slice(0,1).toUpperCase()}</div>
-    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Canal de consultas</span></div>
+    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Asistente virtual</span></div>
     <span className="public-chat-brand">VENTA FLOW</span>
    </header>
-   {sent?<div className="public-chat-success"><div className="success-check"><Check size={25}/></div><h2>¡Listo! Tu mensaje llegó.</h2><p>Gracias por escribir a {businessName}. El comercio recibió tu consulta y podrá continuar la conversación desde VENTA FLOW.</p></div>:<>
+   {sent?<div className="public-chat-success"><div className="success-check"><Check size={25}/></div><h2>¡Conversación registrada!</h2><p>Gracias por escribir a {businessName}. El comercio recibió tu consulta y podrá continuar desde VENTA FLOW.</p></div>:<>
     <div className="public-chat-thread" ref={scrollRef}>
      <div className="chat-day-label">HOY</div>
-     <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Bienvenido/a a {businessName||'nuestro comercio'}.</p><p>Contame, ¿en qué podemos ayudarte?</p><small>Ahora</small></div></div>
+     <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Soy el asistente virtual de {businessName||'este comercio'}.</p><p>Contame con tus palabras qué necesitás. Podés escribir libremente, no hace falta completar un formulario.</p><small>Ahora</small></div></div>
      {messages.map((m,i)=><div className={`public-chat-row ${m.from==='visitor'?'visitor':''}`} key={i}><div className={`public-chat-bubble ${m.from}`}><p>{m.text}</p><small>{m.time} {m.from==='visitor'?'✓✓':''}</small></div></div>)}
-     {!messages.length&&<div className="public-chat-suggestions"><span>Si te sirve, podés empezar por:</span><div><button type="button" onClick={()=>sendMessage('Estoy buscando un producto')}>Busco un producto</button><button type="button" onClick={()=>sendMessage('Quiero consultar un precio')}>Consultar un precio</button><button type="button" onClick={()=>sendMessage('Quiero hacer una consulta')}>Tengo una consulta</button></div></div>}
-     {showContact&&<div className="public-chat-contact-prompt">Dejanos estos datos para que {businessName||'el comercio'} pueda responderte.</div>}
     </div>
     {error&&<div className="public-chat-error" role="alert">{error}</div>}
-    {showContact?<form className="public-chat-contact" onSubmit={submit}>
-      <label>Tu nombre<input required minLength="2" maxLength="100" value={contact.name} onChange={e=>setContact({...contact,name:e.target.value})} placeholder="¿Cómo te llamás?"/></label>
-      <label>Tu WhatsApp<input required type="tel" maxLength="40" value={contact.phone} onChange={e=>setContact({...contact,phone:e.target.value})} placeholder="Código de área + número"/></label>
-      <button className="public-chat-send" type="submit" disabled={busy}>{busy?'Enviando…':'Enviar mensaje'} <ArrowUpRight size={16}/></button>
-    </form>:<form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
-      <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Escribí tu mensaje…" aria-label="Escribí tu mensaje" maxLength="1800"/>
-      <button className="public-chat-send" type="submit" disabled={!draft.trim()} aria-label="Enviar mensaje"><ArrowUpRight size={18}/></button>
-    </form>}
-    <div className="public-chat-privacy">No necesitás crear una cuenta. Tus datos se usan para responder tu consulta.</div>
+    <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
+     <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder={captureStep==='name'?'Escribí tu nombre…':captureStep==='phone'?'Escribí tu WhatsApp…':'Escribí tu mensaje…'} aria-label="Escribí tu mensaje" maxLength="1800" disabled={busy}/>
+     <button className="public-chat-send" type="submit" disabled={!draft.trim()||busy}><ArrowUpRight size={18}/></button>
+    </form>
+    <div className="public-chat-privacy">Conversación con un asistente virtual. Tus datos se comparten con {businessName||'el comercio'} para responder tu consulta.</div>
    </>}
   </div>
   <div className="public-chat-footer">Una conversación de <b>{businessName||'tu comercio'}</b> · Organizado con <b>VENTA FLOW</b></div>
  </div>
 }
-
 
 function App(){
  const isPublicPath=window.location.pathname.startsWith('/c/');
