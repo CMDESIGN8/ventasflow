@@ -173,7 +173,13 @@ function PublicForm({slug}) {
  const [busy,setBusy]=useState(false);
  const [sent,setSent]=useState(false);
  const [error,setError]=useState('');
- const [f,setF]=useState({name:'',phone:'',title:'',notes:'',website:''});
+ const [draft,setDraft]=useState('');
+ const [firstMessage,setFirstMessage]=useState('');
+ const [messages,setMessages]=useState([]);
+ const [contact,setContact]=useState({name:'',phone:''});
+ const [showContact,setShowContact]=useState(false);
+ const [stage,setStage]=useState('chat');
+ const scrollRef=React.useRef(null);
  useEffect(()=>{
   let active=true;
   (async()=>{
@@ -183,47 +189,67 @@ function PublicForm({slug}) {
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
     if(active)setBusinessName(data.businessName||'');
-   }catch(err){if(active)setError(err.message||'No pudimos cargar el formulario.')}
+   }catch(err){if(active)setError(err.message||'No pudimos cargar el comercio.')}
    finally{if(active)setLoading(false)}
   })();
   return()=>{active=false};
  },[slug]);
+ useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[messages,showContact]);
+ const sendMessage=(value=draft)=>{
+  const text=value.trim();
+  if(!text||busy||showContact)return;
+  setFirstMessage(prev=>prev||text);
+  setMessages(prev=>[...prev,{from:'visitor',text,time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
+  setDraft('');
+  setStage('contact');
+  setShowContact(true);
+  setMessages(prev=>[...prev,{from:'business',text:'¡Gracias por contarnos! 😊 Para que podamos responderte, ¿nos compartís tu nombre y tu WhatsApp?',time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
+ };
  const submit=async e=>{
-  e.preventDefault();setBusy(true);setError('');
+  e.preventDefault();
+  if(!firstMessage||!contact.name.trim()||!contact.phone.trim())return;
+  setBusy(true);setError('');
   try{
+   const transcript=messages.map(m=>`${m.from==='visitor'?'Visitante':'Comercio'}: ${m.text}`).join('\n');
    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead`,{
-    method:'POST',
-    headers:{'content-type':'application/json',apikey:supabaseKey},
-    body:JSON.stringify({...f,slug})
+    method:'POST',headers:{'content-type':'application/json',apikey:supabaseKey},
+    body:JSON.stringify({slug,name:contact.name.trim(),phone:contact.phone.trim(),title:firstMessage.slice(0,180),notes:transcript.slice(0,2000),website:''})
    });
    const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||'No pudimos recibir tu consulta.');
+   if(!response.ok)throw new Error(data.error||'No pudimos enviar tu mensaje. Intentá nuevamente.');
    setSent(true);
-  }catch(err){setError(err.message||'No pudimos recibir tu consulta. Intentá nuevamente.')}
+  }catch(err){setError(err.message||'No pudimos enviar tu mensaje.')}
   finally{setBusy(false)}
  };
- const reset=()=>{setSent(false);setError('');setF({name:'',phone:'',title:'',notes:'',website:''})};
- if(loading)return <div className="public-page"><div className="public-brand"><div className="brand-mark">V</div><b>VENTA FLOW</b></div><div className="public-card">Cargando formulario…</div></div>;
- return <div className="public-page">
-  <div className="public-brand"><div className="brand-mark">V</div><b>VENTA FLOW</b></div>
-  <div className="public-card">
-   <div className="public-eyebrow">{businessName||'MI COMERCIO'}</div>
-   {sent?<div className="success-state"><div><Check size={28}/></div><h2>¡Consulta recibida!</h2><p>Gracias por escribirnos. El comercio ya recibió tu consulta y podrá continuar el seguimiento desde VENTA FLOW.</p><button className="outline-btn" onClick={reset}>Enviar otra consulta</button></div>:<>
-    <h1>¡Hola! ¿Qué estás buscando?</h1>
-    <p>Dejanos tus datos y tu consulta. Nos pondremos en contacto con vos.</p>
-    {error&&<div className="public-error" role="alert">{error}</div>}
-    {businessName&&<form onSubmit={submit}>
-     <label>Tu nombre *<input required minLength="2" maxLength="100" value={f.name} onChange={e=>setF({...f,name:e.target.value})} placeholder="Nombre y apellido"/></label>
-     <label>WhatsApp *<input required type="tel" maxLength="40" value={f.phone} onChange={e=>setF({...f,phone:e.target.value})} placeholder="Código de área + número"/></label>
-     <label>¿Qué producto o servicio te interesa? *<input required minLength="3" maxLength="180" value={f.title} onChange={e=>setF({...f,title:e.target.value})} placeholder="Contanos qué necesitás"/></label>
-     <label>Mensaje adicional<textarea rows="3" maxLength="2000" value={f.notes} onChange={e=>setF({...f,notes:e.target.value})} placeholder="Agregá detalles (opcional)"/></label>
-     <div className="honeypot" aria-hidden="true"><label>No completar<input tabIndex="-1" autoComplete="off" value={f.website} onChange={e=>setF({...f,website:e.target.value})}/></label></div>
-     <button className="primary-btn full" type="submit" disabled={busy}>{busy?'Enviando…':<>Enviar consulta <ArrowUpRight size={16}/></>}</button>
-     <small className="privacy-note">Tus datos se utilizarán únicamente para responder tu consulta.</small>
+ if(loading)return <div className="public-page"><div className="public-brand"><div className="brand-mark">V</div><b>VENTA FLOW</b></div><div className="public-card">Conectando con {businessName||'el comercio'}…</div></div>;
+ return <div className="public-chat-page">
+  <div className="public-chat-shell">
+   <header className="public-chat-header">
+    <div className="public-chat-avatar">{(businessName||'C').slice(0,1).toUpperCase()}</div>
+    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Canal de consultas</span></div>
+    <span className="public-chat-brand">VENTA FLOW</span>
+   </header>
+   {sent?<div className="public-chat-success"><div className="success-check"><Check size={25}/></div><h2>¡Listo! Tu mensaje llegó.</h2><p>Gracias por escribir a {businessName}. El comercio recibió tu consulta y podrá continuar la conversación desde VENTA FLOW.</p></div>:<>
+    <div className="public-chat-thread" ref={scrollRef}>
+     <div className="chat-day-label">HOY</div>
+     <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Bienvenido/a a {businessName||'nuestro comercio'}.</p><p>Contame, ¿en qué podemos ayudarte?</p><small>Ahora</small></div></div>
+     {messages.map((m,i)=><div className={`public-chat-row ${m.from==='visitor'?'visitor':''}`} key={i}><div className={`public-chat-bubble ${m.from}`}><p>{m.text}</p><small>{m.time} {m.from==='visitor'?'✓✓':''}</small></div></div>)}
+     {!messages.length&&<div className="public-chat-suggestions"><span>Si te sirve, podés empezar por:</span><div><button type="button" onClick={()=>sendMessage('Estoy buscando un producto')}>Busco un producto</button><button type="button" onClick={()=>sendMessage('Quiero consultar un precio')}>Consultar un precio</button><button type="button" onClick={()=>sendMessage('Quiero hacer una consulta')}>Tengo una consulta</button></div></div>}
+     {showContact&&<div className="public-chat-contact-prompt">Dejanos estos datos para que {businessName||'el comercio'} pueda responderte.</div>}
+    </div>
+    {error&&<div className="public-chat-error" role="alert">{error}</div>}
+    {showContact?<form className="public-chat-contact" onSubmit={submit}>
+      <label>Tu nombre<input required minLength="2" maxLength="100" value={contact.name} onChange={e=>setContact({...contact,name:e.target.value})} placeholder="¿Cómo te llamás?"/></label>
+      <label>Tu WhatsApp<input required type="tel" maxLength="40" value={contact.phone} onChange={e=>setContact({...contact,phone:e.target.value})} placeholder="Código de área + número"/></label>
+      <button className="public-chat-send" type="submit" disabled={busy}>{busy?'Enviando…':'Enviar mensaje'} <ArrowUpRight size={16}/></button>
+    </form>:<form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
+      <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Escribí tu mensaje…" aria-label="Escribí tu mensaje" maxLength="1800"/>
+      <button className="public-chat-send" type="submit" disabled={!draft.trim()} aria-label="Enviar mensaje"><ArrowUpRight size={18}/></button>
     </form>}
+    <div className="public-chat-privacy">No necesitás crear una cuenta. Tus datos se usan para responder tu consulta.</div>
    </>}
   </div>
-  <div className="public-foot">Organizado con <b>VENTA FLOW</b></div>
+  <div className="public-chat-footer">Una conversación de <b>{businessName||'tu comercio'}</b> · Organizado con <b>VENTA FLOW</b></div>
  </div>
 }
 
