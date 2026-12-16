@@ -179,8 +179,8 @@ Deno.serve(async (req) => {
   if (ingested?.identity_conflict) {
     reply = 'Veo que el teléfono y el email podrían corresponder a registros distintos. Para no mezclar consultas, ¿me confirmás cuál de esos datos querés usar para identificarte?'
   } else if (ingested?.identified) {
-    if (contact.name) reply = '¡Gracias, ' + contact.name + '! Ya dejé tu consulta asociada a tus datos para que el comercio pueda retomarla. 😊'
-    else reply = '¡Perfecto! Ya asocié esta consulta a tus datos para que el comercio pueda retomarla. 😊'
+    if (contact.name) reply += ' ¡Gracias, ' + contact.name + '! Ya dejé tu consulta asociada a tus datos. 😊'
+    else if (contact.email || contact.phone) reply += ' ¡Perfecto! Ya asocié esta consulta a tus datos para que el comercio pueda retomarla. 😊'
   } else if (ingested?.has_name && !ingested?.has_contact) {
     const displayName = contact.name || String(ingested?.customer_name || '')
     reply = '¡Gracias' + (displayName ? ', ' + displayName : '') + '! 😊 Para que puedan responderte, ¿preferís dejar un teléfono o un email de contacto?'
