@@ -39,11 +39,11 @@ No se despliega ninguna Edge Function ni se modifica el proyecto Supabase desde 
 La migración adicional `20261216_business_memory_rule_extractor.sql` agrega
 `process_business_conversation_history(p_business_id, p_limit)`.
 
-- Recorre hasta 1.000 mensajes entrantes de texto por ejecución (por defecto 500).
+- Recorre hasta 1.000 mensajes de texto (entrantes y salientes) por ejecución (por defecto 500).
 - Reconoce únicamente patrones explícitos y conservadores para pagos, envíos/retiros, horarios, precios y productos/disponibilidad.
 - Crea candidatos en estado `suggested` y conserva el mensaje/conversación de origen.
 - No confirma datos, no responde al visitante y no usa servicios externos.
-- No analiza mensajes salientes ni medios adjuntos.
+- No analiza medios adjuntos ni audios; procesa texto de ambos lados de la conversación.
 - El procesamiento es idempotente respecto de las relaciones conocimiento/mensaje; los mensajes que no coinciden con reglas no generan conocimiento.
 
 Después de aplicar la migración, un usuario autenticado con acceso al comercio puede ejecutar:
