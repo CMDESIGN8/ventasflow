@@ -66,6 +66,20 @@ Deno.serve(async (req) => {
       if (channelError) throw channelError
       if (!channel) { results.push({ id: phoneNumberId, status: 'unmapped_channel' }); continue }
 
+      // Delivery receipts for messages sent by VENTA FLOW.
+      for (const status of (value.statuses ?? [])) {
+        if (!status.id || !['sent', 'delivered', 'read', 'failed'].includes(status.status)) continue
+        const providerError = status.errors?.length ? JSON.stringify(status.errors).slice(0, 1000) : null
+        const { data, error } = await supabase.rpc('apply_whatsapp_message_status', {
+          p_business_id: channel.business_id,
+          p_external_message_id: status.id,
+          p_status: status.status,
+          p_error_detail: providerError,
+        })
+        if (error) throw error
+        results.push({ id: status.id, status: data ? status.status : 'status_unmatched' })
+      }
+
       for (const message of (value.messages ?? [])) {
         if (!message.id || !message.from) continue
         const contact = (value.contacts ?? []).find((c: any) => c.wa_id === message.from)
