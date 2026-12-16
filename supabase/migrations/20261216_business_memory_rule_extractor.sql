@@ -37,7 +37,7 @@ begin
       and m.message_type = 'text'
       and m.body is not null
       and length(trim(m.body)) between 8 and 1800
-    order by coalesce(m.received_at, m.created_at), m.id
+    order by m.received_at, m.id
     limit v_limit
   loop
     v_processed := v_processed + 1;
@@ -73,7 +73,7 @@ begin
 
     v_key := left(
       v_category || ':' ||
-      regexp_replace(lower(unaccent(v_msg.body)), '[^a-z0-9]+', ' ', 'g'),
+      regexp_replace(lower(v_msg.body), '[^a-z0-9]+', ' ', 'g'),
       180
     );
 
