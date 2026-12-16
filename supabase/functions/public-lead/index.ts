@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
     p_slug: slug, p_session_id: sessionId, p_query: message,
   })
   if (contextError) console.error('Public chat context lookup failed:', contextError.message)
-  const conversationMessages = Array.isArray(context?.messages) ? context.messages : []
+  const conversationMessages = Array.isArray(context?.customer_history) ? context.customer_history : (Array.isArray(context?.messages) ? context.messages : [])
   let reply = buildContextualReply(
     message,
     conversationMessages,
