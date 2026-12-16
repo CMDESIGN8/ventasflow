@@ -110,7 +110,7 @@ function CRMApp({business,user}){
       <section className="tip-banner"><div className="tip-icon"><Sparkles size={20}/></div><div><b>Una oportunidad atendida a tiempo puede convertirse en una venta.</b><p>Registrá cada consulta y definí siempre cuál es el próximo paso.</p></div><button onClick={openNew}>Registrar consulta <ArrowUpRight size={15}/></button></section>
     </>}
     {tab==='Oportunidades'&&<><div className="page-heading"><div><div className="eyebrow">GESTIÓN COMERCIAL</div><h1>Oportunidades</h1><p>Organizá cada consulta desde el primer contacto hasta el cierre.</p></div><button className="primary-btn" onClick={openNew}><Plus size={17}/> Nueva consulta</button></div><div className="toolbar"><div className="searchbox"><Search size={17}/><input id="global-search" placeholder="Buscar cliente u oportunidad..." value={query} onChange={e=>setQuery(e.target.value)}/></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Todas las etapas</option>{stages.map(s=><option value={s.id} key={s.id}>{s.label}</option>)}</select><span className="result-count">{filtered.length} oportunidades</span></div><div className="kanban">{stages.map(s=><div className="kanban-col" key={s.id}><div className="kanban-head"><span className="dot" style={{background:s.color}}/><b>{s.label}</b><span>{filtered.filter(x=>x.status===s.id).length}</span></div>{filtered.filter(x=>x.status===s.id).map(x=><article className="opp-card" key={x.id} onClick={()=>openEdit(x)}><div className="opp-top"><span className="source-tag">{x.source}</span><button className="more-btn">•••</button></div><b>{x.name}</b><p>{x.title}</p><div className="opp-bottom"><strong>{money(x.amount)}</strong>{x.next&&<span><Clock3 size={12}/> {x.next===today?'Hoy':formatDate(x.next)}</span>}</div><div className="card-actions"><button onClick={e=>{e.stopPropagation();whatsapp(x)}}><MessageCircle size={14}/> WhatsApp</button><select value={x.status} onClick={e=>e.stopPropagation()} onChange={e=>{e.stopPropagation();move(x.id,e.target.value)}}>{stages.map(st=><option value={st.id} key={st.id}>{st.label}</option>)}</select></div></article>)}<button className="add-card" onClick={()=>{setForm(f=>({...f}));openNew()}}><Plus size={15}/> Agregar oportunidad</button></div>)}</div></>}
-    {tab==='Conversaciones'&&<><div className="page-heading"><div><div className="eyebrow">BANDEJA DE ENTRADA</div><h1>Conversaciones</h1><p>Mensajes recibidos por WhatsApp y formulario web.</p></div><button className="outline-btn" onClick={loadConversations} disabled={inboxLoading}>{inboxLoading?'Actualizando…':'Actualizar'}</button></div><div className="inbox-layout"><section className="panel inbox-list"><div className="inbox-list-head"><b>Recientes</b><span>{conversations.length}</span></div>{conversations.map(c=><button key={c.id} className={`inbox-item ${selectedConversation?.id===c.id?'active':''}`} onClick={()=>openConversation(c)}><span className="inbox-avatar">{initials(c.customer?.name||'C')}</span><span className="inbox-item-main"><b>{c.customer?.name||'Cliente'}</b><small>{c.customer?.phone||'Sin teléfono'}</small><em>{c.channel==='whatsapp'?'WhatsApp':c.channel==='web'?'Formulario web':c.channel}</em></span><span className="inbox-item-date">{c.last_message_at?new Date(c.last_message_at).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'}):''}</span></button>)}{!inboxLoading&&!conversations.length&&<div className="inbox-empty">Todavía no hay conversaciones.<br/>Cuando llegue una consulta por WhatsApp o formulario web, aparecerá acá.</div>}{inboxLoading&&!conversations.length&&<div className="inbox-empty">Cargando conversaciones…</div>}</section><section className="panel inbox-thread">{selectedConversation?<><div className="inbox-thread-head"><div><b>{selectedConversation.customer?.name||'Cliente'}</b><small>{selectedConversation.customer?.phone||'Sin teléfono'} · {selectedConversation.channel==='whatsapp'?'WhatsApp':selectedConversation.channel==='web'?'Formulario web':selectedConversation.channel}</small></div>{selectedConversation.channel==='whatsapp'&&<span className="status-chip ready">WhatsApp oficial</span>}</div><div className="message-list">{messagesLoading?<div className="inbox-empty">Cargando mensajes…</div>:messages.map(m=><div key={m.id} className={`message-row ${m.direction==='outbound'?'outbound':''}`}><div className="message-bubble"><p>{m.body||`[Mensaje ${m.message_type||'adjunto'}]`}</p><small>{m.received_at?new Date(m.received_at).toLocaleString('es-AR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}{m.direction==='outbound'&&m.status&&<span className={`message-status ${m.status}`}>{({pending:' · Enviando',sent:' · Enviado',delivered:' · Entregado',read:' · Leído',failed:' · Error'})[m.status]||''}</span>}</small></div></div>)}{!messagesLoading&&!messages.length&&<div className="inbox-empty">No hay mensajes guardados en esta conversación.</div>}</div>{selectedConversation.channel==='whatsapp'?<div className="message-composer"><textarea rows="2" maxLength="4096" placeholder="Escribí tu respuesta…" value={replyText} onChange={e=>setReplyText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendWhatsAppMessage()}}}/><div className="message-composer-footer"><small>Envío oficial por WhatsApp Cloud API · Dentro de la ventana de atención de 24 horas.</small><button className="primary-btn" onClick={sendWhatsAppMessage} disabled={sendingMessage||!replyText.trim()}>{sendingMessage?'Enviando…':<>Enviar <ArrowUpRight size={15}/></>}</button></div></div>:<div className="inbox-reply-note">Las consultas del formulario web se reciben en esta bandeja. El envío oficial desde aquí está disponible para conversaciones de WhatsApp.</div>}</>:<div className="inbox-empty inbox-empty-large"><MessageCircle size={28}/><b>Elegí una conversación</b><span>Seleccioná un contacto para ver los mensajes recibidos.</span></div>}</section></div></>}
+    {tab==='Conversaciones'&&<><div className="page-heading"><div><div className="eyebrow">BANDEJA DE ENTRADA</div><h1>Conversaciones</h1><p>Mensajes recibidos por WhatsApp y formulario web.</p></div><button className="outline-btn" onClick={loadConversations} disabled={inboxLoading}>{inboxLoading?'Actualizando…':'Actualizar'}</button></div><div className="inbox-layout"><section className="panel inbox-list"><div className="inbox-list-head"><b>Recientes</b><span>{conversations.length}</span></div>{conversations.map(c=><button key={c.id} className={`inbox-item ${selectedConversation?.id===c.id?'active':''}`} onClick={()=>openConversation(c)}><span className="inbox-avatar">{initials(c.customer?.name||'C')}</span><span className="inbox-item-main"><b>{c.customer?.name||'Cliente'}</b><small>{c.customer?.phone||'Sin teléfono'}</small><em>{c.channel==='whatsapp'?'WhatsApp':c.channel==='web'?'Chat web':c.channel}</em></span><span className="inbox-item-date">{c.last_message_at?new Date(c.last_message_at).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'}):''}</span></button>)}{!inboxLoading&&!conversations.length&&<div className="inbox-empty">Todavía no hay conversaciones.<br/>Cuando llegue una consulta por WhatsApp o formulario web, aparecerá acá.</div>}{inboxLoading&&!conversations.length&&<div className="inbox-empty">Cargando conversaciones…</div>}</section><section className="panel inbox-thread">{selectedConversation?<><div className="inbox-thread-head"><div><b>{selectedConversation.customer?.name||'Cliente'}</b><small>{selectedConversation.customer?.phone||'Sin teléfono'} · {selectedConversation.channel==='whatsapp'?'WhatsApp':selectedConversation.channel==='web'?'Formulario web':selectedConversation.channel}</small></div>{selectedConversation.channel==='whatsapp'&&<span className="status-chip ready">WhatsApp oficial</span>}</div><div className="message-list">{messagesLoading?<div className="inbox-empty">Cargando mensajes…</div>:messages.map(m=><div key={m.id} className={`message-row ${m.direction==='outbound'?'outbound':''}`}><div className="message-bubble"><p>{m.body||`[Mensaje ${m.message_type||'adjunto'}]`}</p><small>{m.received_at?new Date(m.received_at).toLocaleString('es-AR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):''}{m.direction==='outbound'&&m.status&&<span className={`message-status ${m.status}`}>{({pending:' · Enviando',sent:' · Enviado',delivered:' · Entregado',read:' · Leído',failed:' · Error'})[m.status]||''}</span>}</small></div></div>)}{!messagesLoading&&!messages.length&&<div className="inbox-empty">No hay mensajes guardados en esta conversación.</div>}</div>{selectedConversation.channel==='whatsapp'?<div className="message-composer"><textarea rows="2" maxLength="4096" placeholder="Escribí tu respuesta…" value={replyText} onChange={e=>setReplyText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendWhatsAppMessage()}}}/><div className="message-composer-footer"><small>Envío oficial por WhatsApp Cloud API · Dentro de la ventana de atención de 24 horas.</small><button className="primary-btn" onClick={sendWhatsAppMessage} disabled={sendingMessage||!replyText.trim()}>{sendingMessage?'Enviando…':<>Enviar <ArrowUpRight size={15}/></>}</button></div></div>:<div className="inbox-reply-note">Las consultas del formulario web se reciben en esta bandeja. El envío oficial desde aquí está disponible para conversaciones de WhatsApp.</div>}</>:<div className="inbox-empty inbox-empty-large"><MessageCircle size={28}/><b>Elegí una conversación</b><span>Seleccioná un contacto para ver los mensajes recibidos.</span></div>}</section></div></>}
     {tab==='Clientes'&&<><div className="page-heading"><div><div className="eyebrow">RELACIONES</div><h1>Clientes</h1><p>Todos tus contactos y su actividad comercial.</p></div><button className="primary-btn" onClick={openNew}><Plus size={17}/> Nueva consulta</button></div><div className="panel"><div className="toolbar inside"><div className="searchbox"><Search size={17}/><input placeholder="Buscar cliente..." value={query} onChange={e=>setQuery(e.target.value)}/></div><span className="result-count">{customers.length} clientes</span></div><div className="table-wrap"><table><thead><tr><th>CLIENTE</th><th>TELÉFONO</th><th>OPORTUNIDADES</th><th>VENTAS</th><th>IMPORTE VENDIDO</th></tr></thead><tbody>{customers.filter(c=>c.name.toLowerCase().includes(query.toLowerCase())).map(c=>{const its=items.filter(x=>x.name===c.name),sales=its.filter(x=>x.status==='won');return <tr key={c.name}><td><div className="customer-cell"><div className="avatar customer-avatar">{initials(c.name)}</div><b>{c.name}</b></div></td><td>{c.phone||'—'}</td><td>{its.length}</td><td>{sales.length}</td><td className="amount">{money(sales.reduce((a,x)=>a+x.amount,0))}</td></tr>})}</tbody></table></div></div></>}
     {tab==='Seguimientos'&&<><div className="page-heading"><div><div className="eyebrow">PRÓXIMAS ACCIONES</div><h1>Seguimientos</h1><p>No dejes conversaciones importantes sin respuesta.</p></div><button className="primary-btn" onClick={openNew}><Plus size={17}/> Nueva consulta</button></div><div className="follow-cards">{[['Vencidos',active.filter(x=>x.next&&x.next<today)],['Para hoy',active.filter(x=>x.next===today)],['Próximos',active.filter(x=>x.next&&x.next>today)]].map(([label,list])=><section className="panel" key={label}><div className="panel-head"><h2>{label}</h2><span className="count-bubble">{list.length}</span></div>{list.length?list.map(x=><div className="task-row" key={x.id}><div className="avatar customer-avatar">{initials(x.name)}</div><div className="task-main"><b>{x.name}</b><small>{x.title} · {x.next}</small></div><button className="whatsapp-btn" onClick={()=>whatsapp(x)}><MessageCircle size={16}/></button><button className="icon-btn" onClick={()=>openEdit(x)}>↗</button></div>):<p className="muted-empty">No hay tareas en esta sección.</p>}</section>)}</div></>}
     {tab==='Canales'&&<>
@@ -135,17 +135,17 @@ function CRMApp({business,user}){
       </section>
       <section className="panel channel-card connected">
        <div className="channel-icon web-channel"><Globe/></div>
-       <div className="channel-title"><h2>Formulario web</h2><span className={`status-chip ${publicFormUrl?'ready':'planned'}`}>{publicFormUrl?'Activo':'No disponible'}</span></div>
-       <p>Recibí consultas desde un enlace público. Cada envío crea o actualiza el contacto, la oportunidad y la conversación dentro de este comercio.</p>
+       <div className="channel-title"><h2>Chat web</h2><span className={`status-chip ${publicFormUrl?'ready':'planned'}`}>{publicFormUrl?'Activo':'No disponible'}</span></div>
+       <p>Recibí mensajes desde un enlace público. Cada conversación queda registrada en la bandeja de este comercio, sin exigir datos de contacto para empezar.</p>
        <div className="public-link"><span>{publicFormUrl||'Enlace no disponible'}</span><button title="Copiar enlace" onClick={()=>{if(publicFormUrl){navigator.clipboard?.writeText(publicFormUrl);notify('Enlace copiado')}}}><Copy size={15}/></button></div>
        <span className="channel-action"><ShieldCheck size={14}/> Captura segura con validación y protección contra envíos abusivos.</span>
-       {publicFormUrl&&<a className="channel-action public-open-link" href={publicFormUrl} target="_blank" rel="noreferrer">Abrir formulario <ArrowUpRight size={14}/></a>}
+       {publicFormUrl&&<a className="channel-action public-open-link" href={publicFormUrl} target="_blank" rel="noreferrer">Abrir chat <ArrowUpRight size={14}/></a>}
       </section>
       <section className="panel channel-card qr-channel-card">
        <div className="channel-icon qr-channel"><QrCode/></div>
        <div className="channel-title"><h2>QR del comercio</h2><span className={`status-chip ${publicFormUrl?'ready':'planned'}`}>{publicFormUrl?'Disponible':'No disponible'}</span></div>
-       <p>El QR abre directamente el formulario de {business?.name||'tu comercio'}. Podés colocarlo en el mostrador, vidriera, packaging o tarjetas.</p>
-       {publicFormUrl?<div className="qr-preview-wrap"><img className="qr-preview" src={qrImageUrl} alt={`Código QR del formulario de ${business?.name||'tu comercio'}`} loading="lazy"/><span>Escaneá para abrir el formulario</span></div>:<div className="inbox-empty">Primero necesitás un enlace público para este comercio.</div>}
+       <p>El QR abre directamente el chat de {business?.name||'tu comercio'}. Podés colocarlo en el mostrador, vidriera, packaging o tarjetas.</p>
+       {publicFormUrl?<div className="qr-preview-wrap"><img className="qr-preview" src={qrImageUrl} alt={`Código QR del formulario de ${business?.name||'tu comercio'}`} loading="lazy"/><span>Escaneá para abrir el chat</span></div>:<div className="inbox-empty">Primero necesitás un enlace público para este comercio.</div>}
        <div className="qr-actions">
         <button className="outline-btn" onClick={openQr} disabled={!publicFormUrl}><ExternalLink size={15}/> Abrir QR para guardar</button>
         <button className="outline-btn" onClick={()=>{if(publicFormUrl){navigator.clipboard?.writeText(publicFormUrl);notify('Enlace del QR copiado')}}} disabled={!publicFormUrl}><Copy size={15}/> Copiar enlace</button>
@@ -153,7 +153,7 @@ function CRMApp({business,user}){
        <small className="help-text">Al abrir el QR en una pestaña nueva, podés guardarlo como imagen e imprimirlo.</small>
       </section>
      </div>
-     <section className="channel-note"><div className="settings-icon"><Sparkles/></div><div><b>Una sola bandeja para tus consultas</b><p>Las consultas del formulario web ingresan como conversaciones y oportunidades del comercio. Cuando conectemos WhatsApp real, los mensajes de ambos canales convivirán en la misma bandeja, separados por su origen.</p></div></section>
+     <section className="channel-note"><div className="settings-icon"><Sparkles/></div><div><b>Una sola bandeja para tus consultas</b><p>Los mensajes del chat web ingresan como conversaciones y oportunidades del comercio. Cuando conectemos WhatsApp real, los mensajes de ambos canales convivirán en la misma bandeja, separados por su origen.</p></div></section>
     </>}
     {tab==='Configuración'&&<><div className="page-heading"><div><div className="eyebrow">TU ESPACIO</div><h1>Configuración</h1><p>Personalizá cómo tu comercio recibe y gestiona consultas.</p></div></div><div className="settings-grid"><section className="panel settings-card"><div className="settings-icon"><Store/></div><h2>Datos del comercio</h2><p>{business?.name||'Tu comercio'}</p><label>Nombre visible</label><input value={business?.name||''} readOnly/><label>Captación pública</label><div className="copy-field"><span>{publicFormUrl||'Enlace no disponible'}</span></div><small className="help-text">El enlace estará operativo después de aplicar la migración y desplegar la Edge Function public-lead.</small></section><section className="panel settings-card"><div className="settings-icon"><Settings/></div><h2>Conexión Supabase</h2><p>Tu espacio está conectado a Supabase. Los datos comerciales se guardan en tu cuenta.</p><div className="connection-status"><span/> Sesión autenticada · datos en Supabase</div><small className="help-text">Las oportunidades y clientes se consultan y guardan dentro de este comercio.</small></section></div></>}
    </div>
@@ -171,19 +171,16 @@ function PublicForm({slug}) {
  const [businessName,setBusinessName]=useState('');
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
- const [sent,setSent]=useState(false);
+ const [sentMessages,setSentMessages]=useState([]);
  const [error,setError]=useState('');
  const [draft,setDraft]=useState('');
- const [firstMessage,setFirstMessage]=useState('');
- const [messages,setMessages]=useState([]);
- const [contact,setContact]=useState({name:'',phone:''});
- const [showContact,setShowContact]=useState(false);
- const [stage,setStage]=useState('chat');
+ const [sessionId]=useState(()=>crypto.randomUUID());
+ const [conversationStarted,setConversationStarted]=useState(false);
  const scrollRef=React.useRef(null);
  useEffect(()=>{
   let active=true;
   (async()=>{
-   if(!supabaseUrl||!supabaseKey){if(active){setError('El formulario no está configurado.');setLoading(false)}return}
+   if(!supabaseUrl||!supabaseKey){if(active){setError('El canal de consultas no está configurado.');setLoading(false)}return}
    try{
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
@@ -194,30 +191,21 @@ function PublicForm({slug}) {
   })();
   return()=>{active=false};
  },[slug]);
- useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[messages,showContact]);
- const sendMessage=(value=draft)=>{
-  const text=value.trim();
-  if(!text||busy||showContact)return;
-  setFirstMessage(prev=>prev||text);
-  setMessages(prev=>[...prev,{from:'visitor',text,time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
-  setDraft('');
-  setStage('contact');
-  setShowContact(true);
-  setMessages(prev=>[...prev,{from:'business',text:'¡Gracias por contarnos! 😊 Para que podamos responderte, ¿nos compartís tu nombre y tu WhatsApp?',time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
- };
- const submit=async e=>{
-  e.preventDefault();
-  if(!firstMessage||!contact.name.trim()||!contact.phone.trim())return;
+ useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[sentMessages]);
+ const sendMessage=async(value=draft)=>{
+  const message=value.trim();
+  if(!message||busy)return;
   setBusy(true);setError('');
   try{
-   const transcript=messages.map(m=>`${m.from==='visitor'?'Visitante':'Comercio'}: ${m.text}`).join('\n');
    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead`,{
     method:'POST',headers:{'content-type':'application/json',apikey:supabaseKey},
-    body:JSON.stringify({slug,name:contact.name.trim(),phone:contact.phone.trim(),title:firstMessage.slice(0,180),notes:transcript.slice(0,2000),website:''})
+    body:JSON.stringify({slug,sessionId,message,website:''})
    });
    const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||'No pudimos enviar tu mensaje. Intentá nuevamente.');
-   setSent(true);
+   if(!response.ok)throw new Error(data.error||'No pudimos guardar tu mensaje. Intentá nuevamente.');
+   setSentMessages(prev=>[...prev,{text:message,time:new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}]);
+   setDraft('');
+   if(!conversationStarted)setConversationStarted(true);
   }catch(err){setError(err.message||'No pudimos enviar tu mensaje.')}
   finally{setBusy(false)}
  };
@@ -229,30 +217,22 @@ function PublicForm({slug}) {
     <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Canal de consultas</span></div>
     <span className="public-chat-brand">VENTA FLOW</span>
    </header>
-   {sent?<div className="public-chat-success"><div className="success-check"><Check size={25}/></div><h2>¡Listo! Tu mensaje llegó.</h2><p>Gracias por escribir a {businessName}. El comercio recibió tu consulta y podrá continuar la conversación desde VENTA FLOW.</p></div>:<>
-    <div className="public-chat-thread" ref={scrollRef}>
-     <div className="chat-day-label">HOY</div>
-     <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Bienvenido/a a {businessName||'nuestro comercio'}.</p><p>Contame, ¿en qué podemos ayudarte?</p><small>Ahora</small></div></div>
-     {messages.map((m,i)=><div className={`public-chat-row ${m.from==='visitor'?'visitor':''}`} key={i}><div className={`public-chat-bubble ${m.from}`}><p>{m.text}</p><small>{m.time} {m.from==='visitor'?'✓✓':''}</small></div></div>)}
-     {!messages.length&&<div className="public-chat-suggestions"><span>Si te sirve, podés empezar por:</span><div><button type="button" onClick={()=>sendMessage('Estoy buscando un producto')}>Busco un producto</button><button type="button" onClick={()=>sendMessage('Quiero consultar un precio')}>Consultar un precio</button><button type="button" onClick={()=>sendMessage('Quiero hacer una consulta')}>Tengo una consulta</button></div></div>}
-     {showContact&&<div className="public-chat-contact-prompt">Dejanos estos datos para que {businessName||'el comercio'} pueda responderte.</div>}
-    </div>
-    {error&&<div className="public-chat-error" role="alert">{error}</div>}
-    {showContact?<form className="public-chat-contact" onSubmit={submit}>
-      <label>Tu nombre<input required minLength="2" maxLength="100" value={contact.name} onChange={e=>setContact({...contact,name:e.target.value})} placeholder="¿Cómo te llamás?"/></label>
-      <label>Tu WhatsApp<input required type="tel" maxLength="40" value={contact.phone} onChange={e=>setContact({...contact,phone:e.target.value})} placeholder="Código de área + número"/></label>
-      <button className="public-chat-send" type="submit" disabled={busy}>{busy?'Enviando…':'Enviar mensaje'} <ArrowUpRight size={16}/></button>
-    </form>:<form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
-      <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Escribí tu mensaje…" aria-label="Escribí tu mensaje" maxLength="1800"/>
-      <button className="public-chat-send" type="submit" disabled={!draft.trim()} aria-label="Enviar mensaje"><ArrowUpRight size={18}/></button>
-    </form>}
-    <div className="public-chat-privacy">No necesitás crear una cuenta. Tus datos se usan para responder tu consulta.</div>
-   </>}
+   <div className="public-chat-thread" ref={scrollRef}>
+    <div className="chat-day-label">HOY</div>
+    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Estás en el canal de consultas de {businessName||'este comercio'}.</p><p>Escribinos con tus propias palabras. Podés hacer una consulta y seguir agregando mensajes como en un chat. No hace falta completar un formulario ni dejar tus datos para empezar.</p><small>Ahora</small></div></div>
+    {sentMessages.map((m,i)=><div className="public-chat-row visitor" key={i}><div className="public-chat-bubble visitor"><p>{m.text}</p><small>{m.time} ✓✓</small></div></div>)}
+    {conversationStarted&&<div className="public-chat-row"><div className="public-chat-bubble merchant"><p>Tu conversación quedó registrada. Podés seguir escribiendo acá; el comercio verá los mensajes en su bandeja de VENTA FLOW.</p><small>Recibido</small></div></div>}
+   </div>
+   {error&&<div className="public-chat-error" role="alert">{error}</div>}
+   <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
+    <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Escribí tu mensaje…" aria-label="Escribí tu mensaje" maxLength="1800" disabled={busy}/>
+    <button className="public-chat-send" type="submit" disabled={!draft.trim()||busy}>{busy?'…':<ArrowUpRight size={18}/>}</button>
+   </form>
+   <div className="public-chat-privacy">Tus mensajes se guardan para que {businessName||'el comercio'} pueda atender tu consulta.</div>
   </div>
   <div className="public-chat-footer">Una conversación de <b>{businessName||'tu comercio'}</b> · Organizado con <b>VENTA FLOW</b></div>
  </div>
 }
-
 
 function App(){
  const isPublicPath=window.location.pathname.startsWith('/c/');
