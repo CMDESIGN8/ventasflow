@@ -4,7 +4,8 @@
 
 create or replace function public.process_business_conversation_history(
   p_business_id uuid,
-  p_limit integer default 500
+  p_limit integer default 500,
+  p_offset integer default 0
 )
 returns jsonb
 language plpgsql
@@ -39,6 +40,7 @@ begin
       and length(trim(m.body)) between 8 and 1800
     order by m.received_at, m.id
     limit v_limit
+    offset greatest(coalesce(p_offset, 0), 0)
   loop
     v_processed := v_processed + 1;
     v_category := null;
@@ -123,8 +125,8 @@ begin
 end;
 $$;
 
-revoke all on function public.process_business_conversation_history(uuid,integer) from public, anon;
-grant execute on function public.process_business_conversation_history(uuid,integer) to authenticated;
+revoke all on function public.process_business_conversation_history(uuid,integer,integer) from public, anon;
+grant execute on function public.process_business_conversation_history(uuid,integer,integer) to authenticated;
 
-comment on function public.process_business_conversation_history(uuid,integer) is
-  'Rule-based extraction of candidate business facts from conversation text messages. Candidates remain suggested until a business user reviews them.';
+comment on function public.process_business_conversation_history(uuid,integer,integer) is
+  'Rule-based extraction of candidate business facts from conversation text messages. Use p_offset to process subsequent batches. Candidates remain suggested until a business user reviews them.';
