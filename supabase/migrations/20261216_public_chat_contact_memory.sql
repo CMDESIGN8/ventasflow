@@ -126,8 +126,11 @@ begin
   -- A qualified lead requires a real name and at least one direct contact method.
   -- Keep the conversation alive without creating an anonymous opportunity.
   if coalesce(nullif(trim(v_customer_name), ''), '') not in ('Visitante web', 'Cliente')
-     and (exists (select 1 from public.customers c where c.id = v_customer_id and c.business_id = v_business_id and
-       ((c.phone is not null and trim(c.phone) <> '') or (c.email is not null and trim(c.email) <> ''))) then
+     and exists (
+       select 1 from public.customers c
+       where c.id = v_customer_id and c.business_id = v_business_id
+         and ((c.phone is not null and trim(c.phone) <> '') or (c.email is not null and trim(c.email) <> ''))
+     ) then
     if v_opportunity_id is null then
       select left(body, 180) into v_first_message
       from public.messages
