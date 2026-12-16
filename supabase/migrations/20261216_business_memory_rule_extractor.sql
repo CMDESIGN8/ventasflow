@@ -33,7 +33,7 @@ begin
       on c.id = m.conversation_id
      and c.business_id = m.business_id
     where m.business_id = p_business_id
-      and m.direction = 'inbound'
+      and m.direction in ('inbound', 'outbound')
       and m.message_type = 'text'
       and m.body is not null
       and length(trim(m.body)) between 8 and 1800
