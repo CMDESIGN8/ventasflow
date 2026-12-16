@@ -37,7 +37,7 @@ No se despliega ninguna Edge Function ni se modifica el proyecto Supabase desde 
 ## Procesador histórico por reglas (sin proveedor externo)
 
 La migración adicional `20261216_business_memory_rule_extractor.sql` agrega
-`process_business_conversation_history(p_business_id, p_limit)`.
+`process_business_conversation_history(p_business_id, p_limit, p_offset)`.
 
 - Recorre hasta 1.000 mensajes de texto entrantes y salientes por ejecución (por defecto 500).
 - Reconoce patrones explícitos y conservadores para pagos, envíos/retiros, horarios, precios y productos/disponibilidad.
@@ -51,8 +51,9 @@ Después de aplicar la migración, un usuario autenticado con acceso al comercio
 ```sql
 select public.process_business_conversation_history(
   'UUID_DEL_COMERCIO'::uuid,
-  500
+  500,
+  0
 );
 ```
 
-El UUID del comercio se obtiene desde la tabla `businesses`. Repetir la ejecución no duplica los vínculos de origen existentes. Esta primera versión revisa hasta el límite solicitado de mensajes más antiguos en cada llamada; todavía no incluye una interfaz de revisión ni procesamiento incremental automático.
+El UUID del comercio se obtiene desde la tabla `businesses`. Para recorrer el historial en lotes, ejecutar con desplazamientos 0, 500, 1000, etc. (por ejemplo, límite 500 y offset 500 para el segundo lote). Los vínculos de origen no se duplican. Esta primera versión todavía no incluye una interfaz de revisión ni procesamiento incremental automático.
