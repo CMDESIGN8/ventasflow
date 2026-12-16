@@ -58,11 +58,22 @@ values ('UUID_REAL_DEL_COMERCIO', 'PHONE_NUMBER_ID_DE_META', '+54...');
 ```
 No usar el número visible del teléfono en lugar del `phone_number_id` que entrega Meta.
 
-### 4. Probar la integración
+### 4. Habilitar la bandeja de conversaciones
+
+Revisar y aplicar manualmente en Supabase SQL Editor:
+
+`supabase/migrations/20261216_whatsapp_inbox_read_access.sql`
+
+La migración concede solo lectura a usuarios autenticados sobre `conversations`, `messages` y `whatsapp_channels`. Las escrituras siguen reservadas al backend y a `service_role`, con RLS por comercio.
+
+Después de vincular el número, la pestaña **Conversaciones** muestra los mensajes recibidos por WhatsApp y formulario web. En esta versión, el botón **Abrir WhatsApp** permite responder desde WhatsApp; el envío oficial desde el CRM todavía no está incluido.
+
+### 5. Probar la integración
 - Meta debe poder acceder al endpoint público HTTPS.
 - El GET de verificación debe responder el `hub.challenge` cuando el verify token coincide.
 - Los POST se aceptan únicamente si la firma HMAC SHA-256 del cuerpo original coincide con `X-Hub-Signature-256`.
 - Enviar un mensaje desde un teléfono de prueba y comprobar `customers`, `opportunities`, `conversations` y `messages`.
+- Abrir **Conversaciones** en VENTA FLOW y verificar que aparezca el contacto y el mensaje recibido.
 
 ## Formulario web público
 
