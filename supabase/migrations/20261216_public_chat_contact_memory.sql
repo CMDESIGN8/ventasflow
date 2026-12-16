@@ -138,6 +138,99 @@ begin
       select left(body, 180) into v_first_message
       from public.messages
       where business_id = v_business_id and conversation_id = v_conversation_id and direction = 'inbound'
+        and lower(trim(body)) !~ '^(hola|holi|buenas|buen dia|buenas tardes|buenas noches|hey|hello) received_at asc, id asc limit 1;
+      insert into public.opportunities (business_id, customer_id, title, amount, status, source, notes)
+      values (v_business_id, v_customer_id, coalesce(nullif(v_first_message,''),'Consulta desde el chat'), 0, 'new', 'Chat web', 'Oportunidad creada al identificar al visitante desde el chat.')
+      returning id into v_opportunity_id;
+      update public.conversations
+      set opportunity_id = v_opportunity_id, updated_at = now()
+      where id = v_conversation_id and business_id = v_business_id;
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'status', 'accepted',
+    'conversation_id', v_conversation_id,
+    'customer_id', v_customer_id,
+    'customer_name', v_customer_name,
+    'opportunity_id', v_opportunity_id,
+    'identified', coalesce(v_is_identified, false),
+    'has_name', coalesce(v_has_name, false),
+    'has_contact', coalesce(v_has_contact, false),
+    'identity_conflict', v_match_count > 1
+  );
+end;
+$$;
+
+revoke all on function public.ingest_public_chat_message_with_contact(text,uuid,text,text,text,text,text) from public, anon, authenticated;
+grant execute on function public.ingest_public_chat_message_with_contact(text,uuid,text,text,text,text,text) to service_role;
+
+-- Extend context retrieval: a returning contact can resume with the customer's
+-- previous web-chat messages even when a new browser session is used.
+create or replace function public.get_public_chat_context(
+  p_slug text,
+  p_session_id uuid,
+  p_query text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_business_id uuid;
+  v_business_name text;
+  v_conversation_id uuid;
+  v_customer_id uuid;
+  v_messages jsonb := '[]'::jsonb;
+  v_knowledge jsonb := '[]'::jsonb;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Not authorized'; end if;
+  select b.id, b.name into v_business_id, v_business_name
+  from public.businesses b where b.slug = lower(trim(coalesce(p_slug, ''))) limit 1;
+  if v_business_id is null then return jsonb_build_object('status', 'not_found'); end if;
+
+  select c.id, c.customer_id into v_conversation_id, v_customer_id
+  from public.conversations c
+  where c.business_id = v_business_id and c.channel = 'web'
+    and c.external_conversation_id = p_session_id::text and c.status = 'open'
+  limit 1;
+
+  if v_conversation_id is not null then
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'direction', recent.direction, 'body', recent.body, 'received_at', recent.received_at
+    ) order by recent.received_at asc), '[]'::jsonb)
+    into v_messages
+    from (
+      select m.direction, m.body, m.received_at
+      from public.messages m
+      join public.conversations c on c.id = m.conversation_id and c.business_id = m.business_id
+      where m.business_id = v_business_id and c.customer_id = v_customer_id
+        and m.message_type = 'text' and m.body is not null
+      order by m.received_at desc, m.id desc limit 20
+    ) recent;
+  end if;
+
+  select coalesce(jsonb_agg(item), '[]'::jsonb) into v_knowledge
+  from (
+    select jsonb_build_object('category', k.category, 'title', k.title, 'content', k.content,
+      'normalized_key', k.normalized_key, 'updated_at', k.updated_at) as item
+    from public.business_knowledge k
+    where k.business_id = v_business_id and k.status = 'confirmed'
+      and (k.valid_from is null or k.valid_from <= now())
+      and (k.valid_until is null or k.valid_until > now())
+    order by k.updated_at desc limit 50
+  ) facts;
+
+  return jsonb_build_object('status', 'accepted', 'business_id', v_business_id,
+    'business_name', v_business_name, 'conversation_id', v_conversation_id,
+    'customer_id', v_customer_id, 'messages', v_messages, 'knowledge', v_knowledge);
+end;
+$$;
+
+revoke all on function public.get_public_chat_context(text, uuid, text) from public, anon, authenticated;
+grant execute on function public.get_public_chat_context(text, uuid, text) to service_role;
+
       order by received_at asc, id asc limit 1;
       insert into public.opportunities (business_id, customer_id, title, amount, status, source, notes)
       values (v_business_id, v_customer_id, coalesce(nullif(v_first_message,''),'Consulta desde el chat'), 0, 'new', 'Chat web', 'Oportunidad creada al identificar al visitante desde el chat.')
