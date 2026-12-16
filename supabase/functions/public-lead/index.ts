@@ -14,6 +14,7 @@ async function hashIp(ip: string, secret: string) {
   const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip || 'unknown'))
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
 }
@@ -132,8 +133,7 @@ Deno.serve(async (req) => {
   const slug = typeof payload.slug === 'string' ? payload.slug.trim().toLowerCase() : ''
   const sessionId = typeof payload.sessionId === 'string' ? payload.sessionId.trim() : ''
   const message = typeof payload.message === 'string' ? payload.message.trim() : ''
-  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-  if (!slug || slug.length > 100 || !uuidPattern.test(sessionId) || !message || message.length > 1800) return json({ error: 'No pudimos validar el mensaje.' }, 400)
+    if (!slug || slug.length > 100 || !uuidPattern.test(sessionId) || !message || message.length > 1800) return json({ error: 'No pudimos validar el mensaje.' }, 400)
 
   const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   const ip = req.headers.get('cf-connecting-ip')?.trim() || forwarded || 'unknown'
