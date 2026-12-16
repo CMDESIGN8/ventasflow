@@ -27,13 +27,13 @@ async function hashIp(ip: string, secret: string) {
 }
 
 function buildGenericReply(input: string) {
-  const text = input.toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim()
+  const text = input.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
   const has = (...terms: string[]) => terms.some((term) => text.includes(term))
 
   if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello)([!.,? ]|$)/.test(text)) {
     return '¡Hola! 😊 Gracias por escribirnos. Soy el asistente virtual del comercio. ¿En qué podemos ayudarte?'
   }
-  if (has('gracias', 'muchas gracias')) {
+  if (/^(muchas )?gracias([!., ]|$)/.test(text)) {
     return '¡De nada! 😊 Estamos para ayudarte. Si te queda alguna duda, escribinos cuando quieras.'
   }
   if (has('horario', 'abren', 'abierto', 'abren hoy', 'hasta que hora', 'cierran')) {
@@ -51,10 +51,10 @@ function buildGenericReply(input: string) {
   if (has('stock', 'disponible', 'disponibilidad', 'tienen', 'hay')) {
     return '¡Dale! 😊 ¿Qué producto estás buscando? Si podés, indicame también modelo, talle, color o alguna característica. El comercio podrá confirmarte la disponibilidad.'
   }
-  if (has('pedido', 'compra', 'seguimiento', 'demora', 'no llego', 'no llego')) {
+  if (has('pedido', 'compra', 'seguimiento', 'demora', 'no llego')) {
     return '¡Claro, te ayudamos! 😊 ¿Tenés un número de pedido o el nombre con el que realizaste la compra? No compartas datos de tarjetas ni contraseñas.'
   }
-  if (has('producto', 'servicio', 'informacion', 'informacion')) {
+  if (has('producto', 'servicio', 'informacion')) {
     return '¡Por supuesto! 😊 Contanos qué producto o servicio te interesa y qué te gustaría saber. Vamos a ayudarte a encaminar la consulta.'
   }
   return '¡Gracias por escribirnos! 😊 Contanos un poquito más sobre lo que necesitás y te orientamos. Si hace falta confirmar un dato específico, el equipo del comercio podrá responderte desde VENTA FLOW.'
