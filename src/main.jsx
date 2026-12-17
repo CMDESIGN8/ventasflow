@@ -231,7 +231,7 @@ function PublicForm({slug}) {
   let active=true;
   const refresh=async()=>{
    try{
-    const response=await fetch(`${supabaseUrl.replace(/\\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
+    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     if(!response.ok)return;
     const data=await response.json().catch(()=>({}));
     if(active&&Array.isArray(data.messages))setSentMessages(data.messages);
