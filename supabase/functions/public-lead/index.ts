@@ -250,15 +250,40 @@ Deno.serve(async (req) => {
   const { data: context, error: contextError } = await supabase.rpc('get_public_chat_context', {
     p_slug: slug, p_session_id: sessionId, p_query: message,
   })
-  if (contextError) console.error('Public chat context lookup failed:', contextError.message)
-  if (ingested?.conversation_id && context?.business_id) {
-    const { data: handoffState, error: handoffError } = await supabase
-      .from('conversations').select('human_takeover')
-      .eq('business_id', context.business_id).eq('id', ingested.conversation_id).maybeSingle()
-    if (handoffError) console.error('Human handoff lookup failed:', handoffError.message)
-    if (handoffState?.human_takeover) {
-      return json({ ok: true, conversationId: ingested.conversation_id, reply: null, humanTakeover: true })
-    }
+
+  // Fail closed: if we cannot verify the conversation state, never let the bot
+  // send an automatic answer. The visitor message was already persisted.
+  if (contextError) {
+    console.error('Public chat context lookup failed; automatic reply suppressed:', contextError.message)
+    return json({
+      ok: true,
+      conversationId: ingested?.conversation_id,
+      reply: null,
+      humanTakeover: Boolean(previousContext?.human_takeover),
+      replySuppressed: true,
+    })
+  }
+
+  if (!context?.business_id || !context?.conversation_id) {
+    console.error('Public chat context is incomplete; automatic reply suppressed')
+    return json({
+      ok: true,
+      conversationId: ingested?.conversation_id,
+      reply: null,
+      humanTakeover: Boolean(previousContext?.human_takeover),
+      replySuppressed: true,
+    })
+  }
+
+  // get_public_chat_context reads human_takeover from the same conversation
+  // addressed by this session. Do not fall through to the bot after handoff.
+  if (context.human_takeover) {
+    return json({
+      ok: true,
+      conversationId: context.conversation_id,
+      reply: null,
+      humanTakeover: true,
+    })
   }
   const currentMessages = Array.isArray(context?.messages) ? context.messages : []
   const customerHistory = Array.isArray(context?.customer_history) ? context.customer_history : currentMessages
