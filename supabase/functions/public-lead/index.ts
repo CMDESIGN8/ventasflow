@@ -26,12 +26,12 @@ function extractContact(value: string, priorMessages: Array<{direction?: string;
   let name: string | null = null
   const greetingName = value.match(/^\s*(?:hola|buenas)[!,.:;…\s-]*([a-záéíóúüñ]+)(?:\s*[,!?.…-]*\s*)(?:mi nombre|un gusto|mucho gusto)\b/i)
   const explicit = value.match(/\b(?:me llamo|mi nombre es|soy|nombre es)\s+([a-záéíóúüñ]+(?:\s+[a-záéíóúüñ]+){0,3})/i)
-  const nameBeforePhrase = value.match(/\b([a-záéíóúüñ]+)\s+(?:es\s+mi\s+nombre|mi\s+nombre|un\s+gusto|mucho\s+gusto)\b/i)
+  const nameBeforePhrase = value.match(/\b([a-záéíóúüñ]+)\s+(?:es\s+mi\s+nombre|mi\s+nombre)\b/i)
   if (greetingName) name = greetingName[1].trim()
   else if (explicit) name = explicit[1].trim()
   else if (nameBeforePhrase) name = nameBeforePhrase[1].trim()
   const lastAssistant = [...priorMessages].reverse().find((item) => item.direction === 'outbound')?.body || ''
-  const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(normalize(lastAssistant))
+  const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre|con quien tengo el gusto/i.test(normalize(lastAssistant))
   if (!name && waitingForName && !email && !phone) {
     const candidate = value.trim()
     const normalizedCandidate = normalize(candidate)
