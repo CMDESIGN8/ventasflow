@@ -241,7 +241,18 @@ Deno.serve(async (req) => {
     .select('profile,special_dates').eq('business_id', business?.id || context.business_id).maybeSingle()
   if (settingsError) console.error('Business configuration lookup failed:', settingsError.message)
 
-  const customerMessageCount = previousMessages.filter((item: { direction?: string }) => item.direction === 'inbound').length + 1
+  const { data: conversationStats } = await supabase.from('conversations')
+    .select('customer_message_count')
+    .eq('business_id', context.business_id)
+    .eq('id', context.conversation_id)
+    .maybeSingle()
+  const customerMessageCount = Number(conversationStats?.customer_message_count) ||
+    previousMessages.filter((item: { direction?: string }) => item.direction === 'inbound').length + 1
+  const lastContactPromptIndex = previousMessages.reduce((last: number, item: { direction?: string; body?: string }, index: number) =>
+    item.direction === 'outbound' && /decime tu nombre|dejame un telefono|dejame tu telefono|avisamos cuando/i.test(normalize(item.body || '')) ? index : last, -1)
+  const inboundSinceContactPrompt = previousMessages.slice(lastContactPromptIndex + 1)
+    .filter((item: { direction?: string }) => item.direction === 'inbound').length + 1
+  const contactPromptDue = lastContactPromptIndex < 0 || inboundSinceContactPrompt >= 2
   const result = await decide({
     message,
     messages: Array.isArray(context.messages) ? context.messages : [],
@@ -268,7 +279,7 @@ Deno.serve(async (req) => {
       : !ingested?.has_contact ? 'Gracias. ¿Me dejás un teléfono o email para responderte?'
       : '¡Gracias! Ya quedaron tus datos. ¿En qué te ayudo?'
   } else {
-    const shouldInviteContact = !ingested?.has_contact &&
+    const shouldInviteContact = !ingested?.has_contact && contactPromptDue &&
       (result.pending.some((item) => item.category === 'product' || item.category === 'brands') || customerMessageCount % 2 === 0)
     if (shouldInviteContact && !contact.name && !contact.email && !contact.phone) {
       const invitation = !ingested?.has_name
