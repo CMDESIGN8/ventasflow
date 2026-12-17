@@ -191,3 +191,14 @@
 .lupi-special-heading h2{font:800 13px Manrope;color:#293a50;margin:0}
 .lupi-special-heading p{font-size:10px;color:#8291a4;margin:5px 0 0;line-height:1.6}
 @media(max-width:850px){.lupi-setup-guide-grid{grid-template-columns:1fr}.lupi-setup-panel{padding:16px!important}}
+
+.lupi-column-heading{padding:2px 0 11px;margin:0 0 12px;border-bottom:1px solid #edf1f4}
+.lupi-column-heading b,.lupi-column-heading small{display:block}
+.lupi-column-heading b{font:800 11px Manrope;color:#27394e}
+.lupi-column-heading small{font-size:9px;color:#8b98a7;margin-top:4px;line-height:1.5}
+.lupi-setup-panel .knowledge-editor label{display:block!important;background:#f9fbfc;border:1px solid #e7edf1;border-radius:9px;padding:11px 12px!important;margin:0 0 10px!important;font-size:10px!important;font-weight:800!important;color:#35465c!important}
+.lupi-setup-panel .knowledge-editor label:focus-within{border-color:#8fd2c6;background:#fff}
+.lupi-setup-panel .knowledge-editor textarea{margin-top:7px!important;background:#fff!important;border:1px solid #dfe6ec!important;font-size:11px!important;line-height:1.55}
+.lupi-setup-panel .knowledge-editor textarea:focus{border-color:#32ad9b!important;box-shadow:0 0 0 3px #32ad9b18!important}
+.lupi-setup-panel .knowledge-editor .form-grid{gap:10px}
+.lupi-setup-panel .knowledge-editor .form-grid label{margin:0!important}
