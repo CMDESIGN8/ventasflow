@@ -67,7 +67,7 @@ function fits(text: string, slots: Slots, strict: boolean) {
 }
 
 async function lookup(intent: string, message: string, slots: Slots, facts: Fact[], config: Config, search: Search, today: string) {
-  const strict = intent === 'pricing' || intent === 'product'
+  const strict = intent === 'pricing' || intent === 'product' || intent === 'brands'
   const text = normalize(message)
   // 1. Excepción por fecha.
   if (intent === 'hours') {
@@ -85,6 +85,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
   const intentTerms: Record<string, string[]> = {
     pricing: ['precio', 'cuanto cuesta'],
     product: ['talles', 'stock', 'disponibilidad'],
+    brands: ['marcas', 'marcas de'],
     shipping: ['hacen envios'],
     payments: ['medios de pago', 'como pagar'],
     hours: ['horarios', 'atencion'],
@@ -140,7 +141,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
   return approved()
 }
 
-const LABEL: Record<string, string> = { pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
+const LABEL: Record<string, string> = { pricing: 'el precio', brands: 'las marcas disponibles', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
 
 export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; tone?: string; today: string }) {
   const { message, messages, facts, config, search, today } = input
