@@ -132,6 +132,7 @@ Deno.serve(async (req) => {
   })
   const previousMessages = Array.isArray(previousContext?.messages) ? previousContext.messages : []
   const contact = extractContact(message, previousMessages)
+  const buyerSignals = extractBuyerSignals([...previousMessages, { direction: 'inbound', body: message }])
 
   const { data: ingested, error: ingestError } = await supabase.rpc('ingest_public_chat_message_with_contact', {
     p_slug: slug,
@@ -149,6 +150,13 @@ Deno.serve(async (req) => {
   if (ingested?.status === 'not_found') return json({ error: 'No encontramos este comercio.' }, 404)
   if (ingested?.status === 'invalid') return json({ error: 'Revisá el mensaje e intentá nuevamente.' }, 400)
   if (ingested?.status === 'rate_limited') return json({ error: 'Recibimos muchos mensajes desde este dispositivo. Probá nuevamente en unos minutos.' }, 429)
+
+  if (Object.keys(buyerSignals).length) {
+    const { error: profileError } = await supabase.rpc('merge_public_buyer_profile', {
+      p_slug: slug, p_session_id: sessionId, p_profile: buyerSignals,
+    })
+    if (profileError) console.error('Could not update buyer profile:', profileError.message)
+  }
 
   const { data: context, error: contextError } = await supabase.rpc('get_public_chat_context', {
     p_slug: slug, p_session_id: sessionId, p_query: message,
@@ -233,6 +241,7 @@ Deno.serve(async (req) => {
     .select('profile,special_dates').eq('business_id', business?.id || context.business_id).maybeSingle()
   if (settingsError) console.error('Business configuration lookup failed:', settingsError.message)
 
+  const customerMessageCount = previousMessages.filter((item: { direction?: string }) => item.direction === 'inbound').length + 1
   const result = await decide({
     message,
     messages: Array.isArray(context.messages) ? context.messages : [],
@@ -259,6 +268,14 @@ Deno.serve(async (req) => {
       : !ingested?.has_contact ? 'Gracias. ¿Me dejás un teléfono o email para responderte?'
       : '¡Gracias! Ya quedaron tus datos. ¿En qué te ayudo?'
   } else {
+    const shouldInviteContact = !ingested?.has_contact &&
+      (result.pending.some((item) => item.category === 'product' || item.category === 'brands') || customerMessageCount % 2 === 0)
+    if (shouldInviteContact && !contact.name && !contact.email && !contact.phone) {
+      const invitation = !ingested?.has_name
+        ? 'Si querés, decime tu nombre y te avisamos cuando tengamos novedades.'
+        : 'Si querés, dejame un teléfono o email y te avisamos cuando ingrese.'
+      reply = reply ? `${reply}\n\n${invitation}` : invitation
+    }
     for (const item of result.pending) {
       const category = pairCategory(item.category)
       // No crear otra fila si esta misma consulta ya está esperando respuesta
