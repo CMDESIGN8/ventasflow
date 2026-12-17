@@ -151,6 +151,43 @@ function hasProductMismatch(query: string, candidate: string) {
   const stored = productMention(candidate)
   return Boolean(requested && stored && normalize(requested) !== normalize(stored))
 }
+function compactConfiguredReply(input: string, field: string, raw: string) {
+  const text = normalize(input)
+  const content = String(raw || '').replace(/\r/g, '').trim()
+  if (!content) return ''
+  const lines = content.split(/\n+/).map(line => line.trim()).filter(Boolean)
+  const bullets = lines.filter(line => /^[-•*]/.test(line)).map(line => line.replace(/^[-•*]\s*/, '').replace(/[.;]$/, '').trim())
+  if (field === 'payments' && bullets.length) {
+    const methods = bullets.slice(0, 4)
+    const methodText = methods.length > 1 ? methods.slice(0, -1).join(', ') + ' y ' + methods[methods.length - 1] : methods[0]
+    const variable = /cuotas|promociones|descuentos/i.test(content) ? ' Las cuotas y promociones dependen de las condiciones vigentes.' : ''
+    const confirmation = /pedido.{0,45}confirmad[oa]|confirmad[oa].{0,45}acredit/i.test(content) ? ' El pedido se confirma cuando se acredita el pago.' : ''
+    return 'Podés pagar por ' + methodText.toLowerCase() + '.' + variable + confirmation
+  }
+  if (field === 'shipping') {
+    const sentences = content.replace(/\n/g, ' ').split(/(?<=[.!?])\s+/).filter(Boolean)
+    const first = sentences[0] || ''
+    const preparation = content.match(/preparaci[oó]n.{0,100}(?:h[aá]biles|d[ií]as)/i)?.[0]
+    const dependent = /costo.{0,80}(?:localidad|ubicaci[oó]n)|tiempos?.{0,80}destino/i.test(content)
+    const parts = [first, preparation ? preparation.replace(/[.;]$/, '') + '.' : '', dependent ? 'El costo y la entrega dependen de tu localidad.' : ''].filter(Boolean)
+    if (/(cu[aá]nto cuesta|costo|cu[aá]ndo llega|demora|llega)/.test(text)) parts.push('¿A qué localidad o código postal sería?')
+    return parts.join(' ')
+  }
+  if (bullets.length) {
+    const intro = lines.find(line => !/^[-•*]/.test(line) && /[.!?]$/.test(line)) || ''
+    const summary = [intro, ...bullets.slice(0, 3).map(item => '• ' + item)].filter(Boolean).join(' ')
+    if (summary.length <= 420) return summary
+  }
+  const clean = content.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim()
+  const sentences = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(item => item.trim()).filter(Boolean) || [clean]
+  let reply = sentences.slice(0, 2).join(' ')
+  if (reply.length > 360) {
+    const short = sentences.find(sentence => sentence.length <= 360)
+    if (short) reply = short
+  }
+  return reply
+}
+
 function buildConfiguredBusinessReply(input: string, config: Record<string, unknown> | null) {
   if (!config) return ''
   const profile = config.profile && typeof config.profile === 'object' ? config.profile as Record<string, string> : {}
@@ -165,7 +202,7 @@ function buildConfiguredBusinessReply(input: string, config: Record<string, unkn
   })
   const asksAboutSchedule = /\b(horario|abren|abierto|abierta|abren|cierran|cerrado|cerrada|atienden|atencion|feriado|feriados|festivo|festivos|navidad|ano nuevo|hoy|manana)\b/.test(text)
   if (relevantDate && (asksAboutSchedule || (relevantDate.title && text.includes(normalize(relevantDate.title))))) {
-    return String(relevantDate.details).trim()
+    return compactConfiguredReply(input, 'special_dates', String(relevantDate.details).trim())
   }
   const fields: Array<[string, RegExp]> = [
     ['hours', /\b(horario|abren|abierto|abierta|cierran|cerrado|cerrada|atienden|atencion)\b/],
@@ -177,7 +214,7 @@ function buildConfiguredBusinessReply(input: string, config: Record<string, unkn
     ['description', /\b(negocio|comercio|local|quienes son|a que se dedican)\b/],
   ]
   const matched = fields.find(([key, pattern]) => profile[key]?.trim() && pattern.test(text))
-  return matched ? String(profile[matched[0]]).trim() : ''
+  return matched ? compactConfiguredReply(input, matched[0], String(profile[matched[0]]).trim()) : ''
 }
 
 function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = [], approvedAnswer = '') {
@@ -189,8 +226,8 @@ function buildContextualReply(input: string, messages: Array<{direction?: string
     return product ? '¡Hola de nuevo! 😊 Seguimos con ' + product + '. ¿Qué querías saber?' : '¡Hola! 😊 ¿Qué estás buscando? Contame y vemos cómo ayudarte.'
   }
   if (/^(gracias|muchas gracias|genial gracias|dale gracias)$/.test(text)) return '¡De nada! 😊 Cuando quieras, seguimos.'
-  if (knowledge?.content) return String(knowledge.content).trim().replace(/^sí,\s*te cuento:\s*/i, '')
-  if (approvedAnswer) return approvedAnswer.trim().replace(/^sí,\s*te cuento:\s*/i, '')
+  if (knowledge?.content) return compactConfiguredReply(input, 'knowledge', String(knowledge.content).trim().replace(/^sí,\s*te cuento:\s*/i, ''))
+  if (approvedAnswer) return compactConfiguredReply(input, 'approved', approvedAnswer.trim().replace(/^sí,\s*te cuento:\s*/i, ''))
   if (has('precio', 'precios', 'cuanto sale', 'cuanto cuesta', 'valor', 'sale?') || /\bcuanto\b/.test(text)) {
     return product ? 'Dale, por ' + product + '. No tengo un precio confirmado en la información del comercio y prefiero no inventarte uno. ¿Querés que deje esta consulta para que te lo confirmen?' : 'Sí, te averiguo eso. ¿De qué producto o modelo querés saber el precio?'
   }
