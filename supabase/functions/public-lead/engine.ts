@@ -13,6 +13,7 @@ export function normalize(value: string) {
 }
 
 const INTENTS: Array<[string, RegExp]> = [
+  ['brands', /\b(marcas?|fabricantes?)\b/],
   ['pricing', /\b(precios?|cuesta|cuestan|sale|salen|valor|vale|presupuesto)\b/],
   ['product', /\b(stock|disponible|disponibilidad|talles?|modelos?|color(es)?)\b/],
   ['shipping', /\b(envios?|envian|mandan|llegan|delivery|domicilio|entregan?|despachan|retiro|retirar)\b/],
@@ -26,6 +27,8 @@ const INTENTS: Array<[string, RegExp]> = [
 export function intentsOf(value: string) {
   const text = normalize(value)
   const found = INTENTS.filter(([, re]) => re.test(text)).map(([name]) => name)
+  // Una consulta por marcas ya cubre "qué marcas tienen disponibles"; no confundirla con talles/stock.
+  if (found.includes('brands') && !/\b(stock|talles?|modelos?|colores?)\b/.test(text)) return found.filter((name) => name !== 'product')
   // "¿Tenés botines negros?" es una consulta de stock.
   if (!found.length && /\b(tienen|tenes|hay)\b/.test(text) && PRODUCT.test(text)) found.push('product')
   return found
