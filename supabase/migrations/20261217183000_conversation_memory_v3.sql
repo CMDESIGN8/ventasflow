@@ -199,6 +199,7 @@ declare
   v_processed integer := 0;
   v_facts_created integer := 0;
   v_insights_added integer := 0;
+  v_pending_count integer := 0;
   v_sources integer := 0;
   v_last_at timestamptz;
   v_last_id uuid;
@@ -300,8 +301,7 @@ begin
           (p_business_id,v_category,v_title,v_msg.body,v_key,1,'new',coalesce(v_msg.received_at,now()),coalesce(v_msg.received_at,now()),
            jsonb_build_object('extraction_method','rules_v3_customer_only'))
         on conflict (business_id,normalized_key) do update
-          set occurrences = public.business_conversation_insights.occurrences + 1,
-              last_seen_at = greatest(public.business_conversation_insights.last_seen_at,excluded.last_seen_at),
+          set last_seen_at = greatest(public.business_conversation_insights.last_seen_at,excluded.last_seen_at),
               content = case when length(excluded.content)>length(public.business_conversation_insights.content)
                 then excluded.content else public.business_conversation_insights.content end
         returning id into v_insight_id;
@@ -323,11 +323,14 @@ begin
       updated_at = now()
   where business_id = p_business_id;
 
+  select count(*) into v_pending_count from public.business_conversation_insights
+  where business_id=p_business_id and status='new';
+
   return jsonb_build_object(
     'status','completed',
     'messages_reviewed',v_processed,
     'business_facts_created',v_facts_created,
-    'customer_insights_pending',v_insights_added,
+    'customer_insights_pending',v_pending_count,
     'sources_linked',v_sources,
     'cursor_at',v_last_at,
     'cursor_message_id',v_last_id,
