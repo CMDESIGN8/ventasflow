@@ -86,6 +86,7 @@ declare
   v_body text;
   v_normalized text;
   v_business_result jsonb;
+  v_existing boolean;
 begin
   if auth.uid() is null or not public.is_business_member(p_business_id) then
     raise exception 'Not authorized';
@@ -143,13 +144,18 @@ begin
 
     v_key := left(v_category || ':' || v_normalized, 240);
 
+    select exists (
+      select 1 from public.business_conversation_insights
+      where business_id = p_business_id and normalized_key = v_key
+    ) into v_existing;
+
     insert into public.business_conversation_insights (
       business_id, category, title, content, normalized_key,
       occurrences, status, first_seen_at, last_seen_at, metadata
     )
     values (
       p_business_id, v_category, v_title, v_body, v_key,
-      0, 'new', coalesce(v_msg.received_at, now()), coalesce(v_msg.received_at, now()),
+      1, 'new', coalesce(v_msg.received_at, now()), coalesce(v_msg.received_at, now()),
       jsonb_build_object('extraction_method', 'rules_v2')
     )
     on conflict (business_id, normalized_key) do update
@@ -166,10 +172,12 @@ begin
     on conflict (insight_id, message_id) do nothing;
 
     if found then
-      update public.business_conversation_insights
-      set occurrences = occurrences + 1,
-          last_seen_at = greatest(last_seen_at, coalesce(v_msg.received_at, now()))
-      where id = v_insight_id and business_id = p_business_id;
+      if v_existing then
+        update public.business_conversation_insights
+        set occurrences = occurrences + 1,
+            last_seen_at = greatest(last_seen_at, coalesce(v_msg.received_at, now()))
+        where id = v_insight_id and business_id = p_business_id;
+      end if;
       v_sources := v_sources + 1;
     end if;
   end loop;
