@@ -74,7 +74,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_msg record;
   v_category text;
