@@ -132,7 +132,7 @@ function isCustomerQuestion(value: string) {
   const text = normalize(value)
   const intent = detectIntent(value)
   if (intent === 'general') return false
-  return /[?¿]/.test(value) || /\\b(hacen|hace|tienen|tenes|tienes|envian|mandan|cuanto|como|donde|cuando|cual|hay|se puede|pueden|aceptan|trabajan|venden|ofrecen)\\b/.test(text)
+  return /[?¿]/.test(value) || /\b(hacen|hace|tienen|tenes|tienes|envian|mandan|cuanto|como|donde|cuando|cual|hay|se puede|pueden|aceptan|trabajan|venden|ofrecen)\b/.test(text)
 }
 function hasVariantMismatch(query: string, candidate: string) {
   const groups = [
@@ -142,8 +142,8 @@ function hasVariantMismatch(query: string, candidate: string) {
     ['verde','verdes'],['gris','grises'],
   ]
   const q = normalize(query), c = normalize(candidate)
-  const qVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(q)))
-  const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
+  const qVariant = groups.find(group => group.some(word => new RegExp('\b'+word+'\b').test(q)))
+  const cVariant = groups.find(group => group.some(word => new RegExp('\b'+word+'\b').test(c)))
   return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
 }
 function hasProductMismatch(query: string, candidate: string) {
