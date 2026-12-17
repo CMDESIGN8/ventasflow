@@ -284,7 +284,7 @@ function PublicForm({slug}) {
    setSentMessages(prev=>[
     ...prev,
     {text:message,time,direction:'visitor'},
-    ...(data.reply?[{text:data.reply,time,direction:'merchant'}]:[])
+    ...(Array.isArray(data.replyParts)?data.replyParts.map(part=>({text:part,time,direction:'merchant',author:'bot'})):data.reply?[{text:data.reply,time,direction:'merchant',author:'bot'}]:[])
    ]);
    setDraft('');
    if(!conversationStarted)setConversationStarted(true);
