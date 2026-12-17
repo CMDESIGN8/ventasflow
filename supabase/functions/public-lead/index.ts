@@ -41,10 +41,10 @@ function extractBuyerSignals(messages: Array<{direction?: string; body?: string}
       'musculosa','musculosas','short','shorts','media','medias','pantalon','pantalones','buzo','buzos',
       'campera','camperas','mochila','mochilas','gorra','gorras','pelota','pelotas'])
     const explicitBrands = [
-      ...[...raw.matchAll(/\\bmarca\\s*(?::|=)\\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/gi)].map((m) => m[1]),
-      ...[...raw.matchAll(/\\bmarca\\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/gi)].map((m) => m[1]),
-      ...[...raw.matchAll(/\\bmarcas\\s*:\\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&., -]{2,100})/gi)]
-        .flatMap((m) => m[1].split(/\\s*(?:,|\\by\\b)\\s*/i)),
+      ...[...raw.matchAll(/\bmarca\s*(?::|=)\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/gi)].map((m) => m[1]),
+      ...[...raw.matchAll(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/gi)].map((m) => m[1]),
+      ...[...raw.matchAll(/\bmarcas\s*:\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&., -]{2,100})/gi)]
+        .flatMap((m) => m[1].split(/\s*(?:,|\by\b)\s*/i)),
     ]
     for (const brand of explicitBrands) {
       if (!brandStopWords.has(normalize(brand))) add('brands', brand)
