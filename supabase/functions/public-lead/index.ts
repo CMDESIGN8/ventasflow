@@ -16,7 +16,7 @@ async function hashIp(ip: string, secret: string) {
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 function normalize(value: string) {
-  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\b(?:negors|negrosr|nergros|nergos)\b/g, 'negros').replace(/\s+/g, ' ').trim()
+  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\b(?:negors|negrosr|nergros|nergos)\b/g, 'negros').replace(/\b(?:envioss?|enviio|envioo)\b/g, 'envio').replace(/\b(?:trasferencia|tranferencia)\b/g, 'transferencia').replace(/\b(?:targeta|tarjetta)\b/g, 'tarjeta').replace(/\befetivo\b/g, 'efectivo').replace(/\b(?:presio|prezio|precios)\b/g, 'precio').replace(/\b(?:orario|horaro)\b/g, 'horario').replace(/\s+/g, ' ').trim()
 }
 function extractContact(value: string, priorMessages: Array<{direction?: string; body?: string}> = []) {
   const email = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
