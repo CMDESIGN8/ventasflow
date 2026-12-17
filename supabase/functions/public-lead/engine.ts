@@ -179,11 +179,11 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   // búsqueda la haya encontrado bajo una sola categoría (p. ej. precio y talles).
   const covered = (category: string) => {
     const combined = normalize(answers.join(' '))
-    if (category === 'pricing') return /\\b(precio|cuesta|cuestan|sale|salen|valor)\\b/.test(combined) || /\\$\\s?\\d/.test(answers.join(' '))
-    if (category === 'product') return /\\b(talles?|stock|disponible|disponibilidad)\\b/.test(combined)
-    if (category === 'shipping') return /\\b(envio|envios|entrega|retiro)\\b/.test(combined)
-    if (category === 'payments') return /\\b(pago|pagos|transferencia|tarjeta|efectivo)\\b/.test(combined)
-    if (category === 'hours') return /\\b(horario|horarios|atienden|atencion)\\b/.test(combined)
+    if (category === 'pricing') return /\b(precio|cuesta|cuestan|sale|salen|valor)\b/.test(combined) || /\$\s?\d/.test(answers.join(' '))
+    if (category === 'product') return /\b(talles?|stock|disponible|disponibilidad)\b/.test(combined)
+    if (category === 'shipping') return /\b(envio|envios|entrega|retiro)\b/.test(combined)
+    if (category === 'payments') return /\b(pago|pagos|transferencia|tarjeta|efectivo)\b/.test(combined)
+    if (category === 'hours') return /\b(horario|horarios|atienden|atencion)\b/.test(combined)
     return false
   }
   const unresolved = missing.filter((category) => !covered(category))
