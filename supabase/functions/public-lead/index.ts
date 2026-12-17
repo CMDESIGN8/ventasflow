@@ -406,7 +406,7 @@ Deno.serve(async (req) => {
       if (pendingError) console.error('Could not create pending chat question:', pendingError.message)
       reply = 'No tengo ese dato confirmado ahora mismo y prefiero no inventarte una respuesta. Ya dejé tu consulta pendiente para que alguien del local te responda por acá. 😊'
     }
-    if (!alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
+    if (!configuredReply && !approvedAnswer && !matchedBusinessFact && !alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
       reply += ' Y si te parece, ¿me decís tu nombre para que podamos seguir la consulta?'
     }
   }
