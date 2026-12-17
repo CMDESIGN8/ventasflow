@@ -487,6 +487,7 @@ declare
   v_chat_tone text;
   v_conversation_id uuid;
   v_customer_id uuid;
+  v_human_takeover boolean := false;
   v_messages jsonb := '[]'::jsonb;
   v_customer_history jsonb := '[]'::jsonb;
   v_knowledge jsonb := '[]'::jsonb;
@@ -496,7 +497,7 @@ begin
   from public.businesses b where b.slug=lower(trim(coalesce(p_slug,''))) limit 1;
   if v_business_id is null then return jsonb_build_object('status','not_found'); end if;
 
-  select c.id,c.customer_id into v_conversation_id,v_customer_id
+  select c.id,c.customer_id,c.human_takeover into v_conversation_id,v_customer_id,v_human_takeover
   from public.conversations c
   where c.business_id=v_business_id and c.channel='web'
     and c.external_conversation_id=p_session_id::text and c.status='open'
@@ -542,7 +543,7 @@ begin
 
   return jsonb_build_object('status','accepted','business_id',v_business_id,
     'business_name',v_business_name,'chat_tone',v_chat_tone,
-    'conversation_id',v_conversation_id,'customer_id',v_customer_id,
+    'conversation_id',v_conversation_id,'customer_id',v_customer_id,'human_takeover',v_human_takeover,
     'messages',v_messages,'customer_history',v_customer_history,'knowledge',v_knowledge);
 end;
 $$;
