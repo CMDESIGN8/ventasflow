@@ -76,10 +76,33 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
       (d.start_date && d.end_date && d.start_date <= today && d.end_date >= today)))
     if (special) return special.details!.trim()
   }
-  const query = [intent === 'shipping' ? 'hacen envios' : message, strict ? [slots.producto, slots.color].join(' ') : slots.zona || ''].join(' ').trim()
+  // Buscar cada intención con consultas cortas y específicas. La búsqueda SQL
+  // usa trigramas/FTS sobre la pregunta aprobada: enviarle todo el mensaje
+  // compuesto ("quiero comprar..., cuánto cuesta y qué talles...") puede no
+  // devolver candidatos aunque exista una respuesta aprobada.
+  const product = [slots.producto, slots.color].filter(Boolean).join(' ').trim()
+  const intentTerms: Record<string, string[]> = {
+    pricing: ['precio', 'cuanto cuesta'],
+    product: ['talles', 'stock', 'disponibilidad'],
+    shipping: ['hacen envios'],
+    payments: ['medios de pago', 'como pagar'],
+    hours: ['horarios', 'atencion'],
+    policies: ['cambios', 'devoluciones'],
+    location: ['direccion', 'ubicacion'],
+    products_services: ['productos', 'servicios'],
+    description: ['informacion del comercio'],
+  }
+  const queries = [...new Set([
+    ...(intentTerms[intent] || [] ).map((term) => [term, strict ? product : slots.zona || ''].filter(Boolean).join(' ')),
+    ...(strict && product ? [product] : []),
+    intent === 'shipping' ? 'hacen envios' : '',
+    query,
+    message,
+  ].map((q) => q.trim()).filter(Boolean))]
   const approved = async () => {
-    for (const q of [message, query]) {
-      const hit = (await search(q, intent)).find((a) => {
+    for (const q of queries) {
+      const candidates = await search(q, intent)
+      const hit = candidates.find((a) => {
         const source = normalize((a.question || '') + ' ' + (a.answer || ''))
         return a.answer && a.category === intent && Number(a.score) >= 0.48 && fits(source, slots, strict) &&
           (intent !== 'shipping' || !slots.zona || source.includes(slots.zona))
@@ -92,7 +115,21 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
   if (intent === 'shipping' && slots.zona) { const hit = await approved(); if (hit) return hit }
   // 2. Configuración del comercio, tal cual la escribieron.
   const configured = String(config?.profile?.[intent] || '').trim()
-  if (configured && !strict) return configured
+  if (configured && !strict) {
+    // Evita cortes artificiales del RPC de persistencia (>260 caracteres),
+    // especialmente en horarios. Compacta frases redundantes sin quitar días,
+    // franjas horarias ni excepciones cargadas por el comercio.
+    if (intent === 'hours') {
+      return configured
+        .replace(/\\s+/g, ' ')
+        .replace(/La atención comercial personalizada y la gestión de pedidos se realizan/gi, 'Atención y pedidos:')
+        .replace(/El horario de atención es/gi, 'Atendemos:')
+        .replace(/Nuestro horario de atención es/gi, 'Atendemos:')
+        .replace(/Los horarios de atención son/gi, 'Atendemos:')
+        .trim()
+    }
+    return configured
+  }
   // 3. Dato confirmado. 4. Respuesta aprobada.
   const words = [...text.split(' '), ...(slots.zona?.split(' ') || [])].filter((w) => w.length > 3)
   const ranked = facts.filter((f) => f.category === intent && f.content && fits(normalize(f.title + ' ' + f.content), slots, strict))
