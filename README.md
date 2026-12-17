@@ -1,4 +1,6 @@
-# VENTA FLOW · MVP 0.3
+# FLOWY · Plataforma comercial
+
+Nombre interno del repositorio: `ventasflow`.
 
 CRM liviano para comercios minoristas: consultas, oportunidades, clientes, seguimiento y captación mediante formulario público. Incluye el endpoint inicial de recepción automática de WhatsApp Cloud API.
 
@@ -73,7 +75,7 @@ Después de vincular el número, la pestaña **Conversaciones** muestra los mens
 - El GET de verificación debe responder el `hub.challenge` cuando el verify token coincide.
 - Los POST se aceptan únicamente si la firma HMAC SHA-256 del cuerpo original coincide con `X-Hub-Signature-256`.
 - Enviar un mensaje desde un teléfono de prueba y comprobar `customers`, `opportunities`, `conversations` y `messages`.
-- Abrir **Conversaciones** en VENTA FLOW y verificar que aparezca el contacto y el mensaje recibido.
+- Abrir **Conversaciones** en FLOWY y verificar que aparezca el contacto y el mensaje recibido.
 
 ## Formulario web público
 
