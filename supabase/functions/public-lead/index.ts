@@ -441,8 +441,8 @@ Deno.serve(async (req) => {
   const asksProductDetails = /\b(talle|talles|stock|disponible|disponibilidad|modelo|modelos|color|colores)\b/.test(normalizedForComposite)
   const compositeRequests: Array<{ category: 'pricing' | 'product'; query: string; label: string }> = []
   if (productContext && asksPrice && asksProductDetails) {
-    compositeRequests.push({ category: 'pricing', query: productContext + ' precio', label: 'precio' })
-    compositeRequests.push({ category: 'product', query: productContext + ' talles disponibilidad', label: 'talles y disponibilidad' })
+    compositeRequests.push({ category: 'pricing', query: message, label: 'precio' })
+    compositeRequests.push({ category: 'product', query: message, label: 'talles y disponibilidad' })
   }
 
   if (compositeRequests.length >= 2) {
@@ -457,7 +457,7 @@ Deno.serve(async (req) => {
         })
         if (answerError) console.error('Composite approved answer search failed:', request.category, answerError.message)
         const best = Array.isArray(answers) ? answers.find((item: {score?: number; question?: string; answer?: string; category?: string}) =>
-          Number(item.score || 0) >= 0.48 && item.answer && item.category === request.category &&
+          Number(item.score || 0) >= 0.34 && item.answer && item.category === request.category &&
           !hasVariantMismatch(request.query, (item.question || '') + ' ' + (item.answer || '')) &&
           !hasProductMismatch(productContext, item.question || '')
         ) : null
