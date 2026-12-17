@@ -298,7 +298,7 @@ Deno.serve(async (req) => {
       p_business_id: context.business_id, p_query: message, p_category: intent, p_limit: 5,
     })
     if (answerError) console.error('Approved answer search failed:', answerError.message)
-    const best = Array.isArray(answers) ? answers.find((item: {score?: number; question?: string; answer?: string}) =>
+    const best = Array.isArray(answers) ? answers.find((item: {score?: number; question?: string; answer?: string; category?: string}) =>
       Number(item.score || 0) >= 0.48 && item.answer && item.category === intent && !hasVariantMismatch(message, (item.question || '') + ' ' + (item.answer || '')) && !hasProductMismatch(message, item.question || '')
     ) : null
     if (best) approvedAnswer = String(best.answer)
