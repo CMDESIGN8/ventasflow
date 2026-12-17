@@ -355,14 +355,43 @@ Deno.serve(async (req) => {
   )
   // The merchant's current setup is the primary source for business operations.
   // Read it for each incoming turn so edits and temporary exceptions take effect immediately.
-  const { data: lupiSettings, error: lupiSettingsError } = await supabase
-    .from('business_lupi_settings')
-    .select('profile,special_dates')
-    .eq('business_id', context.business_id)
+  // Resolve the business from the public slug instead of relying on the RPC context.
+  // Some context payloads may omit business_id; the slug is already the public-chat tenant key.
+  const { data: lupiBusiness, error: lupiBusinessError } = await supabase
+    .from('businesses')
+    .select('id')
+    .eq('slug', slug)
     .maybeSingle()
-  if (lupiSettingsError) console.error('Lupi business configuration lookup failed:', lupiSettingsError.message)
+  if (lupiBusinessError) {
+    console.error('Lupi business lookup failed:', lupiBusinessError.message)
+  }
+  let lupiSettings: { profile?: Record<string, unknown>; special_dates?: unknown[] } | null = null
+  if (lupiBusiness?.id) {
+    const { data, error } = await supabase
+      .from('business_lupi_settings')
+      .select('profile,special_dates')
+      .eq('business_id', lupiBusiness.id)
+      .maybeSingle()
+    if (error) {
+      console.error('Lupi business configuration lookup failed:', {
+        businessId: lupiBusiness.id,
+        message: error.message,
+      })
+    } else {
+      lupiSettings = data as typeof lupiSettings
+    }
+  } else {
+    console.error('Lupi business configuration skipped: no business id resolved for public slug', slug)
+  }
   const configuredReply = buildConfiguredBusinessReply(message, lupiSettings as Record<string, unknown> | null)
-  if (configuredReply) reply = configuredReply
+  if (configuredReply) {
+    reply = configuredReply
+    console.log('Lupi configured reply matched:', {
+      businessId: lupiBusiness?.id,
+      field: ['hours', 'shipping', 'payments', 'policies', 'location', 'products_services', 'description']
+        .find((key) => Boolean(lupiSettings?.profile?.[key])),
+    })
+  }
 
   const normalizedMessage = normalize(message)
   const isGreetingOrThanks = /^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|como estas|como andas|todo bien|hey|hello|gracias|muchas gracias|genial gracias|dale gracias|un gusto)$/.test(normalizedMessage)
