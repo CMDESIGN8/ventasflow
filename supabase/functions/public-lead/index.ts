@@ -410,9 +410,54 @@ Deno.serve(async (req) => {
   const hasPreviousCustomerHistory = customerHistory.length > currentMessages.length
   const intent = detectIntent(message)
   const businessFacts = Array.isArray(context?.knowledge) ? context.knowledge : []
-  const matchedBusinessFact = findKnowledge(findProductContext(message, conversationMessages) || message, conversationMessages, businessFacts)
+  const productContext = findProductContext(message, conversationMessages)
+  const matchedBusinessFact = findKnowledge(productContext || message, conversationMessages, businessFacts)
   let approvedAnswer = ''
-  if (context?.business_id) {
+  let compositeReply = ''
+  let compositeMissing: string[] = []
+
+  // A single customer message can contain multiple independent questions
+  // (for example, price + sizes). Search each intent separately so the
+  // strongest intent does not hide the other confirmed facts.
+  const normalizedForComposite = normalize(message)
+  const asksPrice = /\\b(precio|precios|cuanto|cuesta|cuestan|sale|salen|valor|vale)\\b/.test(normalizedForComposite)
+  const asksProductDetails = /\\b(talle|talles|stock|disponible|disponibilidad|modelo|modelos|color|colores)\\b/.test(normalizedForComposite)
+  const compositeRequests: Array<{ category: 'pricing' | 'product'; query: string; label: string }> = []
+  if (productContext && asksPrice && asksProductDetails) {
+    compositeRequests.push({ category: 'pricing', query: productContext + ' precio', label: 'precio' })
+    compositeRequests.push({ category: 'product', query: productContext + ' talles disponibilidad', label: 'talles y disponibilidad' })
+  }
+
+  if (compositeRequests.length >= 2) {
+    const confirmedReplies: string[] = []
+    for (const request of compositeRequests) {
+      let answer = ''
+      const fact = findKnowledge(request.query, conversationMessages, businessFacts)
+      if (fact?.content) answer = String(fact.content).trim()
+      if (!answer && context?.business_id) {
+        const { data: answers, error: answerError } = await supabase.rpc('search_approved_chat_answers', {
+          p_business_id: context.business_id, p_query: request.query, p_category: request.category, p_limit: 5,
+        })
+        if (answerError) console.error('Composite approved answer search failed:', request.category, answerError.message)
+        const best = Array.isArray(answers) ? answers.find((item: {score?: number; question?: string; answer?: string; category?: string}) =>
+          Number(item.score || 0) >= 0.48 && item.answer && item.category === request.category &&
+          !hasVariantMismatch(request.query, (item.question || '') + ' ' + (item.answer || '')) &&
+          !hasProductMismatch(productContext, item.question || '')
+        ) : null
+        if (best) answer = String(best.answer)
+      }
+      if (answer) confirmedReplies.push(compactConfiguredReply(request.query, 'knowledge', answer.replace(/^sí,\\s*te cuento:\\s*/i, '')))
+      else compositeMissing.push(request.label)
+    }
+    if (confirmedReplies.length) {
+      compositeReply = confirmedReplies.join(' ')
+      if (compositeMissing.length) {
+        compositeReply += ' Sobre ' + compositeMissing.join(' y ') + ', todavía no tengo ese dato confirmado.'
+      }
+    }
+  }
+
+  if (!compositeReply && context?.business_id) {
     const { data: answers, error: answerError } = await supabase.rpc('search_approved_chat_answers', {
       p_business_id: context.business_id, p_query: message, p_category: intent, p_limit: 5,
     })
@@ -422,7 +467,7 @@ Deno.serve(async (req) => {
     ) : null
     if (best) approvedAnswer = String(best.answer)
   }
-  let reply = buildContextualReply(
+  let reply = compositeReply || buildContextualReply(
     message,
     conversationMessages,
     businessFacts,
@@ -503,12 +548,18 @@ Deno.serve(async (req) => {
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
     const inboundTurns = conversationMessages.filter((item: {direction?: string}) => item.direction === 'inbound').length
-    if (!configuredReply && !approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
+    if (!configuredReply && !compositeReply && !approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
       const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
         p_slug: slug, p_session_id: sessionId, p_question: message, p_category: intent,
       })
       if (pendingError) console.error('Could not create pending chat question:', pendingError.message)
       reply = 'No tengo ese dato confirmado ahora mismo y prefiero no inventarte una respuesta. Ya dejé tu consulta pendiente para que alguien del local te responda por acá. 😊'
+    } else if (compositeMissing.length && compositeReply && !ingested?.identity_conflict) {
+      const missingQuestion = productContext + ' - consulta sobre ' + compositeMissing.join(' y ')
+      const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
+        p_slug: slug, p_session_id: sessionId, p_question: missingQuestion, p_category: compositeMissing.includes('precio') ? 'pricing' : 'product',
+      })
+      if (pendingError) console.error('Could not create partial composite pending question:', pendingError.message)
     }
     if (!configuredReply && !approvedAnswer && !matchedBusinessFact && !alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
       reply += ' Y si te parece, ¿me decís tu nombre para que podamos seguir la consulta?'
