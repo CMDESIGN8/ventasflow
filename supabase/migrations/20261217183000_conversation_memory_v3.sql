@@ -446,16 +446,19 @@ set search_path = public, extensions
 as $$
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Not authorized'; end if;
+  perform set_config('pg_trgm.similarity_threshold','0.28',true);
   return query
   select a.id,a.question,a.answer,a.category,
-    greatest(
-      similarity(a.question,trim(coalesce(p_query,''))),
-      case when to_tsvector('simple',a.question) @@ plainto_tsquery('simple',trim(coalesce(p_query,''))) then 0.55 else 0 end
-    ) + case when a.category=p_category and p_category<>'general' then 0.08 else 0 end as score
+    (
+      greatest(
+        similarity(a.question,trim(coalesce(p_query,''))),
+        case when to_tsvector('simple',a.question) @@ plainto_tsquery('simple',trim(coalesce(p_query,''))) then 0.55 else 0 end
+      ) + case when a.category=p_category and p_category<>'general' then 0.08 else 0 end
+    )::real as score
   from public.business_answer_pairs a
   where a.business_id=p_business_id and a.status='approved' and a.answer is not null
     and (
-      similarity(a.question,trim(coalesce(p_query,''))) >= 0.28
+      a.question % trim(coalesce(p_query,''))
       or to_tsvector('simple',a.question) @@ plainto_tsquery('simple',trim(coalesce(p_query,'')))
     )
   order by score desc,a.updated_at desc
