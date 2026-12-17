@@ -22,6 +22,10 @@ alter table public.messages
 create index if not exists idx_messages_business_author_received
   on public.messages (business_id, author, received_at, id);
 
+-- Extend the existing column-scoped inbox grants; do not expose provider payloads.
+grant select (author) on table public.messages to authenticated;
+grant select (human_takeover) on table public.conversations to authenticated;
+
 -- A durable cursor per business; new messages are processed once, regardless of
 -- how many historical messages already exist.
 create table if not exists public.business_conversation_analysis_state (
