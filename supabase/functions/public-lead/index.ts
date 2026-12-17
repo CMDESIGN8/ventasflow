@@ -1,4 +1,4 @@
-// VENTA FLOW · Public web chat with conversation context and confirmed business memory.
+// FLOWY · Public web chat with conversation context and confirmed business memory.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
 
 const corsHeaders = {
@@ -438,7 +438,7 @@ Deno.serve(async (req) => {
     .eq('slug', slug)
     .maybeSingle()
   if (lupiBusinessError) {
-    console.error('Lupi business lookup failed:', lupiBusinessError.message)
+    console.error('FLOWY business lookup failed:', lupiBusinessError.message)
   }
   let lupiSettings: { profile?: Record<string, unknown>; special_dates?: unknown[] } | null = null
   if (lupiBusiness?.id) {
@@ -448,7 +448,7 @@ Deno.serve(async (req) => {
       .eq('business_id', lupiBusiness.id)
       .maybeSingle()
     if (error) {
-      console.error('Lupi business configuration lookup failed:', {
+      console.error('FLOWY business configuration lookup failed:', {
         businessId: lupiBusiness.id,
         message: error.message,
       })
@@ -456,12 +456,12 @@ Deno.serve(async (req) => {
       lupiSettings = data as typeof lupiSettings
     }
   } else {
-    console.error('Lupi business configuration skipped: no business id resolved for public slug', slug)
+    console.error('FLOWY business configuration skipped: no business id resolved for public slug', slug)
   }
   const configuredReply = buildConfiguredBusinessReply(message, lupiSettings as Record<string, unknown> | null)
   if (configuredReply) {
     reply = configuredReply
-    console.log('Lupi configured reply matched:', {
+    console.log('FLOWY configured reply matched:', {
       businessId: lupiBusiness?.id,
       field: ['hours', 'shipping', 'payments', 'policies', 'location', 'products_services', 'description']
         .find((key) => Boolean(lupiSettings?.profile?.[key])),
