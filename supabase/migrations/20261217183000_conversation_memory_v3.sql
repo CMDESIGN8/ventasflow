@@ -457,7 +457,7 @@ create or replace function public.get_public_chat_context(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_business_id uuid;
   v_business_name text;
@@ -522,7 +522,7 @@ begin
     'conversation_id',v_conversation_id,'customer_id',v_customer_id,
     'messages',v_messages,'customer_history',v_customer_history,'knowledge',v_knowledge);
 end;
-$;
+$$;
 revoke all on function public.get_public_chat_context(text,uuid,text) from public,anon,authenticated;
 grant execute on function public.get_public_chat_context(text,uuid,text) to service_role;
 
@@ -570,7 +570,7 @@ create or replace function public.set_web_chat_human_takeover(
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if auth.uid() is null or not public.is_business_member(p_business_id) then
     raise exception 'Not authorized';
@@ -581,7 +581,7 @@ begin
   if not found then raise exception 'Web conversation not found'; end if;
   return jsonb_build_object('status','updated','human_takeover',coalesce(p_enabled,false));
 end;
-$;
+$$;
 revoke all on function public.set_web_chat_human_takeover(uuid,uuid,boolean) from public,anon;
 grant execute on function public.set_web_chat_human_takeover(uuid,uuid,boolean) to authenticated;
 
