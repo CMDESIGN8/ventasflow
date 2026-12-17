@@ -98,10 +98,10 @@ function findKnowledge(query: string, _messages: Array<{direction?: string; body
     green:['verde','verdes'], grey:['gris','grises'],
   };
   const requestedVariant = Object.entries(variantGroups).find(([,variants])=>variants.some(word=>expanded.has(word)))?.[0]||null;
-  const productWords = [...expanded].filter(word=>/^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word));
+  const productWords = [...new Set([...expanded].filter(word=>/^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word)).map(word => canonicalProduct(word)))];
 
   const ranked = facts.map(fact => {
-    const haystack = normalize([fact.title,fact.content,fact.normalized_key,fact.category].join(' '));
+    const haystack = canonicalProduct([fact.title,fact.content,fact.normalized_key,fact.category].join(' '));
     const candidateWords = new Set(haystack.split(' '));
     const candidateVariant = Object.entries(variantGroups).find(([,variants])=>variants.some(word=>candidateWords.has(word)))?.[0]||null;
     if (requestedVariant && candidateVariant !== requestedVariant) return {fact,score:-1};
@@ -146,10 +146,27 @@ function hasVariantMismatch(query: string, candidate: string) {
   const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
   return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
 }
+function canonicalProduct(value: string) {
+  return normalize(value)
+    .replace(/\\bcamisetas?\\b/g, 'camiseta')
+    .replace(/\\bremeras?\\b/g, 'remera')
+    .replace(/\\bmusculosas?\\b/g, 'musculosa')
+    .replace(/\\bshorts?\\b/g, 'short')
+    .replace(/\\bmedias?\\b/g, 'media')
+    .replace(/\\bbotines?\\b/g, 'botin')
+    .replace(/\\bzapatillas?\\b/g, 'zapatilla')
+    .replace(/\\bzapatos?\\b/g, 'zapato')
+    .replace(/\\bzapas?\\b/g, 'zapa')
+    .replace(/\\bpantalones?\\b/g, 'pantalon')
+    .replace(/\\bbuzos?\\b/g, 'buzo')
+    .replace(/\\bcamperas?\\b/g, 'campera')
+    .replace(/\\bmochilas?\\b/g, 'mochila')
+    .replace(/\\bgorras?\\b/g, 'gorra')
+}
 function hasProductMismatch(query: string, candidate: string) {
   const requested = productMention(query)
   const stored = productMention(candidate)
-  return Boolean(requested && stored && normalize(requested) !== normalize(stored))
+  return Boolean(requested && stored && canonicalProduct(requested) !== canonicalProduct(stored))
 }
 function compactConfiguredReply(input: string, field: string, raw: string) {
   const text = normalize(input)
