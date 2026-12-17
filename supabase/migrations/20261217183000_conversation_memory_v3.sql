@@ -75,8 +75,8 @@ create table if not exists public.business_answer_pairs (
   unique (business_id, question_message_id),
   foreign key (conversation_id, business_id)
     references public.conversations(id, business_id) on delete cascade,
-  foreign key (customer_id, business_id)
-    references public.customers(id, business_id) on delete set null (customer_id),
+  foreign key (business_id, customer_id)
+    references public.customers(business_id, id) on delete set null (customer_id),
   foreign key (question_message_id, business_id)
     references public.messages(id, business_id) on delete cascade,
   foreign key (answer_message_id, business_id)
