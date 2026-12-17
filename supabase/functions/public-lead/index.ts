@@ -24,8 +24,10 @@ function extractContact(value: string, priorMessages: Array<{direction?: string;
   const phoneDigits = phoneMatch?.[0].replace(/\D/g, '') || ''
   const phone = phoneDigits.length >= 8 && phoneDigits.length <= 16 ? phoneDigits : null
   let name: string | null = null
+  const greetingName = value.match(/^\s*(?:hola|buenas)\s+([a-záéíóúüñ]+)(?:[,!?.\s]+(?:mi nombre|un gusto|mucho gusto))/i)
   const explicit = value.match(/\b(?:me llamo|mi nombre es|soy|nombre es)\s+([a-záéíóúüñ]+(?:\s+[a-záéíóúüñ]+){0,3})/i)
-  if (explicit) name = explicit[1].trim()
+  if (greetingName) name = greetingName[1].trim()
+  else if (explicit) name = explicit[1].trim()
   const lastAssistant = [...priorMessages].reverse().find((item) => item.direction === 'outbound')?.body || ''
   const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(normalize(lastAssistant))
   if (!name && waitingForName && !email && !phone) {
