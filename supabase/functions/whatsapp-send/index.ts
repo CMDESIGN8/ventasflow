@@ -109,6 +109,7 @@ Deno.serve(async (req) => {
       business_id: businessId,
       conversation_id: conversationId,
       direction: 'outbound',
+      author: 'human',
       message_type: 'text',
       body,
       status: 'pending',
