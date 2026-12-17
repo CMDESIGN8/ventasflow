@@ -412,7 +412,7 @@ begin
     where id=v_pair_id and business_id=p_business_id;
   end if;
 
-  update public.conversations set last_message_at=now(),updated_at=now()
+  update public.conversations set last_message_at=now(),updated_at=now(),human_takeover=true
   where id=p_conversation_id and business_id=p_business_id;
   return jsonb_build_object('status','sent','message_id',v_message_id,'answer_pair_id',v_pair_id);
 end;
@@ -558,5 +558,31 @@ end;
 $$;
 revoke all on function public.save_public_chat_reply(text,uuid,text) from public,anon,authenticated;
 grant execute on function public.save_public_chat_reply(text,uuid,text) to service_role;
+
+-- Human handoff: once the merchant replies in the web inbox, automation pauses
+-- until the merchant explicitly returns the conversation to Lupi.
+alter table public.conversations
+  add column if not exists human_takeover boolean not null default false;
+
+create or replace function public.set_web_chat_human_takeover(
+  p_business_id uuid, p_conversation_id uuid, p_enabled boolean
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if auth.uid() is null or not public.is_business_member(p_business_id) then
+    raise exception 'Not authorized';
+  end if;
+  update public.conversations
+  set human_takeover=coalesce(p_enabled,false),updated_at=now()
+  where id=p_conversation_id and business_id=p_business_id and channel='web';
+  if not found then raise exception 'Web conversation not found'; end if;
+  return jsonb_build_object('status','updated','human_takeover',coalesce(p_enabled,false));
+end;
+$;
+revoke all on function public.set_web_chat_human_takeover(uuid,uuid,boolean) from public,anon;
+grant execute on function public.set_web_chat_human_takeover(uuid,uuid,boolean) to authenticated;
 
 commit;
