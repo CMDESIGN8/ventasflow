@@ -151,6 +151,37 @@ Deno.serve(async (req) => {
     })
   }
 
+  // Limpia duplicados históricos de la bandeja: una misma pregunta y
+  // categoría debe tener una sola fila abierta por comercio, aunque haya llegado
+  // desde varias sesiones o antes de activar esta protección.
+  const { data: openQuestions, error: openQuestionsError } = await supabase
+    .from('business_answer_pairs')
+    .select('id,question,category,status')
+    .eq('business_id', context.business_id)
+    .in('status', ['awaiting_human', 'needs_review'])
+    .order('created_at', { ascending: true })
+  if (openQuestionsError) {
+    console.error('Could not inspect open questions for duplicates:', openQuestionsError.message)
+  } else {
+    const grouped = new Map<string, Array<{ id: string; status: string }>>()
+    for (const row of openQuestions || []) {
+      const key = `${row.category || 'general'}:${normalize(String(row.question || ''))}`
+      grouped.set(key, [...(grouped.get(key) || []), { id: row.id, status: row.status }])
+    }
+    const duplicateIds: string[] = []
+    for (const rows of grouped.values()) {
+      // Nunca descartar una respuesta que el comercio ya escribió y espera aprobar.
+      const answered = rows.filter((row) => row.status === 'needs_review')
+      const unanswered = rows.filter((row) => row.status === 'awaiting_human')
+      duplicateIds.push(...(answered.length ? unanswered : unanswered.slice(1)).map((row) => row.id))
+    }
+    if (duplicateIds.length) {
+      const { error: cleanupError } = await supabase.from('business_answer_pairs')
+        .update({ status: 'dismissed' }).in('id', duplicateIds)
+      if (cleanupError) console.error('Could not clean historical duplicate questions:', cleanupError.message)
+    }
+  }
+
   // get_public_chat_context reads human_takeover from the same conversation
   // addressed by this session. Do not fall through to the bot after handoff.
   if (context.human_takeover) {
@@ -202,8 +233,34 @@ Deno.serve(async (req) => {
       : '¡Gracias! Ya quedaron tus datos. ¿En qué te ayudo?'
   } else {
     for (const item of result.pending) {
+      const category = pairCategory(item.category)
+      // No crear otra fila si esta misma consulta ya está esperando respuesta
+      // o revisión. También compacta duplicados históricos exactos.
+      const { data: existing, error: lookupError } = await supabase
+        .from('business_answer_pairs')
+        .select('id,status')
+        .eq('business_id', context.business_id)
+        .eq('question', message)
+        .eq('category', category)
+        .in('status', ['awaiting_human', 'needs_review'])
+        .order('created_at', { ascending: true })
+      if (lookupError) {
+        console.error('Could not check existing pending question:', lookupError.message)
+      } else if (existing?.length) {
+        const answered = existing.some((row: { status: string }) => row.status === 'needs_review')
+        const duplicateIds = existing
+          .filter((row: { id: string; status: string }, index: number) =>
+            row.status === 'awaiting_human' && (answered || index > 0))
+          .map((row: { id: string }) => row.id)
+        if (duplicateIds.length) {
+          const { error: cleanupError } = await supabase.from('business_answer_pairs')
+            .update({ status: 'dismissed' }).in('id', duplicateIds)
+          if (cleanupError) console.error('Could not collapse duplicate pending questions:', cleanupError.message)
+        }
+        continue
+      }
       const { error } = await supabase.rpc('create_pending_chat_question', {
-        p_slug: slug, p_session_id: sessionId, p_question: message, p_category: pairCategory(item.category),
+        p_slug: slug, p_session_id: sessionId, p_question: message, p_category: category,
       })
       if (error) console.error('Could not create pending question:', error.message)
     }

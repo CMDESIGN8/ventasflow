@@ -71,3 +71,14 @@ test('compacta el encabezado redundante de horarios sin perder días y franjas',
   assert.match(r.reply, /lunes a viernes de 9 a 18/)
   assert.match(r.reply, /sábados.*9 a 13/)
 })
+
+
+test('una respuesta compuesta que ya incluye precio y talles no deja talles pendientes', async () => {
+  const search = async (_query: string, category: string) => category === 'pricing'
+    ? [{ score: 0.8, category, question: '¿Cuánto cuesta la remera deportiva y qué talles tienen?', answer: 'Las remeras deportivas tienen un precio de $8.300 y están disponibles en talles XS, S, M, L, XL y XXL.' }]
+    : []
+  const r = await ask('Quiero comprar una remera deportiva. ¿Cuánto cuesta y qué talles tienen?', { search })
+  assert.match(r.reply, /\$8\.300/)
+  assert.match(r.reply, /talles XS, S, M, L, XL y XXL/)
+  assert.deepEqual(r.pending, [])
+})
