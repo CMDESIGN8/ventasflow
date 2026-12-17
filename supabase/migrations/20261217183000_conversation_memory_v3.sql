@@ -62,6 +62,7 @@ create table if not exists public.business_answer_pairs (
   answer_message_id uuid,
   question text not null check (length(trim(question)) between 3 and 1800),
   answer text,
+  valid_until timestamptz,
   category text not null default 'general'
     check (category in ('shipping','payments','hours','pricing','product','general')),
   status text not null default 'awaiting_human'
@@ -153,12 +154,6 @@ begin
     elsif v_msg.body ~* '\m(horario|abrimos|abierto|abiertos|cerramos|atendemos)\M'
        and v_msg.body ~* '\m(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hs|horas|am|pm)\M' then
       v_category := 'hours'; v_title := 'Horario de atención mencionado';
-    elsif v_msg.body ~* '\m(precio|precios|sale|cuesta|cuestan|valor|valen)\M'
-       and v_msg.body ~* '([$]|\m(ars|pesos)\M|[0-9]{2,})' then
-      v_category := 'pricing'; v_title := 'Precio mencionado';
-    elsif v_msg.body ~* '\m(tenemos|hay stock|disponible|disponibles|trabajamos con|vendemos)\M'
-       and v_msg.body ~* '\m(producto|productos|modelo|modelos|talle|talles|color|colores|stock)\M' then
-      v_category := 'product'; v_title := 'Producto o disponibilidad mencionada';
     end if;
     if v_category is null then continue; end if;
 
@@ -259,12 +254,6 @@ begin
       elsif v_msg.body ~* '\m(horario|abrimos|abierto|abiertos|cerramos|atendemos)\M'
          and v_msg.body ~* '\m(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hs|horas|am|pm)\M' then
         v_category := 'hours'; v_title := 'Horario de atención mencionado';
-      elsif v_msg.body ~* '\m(precio|precios|sale|cuesta|cuestan|valor|valen)\M'
-         and v_msg.body ~* '([$]|\m(ars|pesos)\M|[0-9]{2,})' then
-        v_category := 'pricing'; v_title := 'Precio mencionado';
-      elsif v_msg.body ~* '\m(tenemos|hay stock|disponible|disponibles|trabajamos con|vendemos)\M'
-         and v_msg.body ~* '\m(producto|productos|modelo|modelos|talle|talles|color|colores|stock)\M' then
-        v_category := 'product'; v_title := 'Producto o disponibilidad mencionada';
       end if;
 
       if v_category is not null then
@@ -462,6 +451,7 @@ begin
     )::real as score
   from public.business_answer_pairs a
   where a.business_id=p_business_id and a.status='approved' and a.answer is not null
+    and (a.valid_until is null or a.valid_until>now())
     and (
       a.question % trim(coalesce(p_query,''))
       or to_tsvector('simple',a.question) @@ plainto_tsquery('simple',trim(coalesce(p_query,'')))
@@ -538,6 +528,8 @@ begin
     where k.business_id=v_business_id and k.status='confirmed'
       and (k.valid_from is null or k.valid_from<=now())
       and (k.valid_until is null or k.valid_until>now())
+      and k.category <> 'pricing'
+      and not (k.category='product' and k.content ~* '\\m(stock|quedan|queda|disponible|agotado|talle|talles)\\M')
     order by k.updated_at desc limit 50
   ) facts;
 
