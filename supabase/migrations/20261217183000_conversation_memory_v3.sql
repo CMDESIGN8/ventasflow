@@ -4,7 +4,9 @@
 
 begin;
 
+create schema if not exists extensions;
 create extension if not exists pg_trgm with schema extensions;
+set local search_path = public, extensions;
 
 -- Historical outbound messages cannot reliably be attributed to a human or bot.
 -- Keep them as unknown so they are never silently treated as merchant knowledge.
@@ -68,7 +70,7 @@ create table if not exists public.business_answer_pairs (
 create index if not exists idx_answer_pairs_business_status
   on public.business_answer_pairs (business_id, status, updated_at desc);
 create index if not exists idx_answer_pairs_question_trgm
-  on public.business_answer_pairs using gin (question extensions.gin_trgm_ops);
+  on public.business_answer_pairs using gin (question gin_trgm_ops);
 create index if not exists idx_answer_pairs_question_fts
   on public.business_answer_pairs using gin (to_tsvector('simple', question));
 
