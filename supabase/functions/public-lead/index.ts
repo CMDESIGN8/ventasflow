@@ -98,10 +98,10 @@ function findKnowledge(query: string, _messages: Array<{direction?: string; body
     green:['verde','verdes'], grey:['gris','grises'],
   };
   const requestedVariant = Object.entries(variantGroups).find(([,variants])=>variants.some(word=>expanded.has(word)))?.[0]||null;
-  const productWords = [...expanded].filter(word=>/^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word));
+  const productWords = [...new Set([...expanded].filter(word=>/^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word)).map(word => canonicalProduct(word)))];
 
   const ranked = facts.map(fact => {
-    const haystack = normalize([fact.title,fact.content,fact.normalized_key,fact.category].join(' '));
+    const haystack = canonicalProduct([fact.title,fact.content,fact.normalized_key,fact.category].join(' '));
     const candidateWords = new Set(haystack.split(' '));
     const candidateVariant = Object.entries(variantGroups).find(([,variants])=>variants.some(word=>candidateWords.has(word)))?.[0]||null;
     if (requestedVariant && candidateVariant !== requestedVariant) return {fact,score:-1};
@@ -146,10 +146,27 @@ function hasVariantMismatch(query: string, candidate: string) {
   const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
   return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
 }
+function canonicalProduct(value: string) {
+  return normalize(value)
+    .replace(/\bcamisetas?\b/g, 'camiseta')
+    .replace(/\bremeras?\b/g, 'remera')
+    .replace(/\bmusculosas?\b/g, 'musculosa')
+    .replace(/\bshorts?\b/g, 'short')
+    .replace(/\bmedias?\b/g, 'media')
+    .replace(/\bbotines?\b/g, 'botin')
+    .replace(/\bzapatillas?\b/g, 'zapatilla')
+    .replace(/\bzapatos?\b/g, 'zapato')
+    .replace(/\bzapas?\b/g, 'zapa')
+    .replace(/\bpantalones?\b/g, 'pantalon')
+    .replace(/\bbuzos?\b/g, 'buzo')
+    .replace(/\bcamperas?\b/g, 'campera')
+    .replace(/\bmochilas?\b/g, 'mochila')
+    .replace(/\bgorras?\b/g, 'gorra')
+}
 function hasProductMismatch(query: string, candidate: string) {
   const requested = productMention(query)
   const stored = productMention(candidate)
-  return Boolean(requested && stored && normalize(requested) !== normalize(stored))
+  return Boolean(requested && stored && canonicalProduct(requested) !== canonicalProduct(stored))
 }
 function compactConfiguredReply(input: string, field: string, raw: string) {
   const text = normalize(input)
@@ -410,9 +427,54 @@ Deno.serve(async (req) => {
   const hasPreviousCustomerHistory = customerHistory.length > currentMessages.length
   const intent = detectIntent(message)
   const businessFacts = Array.isArray(context?.knowledge) ? context.knowledge : []
-  const matchedBusinessFact = findKnowledge(findProductContext(message, conversationMessages) || message, conversationMessages, businessFacts)
+  const productContext = findProductContext(message, conversationMessages)
+  const matchedBusinessFact = findKnowledge(productContext || message, conversationMessages, businessFacts)
   let approvedAnswer = ''
-  if (context?.business_id) {
+  let compositeReply = ''
+  let compositeMissing: string[] = []
+
+  // A single customer message can contain multiple independent questions
+  // (for example, price + sizes). Search each intent separately so the
+  // strongest intent does not hide the other confirmed facts.
+  const normalizedForComposite = normalize(message)
+  const asksPrice = /\b(precio|precios|cuanto|cuesta|cuestan|sale|salen|valor|vale)\b/.test(normalizedForComposite)
+  const asksProductDetails = /\b(talle|talles|stock|disponible|disponibilidad|modelo|modelos|color|colores)\b/.test(normalizedForComposite)
+  const compositeRequests: Array<{ category: 'pricing' | 'product'; query: string; label: string }> = []
+  if (productContext && asksPrice && asksProductDetails) {
+    compositeRequests.push({ category: 'pricing', query: productContext + ' precio', label: 'precio' })
+    compositeRequests.push({ category: 'product', query: productContext + ' talles disponibilidad', label: 'talles y disponibilidad' })
+  }
+
+  if (compositeRequests.length >= 2) {
+    const confirmedReplies: string[] = []
+    for (const request of compositeRequests) {
+      let answer = ''
+      const fact = findKnowledge(request.query, conversationMessages, businessFacts)
+      if (fact?.content) answer = String(fact.content).trim()
+      if (!answer && context?.business_id) {
+        const { data: answers, error: answerError } = await supabase.rpc('search_approved_chat_answers', {
+          p_business_id: context.business_id, p_query: request.query, p_category: request.category, p_limit: 5,
+        })
+        if (answerError) console.error('Composite approved answer search failed:', request.category, answerError.message)
+        const best = Array.isArray(answers) ? answers.find((item: {score?: number; question?: string; answer?: string; category?: string}) =>
+          Number(item.score || 0) >= 0.48 && item.answer && item.category === request.category &&
+          !hasVariantMismatch(request.query, (item.question || '') + ' ' + (item.answer || '')) &&
+          !hasProductMismatch(productContext, item.question || '')
+        ) : null
+        if (best) answer = String(best.answer)
+      }
+      if (answer) confirmedReplies.push(compactConfiguredReply(request.query, 'knowledge', answer.replace(/^sí,\s*te cuento:\s*/i, '')))
+      else compositeMissing.push(request.label)
+    }
+    if (confirmedReplies.length) {
+      compositeReply = confirmedReplies.join(' ')
+      if (compositeMissing.length) {
+        compositeReply += ' Sobre ' + compositeMissing.join(' y ') + ', todavía no tengo ese dato confirmado.'
+      }
+    }
+  }
+
+  if (!compositeReply && context?.business_id) {
     const { data: answers, error: answerError } = await supabase.rpc('search_approved_chat_answers', {
       p_business_id: context.business_id, p_query: message, p_category: intent, p_limit: 5,
     })
@@ -422,7 +484,7 @@ Deno.serve(async (req) => {
     ) : null
     if (best) approvedAnswer = String(best.answer)
   }
-  let reply = buildContextualReply(
+  let reply = compositeReply || buildContextualReply(
     message,
     conversationMessages,
     businessFacts,
@@ -503,12 +565,18 @@ Deno.serve(async (req) => {
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
     const inboundTurns = conversationMessages.filter((item: {direction?: string}) => item.direction === 'inbound').length
-    if (!configuredReply && !approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
+    if (!configuredReply && !compositeReply && !approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
       const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
         p_slug: slug, p_session_id: sessionId, p_question: message, p_category: intent,
       })
       if (pendingError) console.error('Could not create pending chat question:', pendingError.message)
       reply = 'No tengo ese dato confirmado ahora mismo y prefiero no inventarte una respuesta. Ya dejé tu consulta pendiente para que alguien del local te responda por acá. 😊'
+    } else if (compositeMissing.length && compositeReply && !ingested?.identity_conflict) {
+      const missingQuestion = productContext + ' - consulta sobre ' + compositeMissing.join(' y ')
+      const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
+        p_slug: slug, p_session_id: sessionId, p_question: missingQuestion, p_category: compositeMissing.includes('precio') ? 'pricing' : 'product',
+      })
+      if (pendingError) console.error('Could not create partial composite pending question:', pendingError.message)
     }
     if (!configuredReply && !approvedAnswer && !matchedBusinessFact && !alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
       reply += ' Y si te parece, ¿me decís tu nombre para que podamos seguir la consulta?'
