@@ -41,6 +41,12 @@ grant select on public.business_conversation_analysis_state to authenticated;
 alter table public.businesses add column if not exists chat_tone text not null default 'cercano';
 alter table public.businesses drop constraint if exists businesses_chat_tone_check;
 alter table public.businesses add constraint businesses_chat_tone_check check (chat_tone in ('cercano','formal','directo'));
+grant update (chat_tone) on public.businesses to authenticated;
+drop policy if exists "owners update business chat tone" on public.businesses;
+create policy "owners update business chat tone"
+  on public.businesses for update to authenticated
+  using (public.has_business_role(id, array['owner']))
+  with check (public.has_business_role(id, array['owner']));
 
 -- Unanswered questions become reviewable answer pairs after a human reply.
 create table if not exists public.business_answer_pairs (
