@@ -249,6 +249,8 @@ Deno.serve(async (req) => {
   const conversationMessages = currentMessages
   const hasPreviousCustomerHistory = customerHistory.length > currentMessages.length
   const intent = detectIntent(message)
+  const businessFacts = Array.isArray(context?.knowledge) ? context.knowledge : []
+  const matchedBusinessFact = findKnowledge(findProductContext(message, conversationMessages) || message, conversationMessages, businessFacts)
   let approvedAnswer = ''
   if (context?.business_id && intent !== 'general') {
     const { data: answers, error: answerError } = await supabase.rpc('search_approved_chat_answers', {
@@ -263,7 +265,7 @@ Deno.serve(async (req) => {
   let reply = buildContextualReply(
     message,
     conversationMessages,
-    Array.isArray(context?.knowledge) ? context.knowledge : [],
+    businessFacts,
     approvedAnswer,
   )
 
@@ -302,7 +304,7 @@ Deno.serve(async (req) => {
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
     const inboundTurns = conversationMessages.filter((item: {direction?: string}) => item.direction === 'inbound').length
-    if (!approvedAnswer && intent !== 'general' && !ingested?.identity_conflict) {
+    if (!approvedAnswer && !matchedBusinessFact && intent !== 'general' && !ingested?.identity_conflict) {
       const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
         p_slug: slug, p_session_id: sessionId, p_question: message, p_category: intent,
       })
@@ -312,6 +314,13 @@ Deno.serve(async (req) => {
     if (!alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
       reply += ' Y si te parece, ¿me decís tu nombre para que podamos seguir la consulta?'
     }
+  }
+
+  const chatTone = String(context?.chat_tone || 'cercano')
+  if (chatTone === 'formal') {
+    reply = reply.replace(/😊|🙂/g, '').replace(/Dale,/g, 'Claro,').replace(/¿Querés/g, '¿Desea').replace(/¿Qué estás buscando hoy\\?/g, '¿Qué producto o servicio está buscando?').replace(/te cuento:/gi, 'le cuento:')
+  } else if (chatTone === 'directo') {
+    reply = reply.replace(/😊|🙂/g, '').replace(/Te sigo/g, 'Entiendo').replace(/Dale,/g, 'Claro,').trim()
   }
 
   const { data: saved, error: saveError } = await supabase.rpc('save_public_chat_reply', {
