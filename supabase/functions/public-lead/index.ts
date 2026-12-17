@@ -143,7 +143,7 @@ function hasVariantMismatch(query: string, candidate: string) {
   ]
   const q = normalize(query), c = normalize(candidate)
   const qVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(q)))
-  const cVariant = groups.find(group => group.some(word => new RegExp('\b'+word+'\b').test(c)))
+  const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
   return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
 }
 function canonicalProduct(value: string) {
