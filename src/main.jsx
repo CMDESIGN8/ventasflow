@@ -226,6 +226,20 @@ function PublicForm({slug}) {
   return()=>{active=false};
  },[slug]);
  useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[sentMessages]);
+ useEffect(()=>{
+  if(!conversationStarted)return;
+  let active=true;
+  const refresh=async()=>{
+   try{
+    const response=await fetch(`${supabaseUrl.replace(/\\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
+    if(!response.ok)return;
+    const data=await response.json().catch(()=>({}));
+    if(active&&Array.isArray(data.messages))setSentMessages(data.messages);
+   }catch{}
+  };
+  const timer=window.setInterval(refresh,4000);
+  return()=>{active=false;window.clearInterval(timer)};
+ },[conversationStarted,slug,sessionId]);
  const sendMessage=async(value=draft)=>{
   const message=value.trim();
   if(!message||busy)return;
@@ -237,6 +251,7 @@ function PublicForm({slug}) {
    });
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'No pudimos guardar tu mensaje. Intentá nuevamente.');
+   await new Promise(resolve=>window.setTimeout(resolve,450));
    const time=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
    setSentMessages(prev=>[
     ...prev,
@@ -259,7 +274,8 @@ function PublicForm({slug}) {
    <div className="public-chat-thread" ref={scrollRef}>
     <div className="chat-day-label">HOY</div>
     <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Mi nombre es Lupi, representante de {businessName||'este comercio'}. ¿Con quién tengo el gusto?</p><small>Ahora · Asistente virtual</small></div></div>
-    {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':' · Asistente virtual'}</small></div></div>)}
+    {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':' · Asistente virtual'}</small></div></div>)}
+    {busy&&<div className="public-chat-row"><div className="public-chat-bubble merchant typing-indicator"><p>Lupi está escribiendo…</p></div></div>}
    </div>
    {error&&<div className="public-chat-error" role="alert">{error}</div>}
    <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
