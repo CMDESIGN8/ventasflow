@@ -262,3 +262,37 @@
  .lupi-setup-save{align-items:stretch;flex-direction:column}
  .lupi-setup-save .primary-btn{width:100%;justify-content:center}
 }
+
+
+/* Pending Lupi questions: compact list with clear, separated answer editor */
+.pending-questions-panel .knowledge-section-heading{align-items:flex-start}
+.pending-question-list{display:grid;gap:8px;margin-top:16px}
+.pending-question-item{border:1px solid #e4eaf0;border-radius:12px;background:#fff;overflow:hidden}
+.pending-question-item>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:13px 15px;cursor:pointer;min-height:52px}
+.pending-question-item>summary::-webkit-details-marker{display:none}
+.pending-question-item>summary:hover{background:#f9fbfc}
+.pending-question-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:9px;background:#f0f4f7;color:#8291a1;font-size:10px;font-weight:800}
+.pending-question-summary{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.pending-question-summary b{font-size:12px;line-height:1.45;color:#304258;font-weight:750;overflow-wrap:anywhere}
+.pending-question-summary small{font-size:9px;color:#8a97a6}
+.pending-question-action{display:flex;align-items:center;gap:6px;flex:0 0 auto;color:#168b78;font-size:10px;font-weight:750}
+.pending-question-action svg{transition:transform .18s ease}
+.pending-question-item[open]>summary{background:#f6faf9;border-bottom:1px solid #e7efed}
+.pending-question-item[open] .pending-question-action svg{transform:rotate(180deg)}
+.pending-question-editor{display:grid;gap:13px;padding:16px;background:#fff}
+.pending-question-field{display:grid!important;gap:7px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+.pending-question-field>span{display:block;font-size:11px!important;line-height:1.4;font-weight:800!important;color:#42566b!important}
+.pending-question-field textarea{box-sizing:border-box;width:100%;margin:0!important;padding:11px 12px!important;border:1px solid #dfe6ec!important;border-radius:9px!important;background:#fbfcfd!important;color:#33465b!important;font:500 12px/1.6 Inter,system-ui,sans-serif!important;resize:vertical}
+.pending-question-field textarea:focus{outline:none;border-color:#35a994!important;box-shadow:0 0 0 3px #35a99418!important;background:#fff!important}
+.pending-question-hint{margin:0;padding:10px 12px;border-radius:8px;background:#f5f8fa;color:#788797;font-size:10px;line-height:1.55}
+.pending-question-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:2px}
+.pending-question-footer>span{font-size:10px;color:#8794a2}
+.pending-question-footer .primary-btn{min-height:38px;padding:0 15px;font-size:11px}
+@media(max-width:600px){
+ .pending-question-item>summary{gap:9px;padding:12px}
+ .pending-question-action{font-size:0;gap:0}
+ .pending-question-action svg{width:18px;height:18px}
+ .pending-question-editor{padding:13px}
+ .pending-question-footer{align-items:stretch;flex-direction:column}
+ .pending-question-footer .primary-btn{width:100%;justify-content:center}
+}
