@@ -16,7 +16,34 @@ async function hashIp(ip: string, secret: string) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const pairCategory = (value?: string) => ['shipping', 'payments', 'hours', 'pricing', 'product'].includes(value || '') ? value! : 'general'
+const pairCategory = (value?: string) => ['shipping', 'payments', 'hours', 'pricing', 'product', 'brands'].includes(value || '') ? (value === 'brands' ? 'product' : value!) : 'general'
+function extractBuyerSignals(messages: Array<{direction?: string; body?: string}> = []) {
+  const profile: Record<string, string[]> = {
+    products: [], brands: [], models: [], sports: [], colors: [], sizes: [], categories: [],
+  }
+  const add = (key: string, value?: string) => {
+    const clean = value?.trim().replace(/^[,.;:!?\s]+|[,.;:!?\s]+$/g, '')
+    if (clean && clean.length >= 2 && clean.length <= 80 && !profile[key].some((item) => normalize(item) === normalize(clean))) profile[key].push(clean)
+  }
+  for (const message of messages) {
+    if (message.direction !== 'inbound' || !message.body) continue
+    const raw = message.body
+    const text = normalize(raw)
+    const product = text.match(/\b(botines?|zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|pantalones?|buzos?|camperas?|mochilas?|gorras?|pelotas?)\b/)?.[0]
+    if (product) add('products', product)
+    if (/\bfutsal\b/.test(text)) add('sports', 'futsal')
+    if (/\bfutbol( 11)?\b/.test(text)) add('sports', 'fútbol')
+    const brand = raw.match(/\b(?:marca|marcas)\s+(?:de\s+)?([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{1,30})/i)?.[1]
+    if (brand) add('brands', brand)
+    const model = raw.match(/\bmodelo\s+([A-Za-zÁÉÍÓÚÜÑ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{1,35})/i)?.[1]?.split(/[,.!?]/)[0]
+    if (model) add('models', model)
+    const colors = ['negro','negra','blanco','blanca','rojo','roja','azul','verde','gris','amarillo','rosa','violeta','bordó']
+    for (const color of colors) if (new RegExp('\\b'+color+'s?\\b','i').test(text)) add('colors', color)
+    const sizes = [...raw.matchAll(/\b(?:talle|talles|numero|número)\s*(?:nro\.?\s*)?([0-9]{2}|XXS|XS|S|M|L|XL|XXL|XXXL)\b/gi)].map((m) => m[1].toUpperCase())
+    for (const size of sizes) add('sizes', size)
+  }
+  return Object.fromEntries(Object.entries(profile).filter(([, values]) => values.length)) as Record<string, string[]>
+}
 function extractContact(value: string, priorMessages: Array<{direction?: string; body?: string}> = []) {
   const email = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
   const phoneMatch = value.match(/(?:\+?\d[\d\s().-]{6,}\d)/)
@@ -105,6 +132,7 @@ Deno.serve(async (req) => {
   })
   const previousMessages = Array.isArray(previousContext?.messages) ? previousContext.messages : []
   const contact = extractContact(message, previousMessages)
+  const buyerSignals = extractBuyerSignals([...previousMessages, { direction: 'inbound', body: message }])
 
   const { data: ingested, error: ingestError } = await supabase.rpc('ingest_public_chat_message_with_contact', {
     p_slug: slug,
@@ -122,6 +150,13 @@ Deno.serve(async (req) => {
   if (ingested?.status === 'not_found') return json({ error: 'No encontramos este comercio.' }, 404)
   if (ingested?.status === 'invalid') return json({ error: 'Revisá el mensaje e intentá nuevamente.' }, 400)
   if (ingested?.status === 'rate_limited') return json({ error: 'Recibimos muchos mensajes desde este dispositivo. Probá nuevamente en unos minutos.' }, 429)
+
+  if (Object.keys(buyerSignals).length) {
+    const { error: profileError } = await supabase.rpc('merge_public_buyer_profile', {
+      p_slug: slug, p_session_id: sessionId, p_profile: buyerSignals,
+    })
+    if (profileError) console.error('Could not update buyer profile:', profileError.message)
+  }
 
   const { data: context, error: contextError } = await supabase.rpc('get_public_chat_context', {
     p_slug: slug, p_session_id: sessionId, p_query: message,
@@ -206,6 +241,18 @@ Deno.serve(async (req) => {
     .select('profile,special_dates').eq('business_id', business?.id || context.business_id).maybeSingle()
   if (settingsError) console.error('Business configuration lookup failed:', settingsError.message)
 
+  const { data: conversationStats } = await supabase.from('conversations')
+    .select('customer_message_count')
+    .eq('business_id', context.business_id)
+    .eq('id', context.conversation_id)
+    .maybeSingle()
+  const customerMessageCount = Number(conversationStats?.customer_message_count) ||
+    previousMessages.filter((item: { direction?: string }) => item.direction === 'inbound').length + 1
+  const lastContactPromptIndex = previousMessages.reduce((last: number, item: { direction?: string; body?: string }, index: number) =>
+    item.direction === 'outbound' && /decime tu nombre|dejame un telefono|dejame tu telefono|avisamos cuando/i.test(normalize(item.body || '')) ? index : last, -1)
+  const inboundSinceContactPrompt = previousMessages.slice(lastContactPromptIndex + 1)
+    .filter((item: { direction?: string }) => item.direction === 'inbound').length + 1
+  const contactPromptDue = lastContactPromptIndex < 0 || inboundSinceContactPrompt >= 2
   const result = await decide({
     message,
     messages: Array.isArray(context.messages) ? context.messages : [],
@@ -232,6 +279,14 @@ Deno.serve(async (req) => {
       : !ingested?.has_contact ? 'Gracias. ¿Me dejás un teléfono o email para responderte?'
       : '¡Gracias! Ya quedaron tus datos. ¿En qué te ayudo?'
   } else {
+    const shouldInviteContact = !ingested?.has_contact && contactPromptDue &&
+      (result.pending.some((item) => item.category === 'product' || item.category === 'brands') || customerMessageCount % 2 === 0)
+    if (shouldInviteContact && !contact.name && !contact.email && !contact.phone) {
+      const invitation = !ingested?.has_name
+        ? 'Si querés, decime tu nombre y te avisamos cuando tengamos novedades.'
+        : 'Si querés, dejame un teléfono o email y te avisamos cuando ingrese.'
+      reply = reply ? `${reply}\n\n${invitation}` : invitation
+    }
     for (const item of result.pending) {
       const category = pairCategory(item.category)
       // No crear otra fila si esta misma consulta ya está esperando respuesta

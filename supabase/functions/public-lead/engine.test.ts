@@ -82,3 +82,19 @@ test('una respuesta compuesta que ya incluye precio y talles no deja talles pend
   assert.match(r.reply, /talles XS, S, M, L, XL y XXL/)
   assert.deepEqual(r.pending, [])
 })
+
+
+test('una consulta por marcas no se confunde con talles y stock', async () => {
+  const r = await ask('¿Qué marcas de botines tienen disponibles?')
+  assert.deepEqual(r.pending.map((item) => item.category), ['brands'])
+  assert.match(r.reply, /marcas disponibles/)
+})
+
+test('recupera una respuesta aprobada de marcas guardada en categoría producto', async () => {
+  const search = async (_query: string, category: string) => category === 'brands'
+    ? [{ score: 0.8, category: 'product', question: '¿Qué marcas de botines tienen?', answer: 'Tenemos botines Adidas y Nike.' }]
+    : []
+  const r = await ask('¿Qué marcas de botines tienen disponibles?', { search })
+  assert.equal(r.reply, 'Tenemos botines Adidas y Nike.')
+  assert.deepEqual(r.pending, [])
+})

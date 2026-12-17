@@ -13,6 +13,7 @@ export function normalize(value: string) {
 }
 
 const INTENTS: Array<[string, RegExp]> = [
+  ['brands', /\b(marcas?|fabricantes?)\b/],
   ['pricing', /\b(precios?|cuesta|cuestan|sale|salen|valor|vale|presupuesto)\b/],
   ['product', /\b(stock|disponible|disponibilidad|talles?|modelos?|color(es)?)\b/],
   ['shipping', /\b(envios?|envian|mandan|llegan|delivery|domicilio|entregan?|despachan|retiro|retirar)\b/],
@@ -26,6 +27,8 @@ const INTENTS: Array<[string, RegExp]> = [
 export function intentsOf(value: string) {
   const text = normalize(value)
   const found = INTENTS.filter(([, re]) => re.test(text)).map(([name]) => name)
+  // Una consulta por marcas ya cubre "qué marcas tienen disponibles"; no confundirla con talles/stock.
+  if (found.includes('brands') && !/\b(stock|talles?|modelos?|colores?)\b/.test(text)) return found.filter((name) => name !== 'product')
   // "¿Tenés botines negros?" es una consulta de stock.
   if (!found.length && /\b(tienen|tenes|hay)\b/.test(text) && PRODUCT.test(text)) found.push('product')
   return found
@@ -67,7 +70,7 @@ function fits(text: string, slots: Slots, strict: boolean) {
 }
 
 async function lookup(intent: string, message: string, slots: Slots, facts: Fact[], config: Config, search: Search, today: string) {
-  const strict = intent === 'pricing' || intent === 'product'
+  const strict = intent === 'pricing' || intent === 'product' || intent === 'brands'
   const text = normalize(message)
   // 1. Excepción por fecha.
   if (intent === 'hours') {
@@ -85,6 +88,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
   const intentTerms: Record<string, string[]> = {
     pricing: ['precio', 'cuanto cuesta'],
     product: ['talles', 'stock', 'disponibilidad'],
+    brands: ['marcas', 'marcas de'],
     shipping: ['hacen envios'],
     payments: ['medios de pago', 'como pagar'],
     hours: ['horarios', 'atencion'],
@@ -105,7 +109,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
       const candidates = await search(q, intent)
       const hit = candidates.find((a) => {
         const source = normalize((a.question || '') + ' ' + (a.answer || ''))
-        return a.answer && a.category === intent && Number(a.score) >= 0.48 && fits(source, slots, strict) &&
+        return a.answer && (a.category === intent || (intent === 'brands' && a.category === 'product')) && Number(a.score) >= 0.48 && fits(source, slots, strict) &&
           (intent !== 'shipping' || !slots.zona || source.includes(slots.zona))
       })
       if (hit) return hit.answer!.trim()
@@ -140,7 +144,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
   return approved()
 }
 
-const LABEL: Record<string, string> = { pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
+const LABEL: Record<string, string> = { brands: 'las marcas disponibles', pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
 
 export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; tone?: string; today: string }) {
   const { message, messages, facts, config, search, today } = input
