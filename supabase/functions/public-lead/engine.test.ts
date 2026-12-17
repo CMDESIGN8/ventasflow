@@ -59,7 +59,7 @@ test('entrega el dato conocido y deja pendiente solo la parte sin respuesta', as
     ? [{ score: 0.8, category, question: 'Precio camiseta', answer: 'Cuesta $18.000.' }]
     : []
   const r = await ask('Quiero comprar una camiseta. ¿Cuánto cuesta y qué talles tienen?', { search })
-  assert.match(r.reply, /Cuesta \\$18\\.000/)
+  assert.match(r.reply, /Cuesta \$18\.000/)
   assert.match(r.reply, /talles y stock tengo que consultarlo/)
   assert.deepEqual(r.pending.map((item) => item.category), ['product'])
 })
