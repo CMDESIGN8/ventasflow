@@ -149,7 +149,7 @@ begin
     )
     values (
       p_business_id, v_category, v_title, v_body, v_key,
-      1, 'new', coalesce(v_msg.received_at, now()), coalesce(v_msg.received_at, now()),
+      0, 'new', coalesce(v_msg.received_at, now()), coalesce(v_msg.received_at, now()),
       jsonb_build_object('extraction_method', 'rules_v2')
     )
     on conflict (business_id, normalized_key) do update
