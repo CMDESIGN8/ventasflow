@@ -1,0 +1,145 @@
+// Motor de decisión sin IA externa: entender → buscar → decidir → redactar.
+export type Msg = { direction?: string; body?: string }
+export type Fact = { category?: string; title?: string; content?: string }
+export type Config = { profile?: Record<string, unknown>; special_dates?: unknown[] } | null
+export type Search = (query: string, category: string) => Promise<Array<{ score?: number; question?: string; answer?: string; category?: string }>>
+export type Slots = { producto?: string; color?: string; talle?: string; zona?: string }
+
+export function normalize(value: string) {
+  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\b(trasferencia|tranferencia)\b/g, 'transferencia').replace(/\b(targeta|tarjetta)\b/g, 'tarjeta')
+    .replace(/\b(enviio|envioo|envioss)\b/g, 'envio').replace(/\b(presio|prezio)\b/g, 'precio')
+    .replace(/\b(orario|horaro)\b/g, 'horario').replace(/\b(nergos|nergros|negors)\b/g, 'negros').replace(/\s+/g, ' ').trim()
+}
+
+const INTENTS: Array<[string, RegExp]> = [
+  ['pricing', /\b(precios?|cuesta|cuestan|sale|salen|valor|vale|presupuesto)\b/],
+  ['product', /\b(stock|disponible|disponibilidad|talles?|modelos?|color(es)?)\b/],
+  ['shipping', /\b(envios?|envian|mandan|llegan|delivery|domicilio|entregan?|despachan|retiro|retirar)\b/],
+  ['payments', /\b(pagos?|pagar|tarjetas?|transferencia|efectivo|cuotas|mercado ?pago|debito|credito|uala)\b/],
+  ['hours', /\b(horarios?|abren|abierto|cierran|cerrado|atienden|feriados?)\b/],
+  ['policies', /\b(cambios?|devolucion(es)?|garantia)\b/],
+  ['location', /\b(direccion|ubicacion|donde estan|sucursal)\b/],
+  ['products_services', /\b(venden|ofrecen|catalogo|servicios)\b/],
+  ['description', /\b(quienes son|a que se dedican|que es (este|el) (local|negocio))\b/],
+]
+export function intentsOf(value: string) {
+  const text = normalize(value)
+  const found = INTENTS.filter(([, re]) => re.test(text)).map(([name]) => name)
+  // "¿Tenés botines negros?" es una consulta de stock.
+  if (!found.length && /\b(tienen|tenes|hay)\b/.test(text) && PRODUCT.test(text)) found.push('product')
+  return found
+}
+const PRODUCT = /\b(botin(es)?|zapatillas?|zapas|zapatos?|remeras?|camisetas?|musculosas?|shorts?|medias?|pantalon(es)?|buzos?|camperas?|mochilas?|gorras?|pelotas?)\b/
+const COLOR = /\b(negr|blanc|roj)[oa]s?\b|\b(azul(es)?|verdes?|gris(es)?)\b/
+const root = (word: string) => word.replace(/(es|s)$/, '').replace(/[oa]$/, '')
+
+export function slotsOf(messages: Msg[]): Slots {
+  let slots: Slots = {}
+  for (const m of messages) {
+    if (m.direction !== 'inbound' || !m.body) continue
+    const text = normalize(m.body)
+    const producto = text.match(PRODUCT)?.[0]
+    if (producto) {
+      if (slots.producto && root(slots.producto) !== root(producto)) slots = { zona: slots.zona }
+      slots.producto = producto
+    }
+    const color = text.match(COLOR)?.[0]
+    if (color) slots.color = color
+    const talle = text.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
+    if (talle) slots.talle = talle
+    const zona = text.match(/\b(?:soy de|estoy en|vivo en|(?:envios?|envian|mandan|llegan) (?:a|hasta))\s+([a-z]{3,}(?: [a-z]{3,})?)/)?.[1]
+    if (zona && !/^(domicilio|todo|toda|sucursal|que|donde|cualquier)\b/.test(zona)) slots.zona = zona
+  }
+  return slots
+}
+
+export function isQuestion(value: string) {
+  return /[?¿]/.test(value) || /^(y )?(hacen|tienen|tenes|envian|mandan|llegan|cuanto|como|donde|cuando|cual|hay|se puede|aceptan|venden|ofrecen|a que)\b/.test(normalize(value))
+}
+
+// Un dato sirve solo si no contradice el producto ni el color pedidos.
+function fits(text: string, slots: Slots, strict: boolean) {
+  const product = text.match(PRODUCT)?.[0]
+  if (slots.producto && (strict || product) && (!product || root(product) !== root(slots.producto))) return false
+  const color = text.match(COLOR)?.[0]
+  return !(strict && slots.color && (!color || root(color) !== root(slots.color)))
+}
+
+async function lookup(intent: string, message: string, slots: Slots, facts: Fact[], config: Config, search: Search, today: string) {
+  const strict = intent === 'pricing' || intent === 'product'
+  const text = normalize(message)
+  // 1. Excepción por fecha.
+  if (intent === 'hours') {
+    const dates = (config?.special_dates || []) as Array<{ title?: string; start_date?: string; end_date?: string; details?: string }>
+    const special = dates.find((d) => d.details && ((d.title && text.includes(normalize(d.title))) ||
+      (d.start_date && d.end_date && d.start_date <= today && d.end_date >= today)))
+    if (special) return special.details!.trim()
+  }
+  const query = [intent === 'shipping' ? 'hacen envios' : message, strict ? [slots.producto, slots.color].join(' ') : slots.zona || ''].join(' ').trim()
+  const approved = async () => {
+    for (const q of [message, query]) {
+      const hit = (await search(q, intent)).find((a) => {
+        const source = normalize((a.question || '') + ' ' + (a.answer || ''))
+        return a.answer && a.category === intent && Number(a.score) >= 0.48 && fits(source, slots, strict) &&
+          (intent !== 'shipping' || !slots.zona || source.includes(slots.zona))
+      })
+      if (hit) return hit.answer!.trim()
+    }
+    return ''
+  }
+  // Una respuesta aprobada para esa zona es más específica que el texto general.
+  if (intent === 'shipping' && slots.zona) { const hit = await approved(); if (hit) return hit }
+  // 2. Configuración del comercio, tal cual la escribieron.
+  const configured = String(config?.profile?.[intent] || '').trim()
+  if (configured && !strict) return configured
+  // 3. Dato confirmado. 4. Respuesta aprobada.
+  const words = [...text.split(' '), ...(slots.zona?.split(' ') || [])].filter((w) => w.length > 3)
+  const ranked = facts.filter((f) => f.category === intent && f.content && fits(normalize(f.title + ' ' + f.content), slots, strict))
+    .map((f) => ({ f, score: words.filter((w) => normalize(f.title + ' ' + f.content).includes(w)).length }))
+    .sort((a, b) => b.score - a.score)
+  if (ranked.length) return ranked.filter((r) => r.score === ranked[0].score).slice(0, 2).map((r) => r.f.content!.trim()).join('\n')
+  return approved()
+}
+
+const LABEL: Record<string, string> = { pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
+
+export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; tone?: string; today: string }) {
+  const { message, messages, facts, config, search, today } = input
+  const say = (informal: string, formal: string) => input.tone === 'formal' ? formal : informal
+  const text = normalize(message)
+  const history = messages.at(-1)?.body === message ? messages : [...messages, { direction: 'inbound', body: message }]
+  const slots = slotsOf(history)
+  const done = (reply: string, pending: Array<{ category: string }> = []) => ({ reply: reply.slice(0, 1800), pending, slots })
+
+  if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches)$/.test(text)) return done(say('¡Hola! ¿Qué estás buscando?', 'Hola. ¿En qué podemos ayudarle?'))
+  if (/^(gracias|muchas gracias|dale gracias)$/.test(text)) return done(say('¡De nada!', 'De nada.'))
+  if (/^(ok|oka|dale|perfecto|listo|bien|genial)$/.test(text)) return done(say('Dale. Cualquier cosa, escribime.', 'Perfecto. Quedamos a su disposición.'))
+
+  let intents = intentsOf(message)
+  // "¿Y en negro?" o "talle 41" retoman la última consulta sobre el producto.
+  if (!intents.length && slots.producto && (COLOR.test(text) && /^y\b/.test(text) || /^(y )?(en )?talle\b/.test(text))) {
+    intents = [[...history].slice(0, -1).reverse().flatMap((m) => m.direction === 'inbound' ? intentsOf(m.body || '') : []).find((i) => i === 'pricing' || i === 'product') || 'product']
+  }
+  if (!intents.length) {
+    if (isQuestion(message)) return done(say('Eso lo tengo que consultar. Ya dejé tu pregunta para que te respondan por acá.', 'Debemos consultarlo. Su pregunta quedó registrada para que le respondan por aquí.'), [{ category: 'general' }])
+    if (PRODUCT.test(text)) return done(say(`Buenísimo, ${slots.producto}. ¿Qué talle y color buscás?`, `Perfecto, ${slots.producto}. ¿Qué talle y color busca?`))
+    return done(say('Contame un poco más, ¿qué querés saber?', '¿Podría darnos más detalles de su consulta?'))
+  }
+  const answers: string[] = []
+  const missing: string[] = []
+  for (const intent of intents) {
+    if ((intent === 'pricing' || intent === 'product') && !slots.producto) {
+      answers.push(say('¿De qué producto me hablás?', '¿Sobre qué producto consulta?'))
+      continue
+    }
+    const answer = await lookup(intent, message, slots, facts, config, search, today)
+    if (answer) answers.push(answer)
+    else missing.push(intent)
+  }
+  if (missing.length) {
+    const what = missing.map((i) => LABEL[i]).join(' y ')
+    answers.push(say(`Sobre ${what} tengo que consultarlo. Ya lo dejé anotado para que te respondan por acá.`, `Debemos consultar sobre ${what}. Quedó registrado para que le respondan por aquí.`))
+  }
+  return done([...new Set(answers)].join('\n'), missing.map((category) => ({ category })))
+}

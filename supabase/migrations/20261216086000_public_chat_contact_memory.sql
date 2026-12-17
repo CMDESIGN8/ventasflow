@@ -146,6 +146,7 @@ begin
       from public.messages
       where business_id = v_business_id and conversation_id = v_conversation_id and direction = 'inbound'
         and lower(trim(body)) !~ '^(hola|holi|buenas|buen dia|buenas tardes|buenas noches|hey|hello)$'
+      order by received_at asc, id asc limit 1;
       insert into public.opportunities (business_id, customer_id, title, amount, status, source, notes)
       values (v_business_id, v_customer_id, coalesce(nullif(v_first_message,''),'Consulta desde el chat'), 0, 'new', 'Chat web', 'Oportunidad creada al identificar al visitante desde el chat.')
       returning id into v_opportunity_id;
@@ -290,37 +291,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_public_chat_context(text, uuid, text) from public, anon, authenticated;
-grant execute on function public.get_public_chat_context(text, uuid, text) to service_role;
-
-      order by received_at asc, id asc limit 1;
-      insert into public.opportunities (business_id, customer_id, title, amount, status, source, notes)
-      values (v_business_id, v_customer_id, coalesce(nullif(v_first_message,''),'Consulta desde el chat'), 0, 'new', 'Chat web', 'Oportunidad creada al identificar al visitante desde el chat.')
-      returning id into v_opportunity_id;
-      update public.conversations
-      set opportunity_id = v_opportunity_id, updated_at = now()
-      where id = v_conversation_id and business_id = v_business_id;
-    end if;
-  end if;
-
-  return jsonb_build_object(
-    'status', 'accepted',
-    'conversation_id', v_conversation_id,
-    'customer_id', v_customer_id,
-    'customer_name', v_customer_name,
-    'opportunity_id', v_opportunity_id,
-    'identified', coalesce(v_is_identified, false),
-    'has_name', coalesce(v_has_name, false),
-    'has_contact', coalesce(v_has_contact, false),
-    'identity_conflict', v_match_count > 1
-  );
-end;
-$$;
-
-revoke all on function public.ingest_public_chat_message_with_contact(text,uuid,text,text,text,text,text) from public, anon, authenticated;
-grant execute on function public.ingest_public_chat_message_with_contact(text,uuid,text,text,text,text,text) to service_role;
-
--- Extend context retrieval: a returning contact can resume with the customer's
--- previous web-chat messages even when a new browser session is used.
 revoke all on function public.get_public_chat_context(text, uuid, text) from public, anon, authenticated;
 grant execute on function public.get_public_chat_context(text, uuid, text) to service_role;
