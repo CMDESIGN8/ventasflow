@@ -128,6 +128,12 @@ function detectIntent(value: string): 'shipping'|'payments'|'hours'|'pricing'|'p
   if (productMention(text) || /\b(stock|disponible|disponibilidad|talle|color|modelo|producto)\b/.test(text)) return 'product'
   return 'general'
 }
+function isCustomerQuestion(value: string) {
+  const text = normalize(value)
+  const intent = detectIntent(value)
+  if (intent === 'general') return false
+  return /[?¿]/.test(value) || /\\b(hacen|hace|tienen|tenes|tienes|envian|mandan|cuanto|como|donde|cuando|cual|hay|se puede|pueden|aceptan|trabajan|venden|ofrecen)\\b/.test(text)
+}
 function hasVariantMismatch(query: string, candidate: string) {
   const groups = [
     ['blanco','blanca','blancos','blancas'],
@@ -278,6 +284,15 @@ Deno.serve(async (req) => {
   // get_public_chat_context reads human_takeover from the same conversation
   // addressed by this session. Do not fall through to the bot after handoff.
   if (context.human_takeover) {
+    // Keep collecting unanswered customer questions while the merchant is
+    // handling the conversation. The next human reply can then be linked to
+    // the most recent question instead of an older, unrelated one.
+    if (isCustomerQuestion(message)) {
+      const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
+        p_slug: slug, p_session_id: sessionId, p_question: message, p_category: detectIntent(message),
+      })
+      if (pendingError) console.error('Could not register question during human takeover:', pendingError.message)
+    }
     return json({
       ok: true,
       conversationId: context.conversation_id,
