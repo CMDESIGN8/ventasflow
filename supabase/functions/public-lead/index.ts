@@ -107,7 +107,32 @@ function findKnowledge(query: string, _messages: Array<{direction?: string; body
     .sort((a, b) => b.score - a.score);
   return ranked[0]?.fact || null;
 }
-function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
+function detectIntent(value: string): 'shipping'|'payments'|'hours'|'pricing'|'product'|'general' {
+  const text = normalize(value)
+    .replace(/\\b(envioss?|enviio|envioo)\\b/g, 'envio')
+    .replace(/\\b(prezio|presio|presioos)\\b/g, 'precio')
+    .replace(/\\b(pagosss?|pgao)\\b/g, 'pago')
+    .replace(/\\b(horaro|orario)\\b/g, 'horario')
+  if (/\\b(envio|envios|delivery|entrega|domicilio|despacho|retirar|retiro|localidad|zona)\\b/.test(text)) return 'shipping'
+  if (/\\b(pago|pagar|tarjeta|transferencia|efectivo|cuotas|mercado pago|uala|debito|credito)\\b/.test(text)) return 'payments'
+  if (/\\b(horario|abren|abierto|cierran|atienden|hora|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\\b/.test(text)) return 'hours'
+  if (/\\b(precio|precios|cuanto|cuesta|sale|valor|vale|presupuesto)\\b/.test(text)) return 'pricing'
+  if (productMention(text) || /\\b(stock|disponible|disponibilidad|talle|color|modelo|producto)\\b/.test(text)) return 'product'
+  return 'general'
+}
+function hasVariantMismatch(query: string, candidate: string) {
+  const groups = [
+    ['blanco','blanca','blancos','blancas'],
+    ['negro','negra','negros','negras','nergos','nergros'],
+    ['azul','azules'],['rojo','roja','rojos','rojas'],
+    ['verde','verdes'],['gris','grises'],
+  ]
+  const q = normalize(query), c = normalize(candidate)
+  const qVariant = groups.find(group => group.some(word => new RegExp('\\\\b'+word+'\\\\b').test(q)))
+  const cVariant = groups.find(group => group.some(word => new RegExp('\\\\b'+word+'\\\\b').test(c)))
+  return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
+}
+function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = [], approvedAnswer = '') {
   const text = normalize(input)
   const product = findProductContext(input, messages)
   const knowledge = findKnowledge(product || input, messages, facts)
@@ -116,7 +141,7 @@ function buildContextualReply(input: string, messages: Array<{direction?: string
     return product ? '¡Hola de nuevo! 😊 Seguimos con ' + product + '. ¿Qué querías saber?' : '¡Hola! 😊 ¿Qué estás buscando? Contame y vemos cómo ayudarte.'
   }
   if (/^(gracias|muchas gracias|genial gracias|dale gracias)$/.test(text)) return '¡De nada! 😊 Cuando quieras, seguimos.'
-  if (knowledge?.content) return 'Sí, te cuento: ' + String(knowledge.content).trim()
+  if (knowledge?.content) return 'Sí, te cuento: ' + String(knowledge.content).trim()\n  if (approvedAnswer) return 'Sí, te cuento: ' + approvedAnswer.trim()
   if (has('precio', 'precios', 'cuanto sale', 'cuanto cuesta', 'valor', 'sale?') || /\bcuanto\b/.test(text)) {
     return product ? 'Dale, por ' + product + '. No tengo un precio confirmado en la información del comercio y prefiero no inventarte uno. ¿Querés que deje esta consulta para que te lo confirmen?' : 'Sí, te averiguo eso. ¿De qué producto o modelo querés saber el precio?'
   }
@@ -215,10 +240,23 @@ Deno.serve(async (req) => {
   const customerHistory = Array.isArray(context?.customer_history) ? context.customer_history : currentMessages
   const conversationMessages = currentMessages
   const hasPreviousCustomerHistory = customerHistory.length > currentMessages.length
+  const intent = detectIntent(message)
+  let approvedAnswer = ''
+  if (context?.business_id && intent !== 'general') {
+    const { data: answers, error: answerError } = await supabase.rpc('search_approved_chat_answers', {
+      p_business_id: context.business_id, p_query: message, p_category: intent, p_limit: 5,
+    })
+    if (answerError) console.error('Approved answer search failed:', answerError.message)
+    const best = Array.isArray(answers) ? answers.find((item: {score?: number; question?: string; answer?: string}) =>
+      Number(item.score || 0) >= 0.48 && item.answer && !hasVariantMismatch(message, item.question || '')
+    ) : null
+    if (best) approvedAnswer = String(best.answer)
+  }
   let reply = buildContextualReply(
     message,
     conversationMessages,
     Array.isArray(context?.knowledge) ? context.knowledge : [],
+    approvedAnswer,
   )
 
   const normalizedMessage = normalize(message)
@@ -252,11 +290,19 @@ Deno.serve(async (req) => {
     reply = 'Perfecto, ya tengo un medio para contactarte. 😊 ¿Me decís tu nombre así dejamos la consulta a tu nombre?'
   } else if (!isGreetingOrThanks) {
     const alreadyIdentified = Boolean(ingested?.identified || (ingested?.has_name && ingested?.has_contact))
-    const alreadyAskedForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(
+    const alreadyAskedForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre|con quien tengo el gusto/i.test(
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
-    if (!alreadyIdentified && !ingested?.has_name && !alreadyAskedForName) {
-      reply += ' Y para que el comercio pueda retomar tu consulta, ¿me decís tu nombre?'
+    const inboundTurns = conversationMessages.filter((item: {direction?: string}) => item.direction === 'inbound').length
+    if (!approvedAnswer && intent !== 'general' && !ingested?.identity_conflict) {
+      const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
+        p_slug: slug, p_session_id: sessionId, p_question: message, p_category: intent,
+      })
+      if (pendingError) console.error('Could not create pending chat question:', pendingError.message)
+      reply = 'No tengo ese dato confirmado ahora mismo y prefiero no inventarte una respuesta. Ya dejé tu consulta pendiente para que alguien del local te responda por acá. 😊'
+    }
+    if (!alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
+      reply += ' Y si te parece, ¿me decís tu nombre para que podamos seguir la consulta?'
     }
   }
 
