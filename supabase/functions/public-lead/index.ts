@@ -192,8 +192,7 @@ function compactConfiguredReply(input: string, field: string, raw: string) {
 
   if (field === 'description') {
     const clean = content.replace(/\s+/g, ' ')
-    const match = clean.match(/(?:es|somos|se trata de).{0,180}?(?:\.|$)/i)
-    const sentence = match?.[0] || firstSentence(clean)
+    const sentence = firstSentence(clean)
     const normalized = sentence.replace(/^lupi store es una tienda online especializada en/i, 'Somos una tienda online especializada en').replace(/^lupi store es/i, 'Somos').trim()
     return normalized || 'Somos una tienda online especializada en futsal, indumentaria deportiva y equipamiento para entrenamiento.'
   }
