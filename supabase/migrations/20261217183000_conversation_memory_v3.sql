@@ -36,6 +36,10 @@ create policy "business members read analysis state"
   using (public.is_business_member(business_id));
 grant select on public.business_conversation_analysis_state to authenticated;
 
+alter table public.businesses add column if not exists chat_tone text not null default 'cercano';
+alter table public.businesses drop constraint if exists businesses_chat_tone_check;
+alter table public.businesses add constraint businesses_chat_tone_check check (chat_tone in ('cercano','formal','directo'));
+
 -- Unanswered questions become reviewable answer pairs after a human reply.
 create table if not exists public.business_answer_pairs (
   id uuid primary key default gen_random_uuid(),
@@ -445,6 +449,82 @@ end;
 $$;
 revoke all on function public.search_approved_chat_answers(uuid,text,text,integer) from public,anon,authenticated;
 grant execute on function public.search_approved_chat_answers(uuid,text,text,integer) to service_role;
+
+-- Extend the existing context RPC without losing returning-customer history.
+create or replace function public.get_public_chat_context(
+  p_slug text, p_session_id uuid, p_query text default ''
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_business_id uuid;
+  v_business_name text;
+  v_chat_tone text;
+  v_conversation_id uuid;
+  v_customer_id uuid;
+  v_messages jsonb := '[]'::jsonb;
+  v_customer_history jsonb := '[]'::jsonb;
+  v_knowledge jsonb := '[]'::jsonb;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Not authorized'; end if;
+  select b.id,b.name,b.chat_tone into v_business_id,v_business_name,v_chat_tone
+  from public.businesses b where b.slug=lower(trim(coalesce(p_slug,''))) limit 1;
+  if v_business_id is null then return jsonb_build_object('status','not_found'); end if;
+
+  select c.id,c.customer_id into v_conversation_id,v_customer_id
+  from public.conversations c
+  where c.business_id=v_business_id and c.channel='web'
+    and c.external_conversation_id=p_session_id::text and c.status='open'
+  limit 1;
+
+  if v_conversation_id is not null then
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'direction',recent.direction,'author',recent.author,'body',recent.body,'received_at',recent.received_at
+    ) order by recent.received_at asc),'[]'::jsonb)
+    into v_messages
+    from (
+      select m.direction,m.author,m.body,m.received_at
+      from public.messages m
+      where m.business_id=v_business_id and m.conversation_id=v_conversation_id
+        and m.message_type='text' and m.body is not null
+      order by m.received_at desc,m.id desc limit 20
+    ) recent;
+
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'direction',recent.direction,'author',recent.author,'body',recent.body,'received_at',recent.received_at
+    ) order by recent.received_at asc),'[]'::jsonb)
+    into v_customer_history
+    from (
+      select m.direction,m.author,m.body,m.received_at
+      from public.messages m
+      join public.conversations c on c.id=m.conversation_id and c.business_id=m.business_id
+      where m.business_id=v_business_id and c.customer_id=v_customer_id
+        and m.message_type='text' and m.body is not null
+      order by m.received_at desc,m.id desc limit 30
+    ) recent;
+  end if;
+
+  select coalesce(jsonb_agg(item),'[]'::jsonb) into v_knowledge
+  from (
+    select jsonb_build_object('category',k.category,'title',k.title,'content',k.content,
+      'normalized_key',k.normalized_key,'updated_at',k.updated_at) as item
+    from public.business_knowledge k
+    where k.business_id=v_business_id and k.status='confirmed'
+      and (k.valid_from is null or k.valid_from<=now())
+      and (k.valid_until is null or k.valid_until>now())
+    order by k.updated_at desc limit 50
+  ) facts;
+
+  return jsonb_build_object('status','accepted','business_id',v_business_id,
+    'business_name',v_business_name,'chat_tone',v_chat_tone,
+    'conversation_id',v_conversation_id,'customer_id',v_customer_id,
+    'messages',v_messages,'customer_history',v_customer_history,'knowledge',v_knowledge);
+end;
+$;
+revoke all on function public.get_public_chat_context(text,uuid,text) from public,anon,authenticated;
+grant execute on function public.get_public_chat_context(text,uuid,text) to service_role;
 
 -- Existing automated assistant replies must be marked as bot, never human.
 create or replace function public.save_public_chat_reply(
