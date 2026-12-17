@@ -275,7 +275,8 @@ Deno.serve(async (req) => {
   const result = await decide({
     message,
     messages: Array.isArray(context.messages) ? context.messages : [],
-    facts: Array.isArray(context.knowledge) ? context.knowledge : [],\n    inventory: Array.isArray(inventoryRows) ? inventoryRows : [],
+    facts: Array.isArray(context.knowledge) ? context.knowledge : [],
+    inventory: Array.isArray(inventoryRows) ? inventoryRows : [],
     config: settings as Config,
     tone: String(context.chat_tone || 'cercano'),
     today: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date()),
