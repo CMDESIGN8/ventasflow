@@ -149,7 +149,7 @@ function buildContextualReply(input: string, messages: Array<{direction?: string
   const product = findProductContext(input, messages)
   const knowledge = findKnowledge(product || input, messages, facts)
   const has = (...terms: string[]) => terms.some((term) => text.includes(term))
-  if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello)$/.test(text)) {
+  if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|como estas|como andas|todo bien|hey|hello)$/.test(text)) {
     return product ? '¡Hola de nuevo! 😊 Seguimos con ' + product + '. ¿Qué querías saber?' : '¡Hola! 😊 ¿Qué estás buscando? Contame y vemos cómo ayudarte.'
   }
   if (/^(gracias|muchas gracias|genial gracias|dale gracias)$/.test(text)) return '¡De nada! 😊 Cuando quieras, seguimos.'
@@ -284,7 +284,7 @@ Deno.serve(async (req) => {
   )
 
   const normalizedMessage = normalize(message)
-  const isGreetingOrThanks = /^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello|gracias|muchas gracias|genial gracias|dale gracias)$/.test(normalizedMessage)
+  const isGreetingOrThanks = /^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|como estas|como andas|todo bien|hey|hello|gracias|muchas gracias|genial gracias|dale gracias|un gusto)$/.test(normalizedMessage)
   if (ingested?.identity_conflict) {
     reply = 'Veo que el teléfono y el email podrían corresponder a registros distintos. Para no mezclar consultas, ¿me confirmás cuál de esos datos querés usar para identificarte?'
   } else if (ingested?.identified && (contact.email || contact.phone)) {
