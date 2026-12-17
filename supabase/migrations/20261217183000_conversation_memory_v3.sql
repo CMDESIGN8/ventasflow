@@ -59,7 +59,7 @@ create table if not exists public.business_answer_pairs (
   conversation_id uuid not null,
   customer_id uuid,
   question_message_id uuid not null,
-  answer_message_id uuid references public.messages(id) on delete set null,
+  answer_message_id uuid,
   question text not null check (length(trim(question)) between 3 and 1800),
   answer text,
   category text not null default 'general'
@@ -74,9 +74,14 @@ create table if not exists public.business_answer_pairs (
   unique (business_id, question_message_id),
   foreign key (conversation_id, business_id)
     references public.conversations(id, business_id) on delete cascade,
+  foreign key (customer_id, business_id)
+    references public.customers(id, business_id) on delete set null (customer_id),
   foreign key (question_message_id, business_id)
     references public.messages(id, business_id) on delete cascade,
+  foreign key (answer_message_id, business_id)
+    references public.messages(id, business_id) on delete set null (answer_message_id)
 );
+
 create index if not exists idx_answer_pairs_business_status
   on public.business_answer_pairs (business_id, status, updated_at desc);
 create index if not exists idx_answer_pairs_question_trgm
