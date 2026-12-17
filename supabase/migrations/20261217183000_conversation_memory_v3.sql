@@ -224,7 +224,7 @@ begin
       and m.body is not null
       and length(trim(m.body)) between 3 and 1800
       and (v_last_at is null or (m.created_at, m.id) > (v_last_at, v_last_id))
-    order by m.received_at, m.id
+    order by m.created_at, m.id
     limit v_limit
   loop
     v_processed := v_processed + 1;
