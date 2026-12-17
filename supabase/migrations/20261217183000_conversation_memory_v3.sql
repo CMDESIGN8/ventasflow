@@ -43,7 +43,7 @@ create table if not exists public.business_answer_pairs (
   conversation_id uuid not null,
   customer_id uuid,
   question_message_id uuid not null,
-  answer_message_id uuid,
+  answer_message_id uuid references public.messages(id) on delete set null,
   question text not null check (length(trim(question)) between 3 and 1800),
   answer text,
   category text not null default 'general'
@@ -60,8 +60,6 @@ create table if not exists public.business_answer_pairs (
     references public.conversations(id, business_id) on delete cascade,
   foreign key (question_message_id, business_id)
     references public.messages(id, business_id) on delete cascade,
-  foreign key (answer_message_id, business_id)
-    references public.messages(id, business_id) on delete set null
 );
 create index if not exists idx_answer_pairs_business_status
   on public.business_answer_pairs (business_id, status, updated_at desc);
@@ -125,20 +123,20 @@ begin
     v_category := null;
     v_title := null;
 
-    if v_msg.body ~* '\\m(aceptamos|acepta|recibimos|se puede pagar|pod[eé]s pagar|puede pagar)\\M'
-       and v_msg.body ~* '\\m(transferencia|efectivo|d[eé]bito|cr[eé]dito|mercado pago|modo|uala)\\M' then
+    if v_msg.body ~* '\m(aceptamos|acepta|recibimos|se puede pagar|pod[eé]s pagar|puede pagar)\M'
+       and v_msg.body ~* '\m(transferencia|efectivo|d[eé]bito|cr[eé]dito|mercado pago|modo|uala)\M' then
       v_category := 'payments'; v_title := 'Medios de pago mencionados';
-    elsif v_msg.body ~* '\\m(env[ií]os|env[ií]o|delivery|entrega a domicilio|despachamos|retiro por|retirar por)\\M'
-       and v_msg.body ~* '\\m(hacemos|tenemos|ofrecemos|realizamos|disponible|disponibles|s[ií])\\M' then
+    elsif v_msg.body ~* '\m(env[ií]os|env[ií]o|delivery|entrega a domicilio|despachamos|retiro por|retirar por)\M'
+       and v_msg.body ~* '\m(hacemos|tenemos|ofrecemos|realizamos|disponible|disponibles|s[ií])\M' then
       v_category := 'shipping'; v_title := 'Entrega o retiro mencionado';
-    elsif v_msg.body ~* '\\m(horario|abrimos|abierto|abiertos|cerramos|atendemos)\\M'
-       and v_msg.body ~* '\\m(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hs|horas|am|pm)\\M' then
+    elsif v_msg.body ~* '\m(horario|abrimos|abierto|abiertos|cerramos|atendemos)\M'
+       and v_msg.body ~* '\m(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hs|horas|am|pm)\M' then
       v_category := 'hours'; v_title := 'Horario de atención mencionado';
-    elsif v_msg.body ~* '\\m(precio|precios|sale|cuesta|cuestan|valor|valen)\\M'
-       and v_msg.body ~* '([$]|\\m(ars|pesos)\\M|[0-9]{2,})' then
+    elsif v_msg.body ~* '\m(precio|precios|sale|cuesta|cuestan|valor|valen)\M'
+       and v_msg.body ~* '([$]|\m(ars|pesos)\M|[0-9]{2,})' then
       v_category := 'pricing'; v_title := 'Precio mencionado';
-    elsif v_msg.body ~* '\\m(tenemos|hay stock|disponible|disponibles|trabajamos con|vendemos)\\M'
-       and v_msg.body ~* '\\m(producto|productos|modelo|modelos|talle|talles|color|colores|stock)\\M' then
+    elsif v_msg.body ~* '\m(tenemos|hay stock|disponible|disponibles|trabajamos con|vendemos)\M'
+       and v_msg.body ~* '\m(producto|productos|modelo|modelos|talle|talles|color|colores|stock)\M' then
       v_category := 'product'; v_title := 'Producto o disponibilidad mencionada';
     end if;
     if v_category is null then continue; end if;
@@ -230,20 +228,20 @@ begin
     v_title := null;
 
     if v_msg.direction = 'outbound' and v_msg.author = 'human' and length(v_msg.body) >= 8 then
-      if v_msg.body ~* '\\m(aceptamos|acepta|recibimos|se puede pagar|pod[eé]s pagar|puede pagar)\\M'
-         and v_msg.body ~* '\\m(transferencia|efectivo|d[eé]bito|cr[eé]dito|mercado pago|modo|uala)\\M' then
+      if v_msg.body ~* '\m(aceptamos|acepta|recibimos|se puede pagar|pod[eé]s pagar|puede pagar)\M'
+         and v_msg.body ~* '\m(transferencia|efectivo|d[eé]bito|cr[eé]dito|mercado pago|modo|uala)\M' then
         v_category := 'payments'; v_title := 'Medios de pago mencionados';
-      elsif v_msg.body ~* '\\m(env[ií]os|env[ií]o|delivery|entrega a domicilio|despachamos|retiro por|retirar por)\\M'
-         and v_msg.body ~* '\\m(hacemos|tenemos|ofrecemos|realizamos|disponible|disponibles|s[ií])\\M' then
+      elsif v_msg.body ~* '\m(env[ií]os|env[ií]o|delivery|entrega a domicilio|despachamos|retiro por|retirar por)\M'
+         and v_msg.body ~* '\m(hacemos|tenemos|ofrecemos|realizamos|disponible|disponibles|s[ií])\M' then
         v_category := 'shipping'; v_title := 'Entrega o retiro mencionado';
-      elsif v_msg.body ~* '\\m(horario|abrimos|abierto|abiertos|cerramos|atendemos)\\M'
-         and v_msg.body ~* '\\m(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hs|horas|am|pm)\\M' then
+      elsif v_msg.body ~* '\m(horario|abrimos|abierto|abiertos|cerramos|atendemos)\M'
+         and v_msg.body ~* '\m(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hs|horas|am|pm)\M' then
         v_category := 'hours'; v_title := 'Horario de atención mencionado';
-      elsif v_msg.body ~* '\\m(precio|precios|sale|cuesta|cuestan|valor|valen)\\M'
-         and v_msg.body ~* '([$]|\\m(ars|pesos)\\M|[0-9]{2,})' then
+      elsif v_msg.body ~* '\m(precio|precios|sale|cuesta|cuestan|valor|valen)\M'
+         and v_msg.body ~* '([$]|\m(ars|pesos)\M|[0-9]{2,})' then
         v_category := 'pricing'; v_title := 'Precio mencionado';
-      elsif v_msg.body ~* '\\m(tenemos|hay stock|disponible|disponibles|trabajamos con|vendemos)\\M'
-         and v_msg.body ~* '\\m(producto|productos|modelo|modelos|talle|talles|color|colores|stock)\\M' then
+      elsif v_msg.body ~* '\m(tenemos|hay stock|disponible|disponibles|trabajamos con|vendemos)\M'
+         and v_msg.body ~* '\m(producto|productos|modelo|modelos|talle|talles|color|colores|stock)\M' then
         v_category := 'product'; v_title := 'Producto o disponibilidad mencionada';
       end if;
 
@@ -270,13 +268,13 @@ begin
     elsif v_msg.direction = 'inbound' and v_msg.author = 'customer' then
       v_normalized := lower(translate(v_msg.body,'áéíóúüñÁÉÍÓÚÜÑ','aeiouunAEIOUUN'));
       v_normalized := trim(regexp_replace(v_normalized,'[^a-z0-9]+',' ','g'));
-      if v_normalized ~ '\\m(quiero comprar|me lo llevo|me interesa|quiero uno|quiero una|necesito comprar|reservar|hacer un pedido)\\M' then
+      if v_normalized ~ '\m(quiero comprar|me lo llevo|me interesa|quiero uno|quiero una|necesito comprar|reservar|hacer un pedido)\M' then
         v_category := 'purchase_intent'; v_title := 'Intención de compra';
-      elsif v_normalized ~ '\\m(muy caro|demasiado caro|no me sirve|no me queda|no llega|tarda mucho|es caro|esta caro)\\M' then
+      elsif v_normalized ~ '\m(muy caro|demasiado caro|no me sirve|no me queda|no llega|tarda mucho|es caro|esta caro)\M' then
         v_category := 'objection'; v_title := 'Objeción o freno de compra';
-      elsif v_normalized ~ '\\m(zapatos?|zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|botines?|pantalones?|buzos?|camperas?|mochilas?|gorras?|producto|modelo|talle|talles|color|colores)\\M' then
+      elsif v_normalized ~ '\m(zapatos?|zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|botines?|pantalones?|buzos?|camperas?|mochilas?|gorras?|producto|modelo|talle|talles|color|colores)\M' then
         v_category := 'product_interest'; v_title := 'Producto o característica buscada';
-      elsif v_normalized ~ '\\m(cuanto|precio|precios|tienen|tenes|hay stock|disponible|envios|envian|aceptan|pagar|horario)\\M' or v_msg.body like '%?%' then
+      elsif v_normalized ~ '\m(cuanto|precio|precios|tienen|tenes|hay stock|disponible|envios|envian|aceptan|pagar|horario)\M' or v_msg.body like '%?%' then
         v_category := 'frequent_question'; v_title := 'Pregunta frecuente';
       end if;
 
