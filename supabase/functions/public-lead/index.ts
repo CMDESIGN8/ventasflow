@@ -22,24 +22,24 @@ function extractBuyerSignals(messages: Array<{direction?: string; body?: string}
     products: [], brands: [], models: [], sports: [], colors: [], sizes: [], categories: [],
   }
   const add = (key: string, value?: string) => {
-    const clean = value?.trim().replace(/^[,.;:!?\\s]+|[,.;:!?\\s]+$/g, '')
+    const clean = value?.trim().replace(/^[,.;:!?\s]+|[,.;:!?\s]+$/g, '')
     if (clean && clean.length >= 2 && clean.length <= 80 && !profile[key].some((item) => normalize(item) === normalize(clean))) profile[key].push(clean)
   }
   for (const message of messages) {
     if (message.direction !== 'inbound' || !message.body) continue
     const raw = message.body
     const text = normalize(raw)
-    const product = text.match(/\\b(botines?|zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|pantalones?|buzos?|camperas?|mochilas?|gorras?|pelotas?)\\b/)?.[0]
+    const product = text.match(/\b(botines?|zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|pantalones?|buzos?|camperas?|mochilas?|gorras?|pelotas?)\b/)?.[0]
     if (product) add('products', product)
-    if (/\\bfutsal\\b/.test(text)) add('sports', 'futsal')
-    if (/\\bfutbol( 11)?\\b/.test(text)) add('sports', 'fútbol')
-    const brand = raw.match(/\\b(?:marca|marcas)\\s+(?:de\\s+)?([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{1,30})/i)?.[1]
+    if (/\bfutsal\b/.test(text)) add('sports', 'futsal')
+    if (/\bfutbol( 11)?\b/.test(text)) add('sports', 'fútbol')
+    const brand = raw.match(/\b(?:marca|marcas)\s+(?:de\s+)?([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{1,30})/i)?.[1]
     if (brand) add('brands', brand)
-    const model = raw.match(/\\bmodelo\\s+([A-Za-zÁÉÍÓÚÜÑ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{1,35})/i)?.[1]?.split(/[,.!?]/)[0]
+    const model = raw.match(/\bmodelo\s+([A-Za-zÁÉÍÓÚÜÑ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{1,35})/i)?.[1]?.split(/[,.!?]/)[0]
     if (model) add('models', model)
     const colors = ['negro','negra','blanco','blanca','rojo','roja','azul','verde','gris','amarillo','rosa','violeta','bordó']
-    for (const color of colors) if (new RegExp('\\\\b'+color+'s?\\\\b','i').test(text)) add('colors', color)
-    const sizes = [...raw.matchAll(/\\b(?:talle|talles|numero|número)\\s*(?:nro\\.?\\s*)?([0-9]{2}|XXS|XS|S|M|L|XL|XXL|XXXL)\\b/gi)].map((m) => m[1].toUpperCase())
+    for (const color of colors) if (new RegExp('\\b'+color+'s?\\b','i').test(text)) add('colors', color)
+    const sizes = [...raw.matchAll(/\b(?:talle|talles|numero|número)\s*(?:nro\.?\s*)?([0-9]{2}|XXS|XS|S|M|L|XL|XXL|XXXL)\b/gi)].map((m) => m[1].toUpperCase())
     for (const size of sizes) add('sizes', size)
   }
   return Object.fromEntries(Object.entries(profile).filter(([, values]) => values.length)) as Record<string, string[]>
