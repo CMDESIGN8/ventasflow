@@ -244,6 +244,15 @@ Deno.serve(async (req) => {
     p_slug: slug, p_session_id: sessionId, p_query: message,
   })
   if (contextError) console.error('Public chat context lookup failed:', contextError.message)
+  if (ingested?.conversation_id && context?.business_id) {
+    const { data: handoffState, error: handoffError } = await supabase
+      .from('conversations').select('human_takeover')
+      .eq('business_id', context.business_id).eq('id', ingested.conversation_id).maybeSingle()
+    if (handoffError) console.error('Human handoff lookup failed:', handoffError.message)
+    if (handoffState?.human_takeover) {
+      return json({ ok: true, conversationId: ingested.conversation_id, reply: null, humanTakeover: true })
+    }
+  }
   const currentMessages = Array.isArray(context?.messages) ? context.messages : []
   const customerHistory = Array.isArray(context?.customer_history) ? context.customer_history : currentMessages
   const conversationMessages = currentMessages
@@ -318,7 +327,7 @@ Deno.serve(async (req) => {
 
   const chatTone = String(context?.chat_tone || 'cercano')
   if (chatTone === 'formal') {
-    reply = reply.replace(/😊|🙂/g, '').replace(/Dale,/g, 'Claro,').replace(/¿Querés/g, '¿Desea').replace(/¿Qué estás buscando hoy\\?/g, '¿Qué producto o servicio está buscando?').replace(/te cuento:/gi, 'le cuento:')
+    reply = reply.replace(/😊|🙂/g, '').replace(/Dale,/g, 'Claro,').replace(/¿Querés/g, '¿Desea').replace(/¿Qué estás buscando hoy\?/g, '¿Qué producto o servicio está buscando?').replace(/te cuento:/gi, 'le cuento:')
   } else if (chatTone === 'directo') {
     reply = reply.replace(/😊|🙂/g, '').replace(/Te sigo/g, 'Entiendo').replace(/Dale,/g, 'Claro,').trim()
   }
