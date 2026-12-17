@@ -202,3 +202,63 @@
 .lupi-setup-panel .knowledge-editor textarea:focus{border-color:#32ad9b!important;box-shadow:0 0 0 3px #32ad9b18!important}
 .lupi-setup-panel .knowledge-editor .form-grid{gap:10px}
 .lupi-setup-panel .knowledge-editor .form-grid label{margin:0!important}
+
+
+/* Lupi setup · conversational, progressive disclosure */
+.lupi-setup-panel{padding:26px!important}
+.lupi-setup-panel>.knowledge-section-heading{align-items:flex-start}
+.lupi-setup-panel .knowledge-section-heading h2{font-size:18px!important}
+.lupi-setup-intro{padding:22px;border:1px solid #dcebe9;border-radius:15px;background:linear-gradient(135deg,#f3faf8 0%,#fff 78%);margin:0 0 18px}
+.lupi-setup-intro-copy{display:flex;align-items:flex-start;gap:12px;margin-bottom:17px}
+.lupi-setup-spark{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:11px;background:#e1f3ed;color:#168b78}
+.lupi-setup-intro-copy .eyebrow{margin:1px 0 5px;color:#188b78}
+.lupi-setup-intro-copy h3{font:800 16px Manrope;color:#26394d;margin:0 0 6px;letter-spacing:-.25px}
+.lupi-setup-intro-copy p{font-size:11px;line-height:1.6;color:#718194;margin:0;max-width:660px}
+.lupi-setup-panel .lupi-story-field{display:grid!important;gap:9px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;font-size:12px!important;color:#304459!important}
+.lupi-story-field>span{font-size:11px;font-weight:800;color:#34475b}
+.lupi-setup-panel .lupi-story-field textarea{box-sizing:border-box;width:100%;min-height:142px;margin:0!important;padding:14px 15px!important;border:1px solid #d6e3e4!important;border-radius:11px!important;background:#fff!important;font:500 13px/1.7 Inter,system-ui,sans-serif!important;color:#304459!important;resize:vertical}
+.lupi-setup-panel .lupi-story-field textarea::placeholder{color:#a0acb7}
+.lupi-setup-panel .lupi-story-field textarea:focus{border-color:#36ad9b!important;box-shadow:0 0 0 3px #36ad9b18!important}
+.lupi-story-hint{display:flex;align-items:center;gap:7px;margin-top:10px;color:#73899a;font-size:10px;line-height:1.5}
+.lupi-story-hint svg{color:#1b9b81;flex:0 0 auto}
+.lupi-setup-details{border:1px solid #e4eaf0;border-radius:14px;background:#fff;overflow:hidden}
+.lupi-setup-details-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:17px 18px;background:#fafbfd;border-bottom:1px solid #edf1f4}
+.lupi-setup-details-heading b{font:800 13px Manrope;color:#2e4055}
+.lupi-setup-details-heading p{margin:5px 0 0;color:#8290a0;font-size:10px;line-height:1.5}
+.lupi-setup-details-heading>span{flex:0 0 auto;border-radius:20px;padding:5px 9px;background:#f0f3f6;color:#8290a0;font-size:9px;font-weight:800}
+.lupi-detail-group{border-bottom:1px solid #edf1f4}
+.lupi-detail-group:last-child{border-bottom:0}
+.lupi-detail-group>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;cursor:pointer}
+.lupi-detail-group>summary::-webkit-details-marker{display:none}
+.lupi-detail-group>summary>span{display:flex;flex-direction:column;gap:4px}
+.lupi-detail-group>summary b{font-size:11px;color:#34465b}
+.lupi-detail-group>summary small{font-size:9px;color:#8b98a7;line-height:1.45}
+.lupi-detail-group>summary>svg{color:#8c9aaa;transition:transform .18s ease;flex:0 0 auto}
+.lupi-detail-group[open]>summary{background:#f8fbfa}
+.lupi-detail-group[open]>summary>svg{transform:rotate(180deg);color:#168d7a}
+.lupi-detail-content{display:grid;gap:13px;padding:16px 18px 18px;background:#fff}
+.lupi-setup-panel .lupi-detail-content label,.lupi-setup-panel .lupi-calendar-form label{display:grid!important;gap:7px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;font-size:10px!important;font-weight:700!important;color:#526276!important}
+.lupi-setup-panel .lupi-detail-content textarea,.lupi-setup-panel .lupi-calendar-form textarea,.lupi-setup-panel .lupi-calendar-form input{box-sizing:border-box;width:100%;margin:0!important;padding:10px 12px!important;border:1px solid #e0e7ec!important;border-radius:9px!important;background:#fbfcfd!important;font:500 11px/1.6 Inter,system-ui,sans-serif!important;color:#34465b!important}
+.lupi-setup-panel .lupi-detail-content textarea{min-height:64px;resize:vertical}
+.lupi-setup-panel .lupi-detail-content textarea:focus,.lupi-setup-panel .lupi-calendar-form textarea:focus,.lupi-setup-panel .lupi-calendar-form input:focus{border-color:#36ad9b!important;box-shadow:0 0 0 3px #36ad9b18!important;background:#fff!important;outline:none}
+.lupi-calendar-content{gap:14px}
+.lupi-calendar-form{display:grid;gap:12px;padding:14px;border:1px solid #e8edf1;border-radius:11px;background:#fafcfd}
+.lupi-calendar-form .form-grid{gap:10px}
+.lupi-calendar-form .outline-btn{justify-self:start;display:flex;align-items:center;gap:7px}
+.lupi-calendar-empty{padding:12px 13px;border-radius:9px;background:#f7f9fb;color:#8794a3;font-size:10px}
+.lupi-calendar-list{display:grid;gap:8px}
+.lupi-calendar-list .knowledge-item{margin:0}
+.lupi-setup-save{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:17px;padding:15px 17px;border:1px solid #dcebe6;border-radius:12px;background:#f5faf8}
+.lupi-setup-save>div{display:flex;flex-direction:column;gap:4px}
+.lupi-setup-save b{font-size:11px;color:#2d4a45}
+.lupi-setup-save small{font-size:9px;color:#82968f}
+.lupi-setup-save .primary-btn{white-space:nowrap;min-height:40px}
+@media(max-width:640px){
+ .lupi-setup-panel{padding:15px!important}
+ .lupi-setup-intro{padding:16px}
+ .lupi-setup-intro-copy h3{font-size:14px}
+ .lupi-detail-group>summary{padding:14px}
+ .lupi-detail-content{padding:14px}
+ .lupi-setup-save{align-items:stretch;flex-direction:column}
+ .lupi-setup-save .primary-btn{width:100%;justify-content:center}
+}
