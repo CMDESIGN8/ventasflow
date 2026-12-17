@@ -180,10 +180,11 @@ Deno.serve(async (req) => {
         console.error('Public chat history lookup failed:', contextError.message)
         return json({ error: 'No pudimos recuperar la conversación.' }, 500)
       }
-      const messages = Array.isArray(context?.messages) ? context.messages.map((item: {direction?: string; body?: string; received_at?: string}) => ({
+      const messages = Array.isArray(context?.messages) ? context.messages.map((item: {direction?: string; author?: string; body?: string; received_at?: string}) => ({
         text: item.body || '',
         time: item.received_at ? new Date(item.received_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '',
         direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
+        author: item.author || (item.direction === 'inbound' ? 'customer' : 'unknown'),
       })) : []
       return json({ businessName: data.name, messages })
     }
