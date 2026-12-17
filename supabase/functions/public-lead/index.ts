@@ -151,6 +151,35 @@ function hasProductMismatch(query: string, candidate: string) {
   const stored = productMention(candidate)
   return Boolean(requested && stored && normalize(requested) !== normalize(stored))
 }
+function buildConfiguredBusinessReply(input: string, config: Record<string, unknown> | null) {
+  if (!config) return ''
+  const profile = config.profile && typeof config.profile === 'object' ? config.profile as Record<string, string> : {}
+  const specialDates = Array.isArray(config.special_dates) ? config.special_dates as Array<{title?: string; start_date?: string; end_date?: string; details?: string}> : []
+  const text = normalize(input)
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  const relevantDate = specialDates.find(item => {
+    if (!item.start_date || !item.end_date || !item.details) return false
+    const activeToday = item.start_date <= today && item.end_date >= today
+    const namedByCustomer = item.title ? text.includes(normalize(item.title)) : false
+    return activeToday || namedByCustomer
+  })
+  const asksAboutSchedule = /\b(horario|abren|abierto|abierta|abren|cierran|cerrado|cerrada|atienden|atencion|feriado|feriados|festivo|festivos|navidad|ano nuevo|hoy|manana)\b/.test(text)
+  if (relevantDate && (asksAboutSchedule || (relevantDate.title && text.includes(normalize(relevantDate.title))))) {
+    return String(relevantDate.details).trim()
+  }
+  const fields: Array<[string, RegExp]> = [
+    ['hours', /\b(horario|abren|abierto|abierta|cierran|cerrado|cerrada|atienden|atencion)\b/],
+    ['shipping', /\b(envio|envios|envian|delivery|domicilio|entrega|retirar|retiro)\b/],
+    ['payments', /\b(pago|pagar|tarjeta|transferencia|efectivo|cuotas|mercado pago)\b/],
+    ['policies', /\b(cambio|cambios|devolucion|devoluciones|garantia|garantía|politica|politicas)\b/],
+    ['location', /\b(direccion|ubicacion|donde|localidad|zona|sucursal)\b/],
+    ['products_services', /\b(producto|productos|servicio|servicios|venden|ofrecen|trabajan|catalogo)\b/],
+    ['description', /\b(negocio|comercio|local|quienes son|a que se dedican)\b/],
+  ]
+  const matched = fields.find(([key, pattern]) => profile[key]?.trim() && pattern.test(text))
+  return matched ? String(profile[matched[0]]).trim() : ''
+}
+
 function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = [], approvedAnswer = '') {
   const text = normalize(input)
   const product = findProductContext(input, messages)
@@ -324,6 +353,16 @@ Deno.serve(async (req) => {
     businessFacts,
     approvedAnswer,
   )
+  // The merchant's current setup is the primary source for business operations.
+  // Read it for each incoming turn so edits and temporary exceptions take effect immediately.
+  const { data: lupiSettings, error: lupiSettingsError } = await supabase
+    .from('business_lupi_settings')
+    .select('profile,special_dates')
+    .eq('business_id', context.business_id)
+    .maybeSingle()
+  if (lupiSettingsError) console.error('Lupi business configuration lookup failed:', lupiSettingsError.message)
+  const configuredReply = buildConfiguredBusinessReply(message, lupiSettings as Record<string, unknown> | null)
+  if (configuredReply) reply = configuredReply
 
   const normalizedMessage = normalize(message)
   const isGreetingOrThanks = /^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|como estas|como andas|todo bien|hey|hello|gracias|muchas gracias|genial gracias|dale gracias|un gusto)$/.test(normalizedMessage)
