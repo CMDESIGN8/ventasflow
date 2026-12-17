@@ -75,10 +75,10 @@ function findProductContext(input: string, messages: Array<{direction?: string; 
 }
 function findKnowledge(query: string, _messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
   const current = normalize(query)
-    .replace(/\\b(envios|envian|entregan|entrega|delivery|despachan|mandan|mandar)\\b/g, 'envio')
-    .replace(/\\b(pagos|pagar|tarjeta|transferencia|cuotas|mercadopago)\\b/g, 'pago')
-    .replace(/\\b(abren|abierto|atienden|atencion|hora)\\b/g, 'horario')
-    .replace(/\\b(precios|cuesta|sale|valor|vale|presupuesto)\\b/g, 'precio');
+    .replace(/\b(envios|envian|entregan|entrega|delivery|despachan|mandan|mandar)\b/g, 'envio')
+    .replace(/\b(pagos|pagar|tarjeta|transferencia|cuotas|mercadopago)\b/g, 'pago')
+    .replace(/\b(abren|abierto|atienden|atencion|hora)\b/g, 'horario')
+    .replace(/\b(precios|cuesta|sale|valor|vale|presupuesto)\b/g, 'precio');
   const intent = detectIntent(query);
   const category = intent === 'general' ? null : intent;
   const aliasGroups = [
