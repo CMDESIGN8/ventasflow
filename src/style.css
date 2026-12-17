@@ -154,3 +154,11 @@
 .answer-approval-question textarea:focus,.answer-approval-response textarea:focus{border-color:#159d87;box-shadow:0 0 0 3px #159d871a}
 .answer-approval-response label{color:#657386}
 .answer-approval-response small{display:block;margin-top:8px;color:#8793a4;font-size:10px;letter-spacing:normal;font-weight:500;line-height:1.45}
+
+/* Collapsible initial Lupi configuration */
+.lupi-setup-heading-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.lupi-setup-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid #dce4eb;border-radius:9px;background:#fff;color:#344257;padding:8px 11px;font-size:11px;font-weight:700;white-space:nowrap}
+.lupi-setup-toggle:hover{border-color:#159d87;color:#12816f}
+.lupi-setup-toggle svg{transition:transform .18s ease}
+.lupi-setup-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+@media(max-width:640px){.lupi-setup-heading-actions{width:100%;justify-content:space-between}}
