@@ -156,36 +156,75 @@ function compactConfiguredReply(input: string, field: string, raw: string) {
   const content = String(raw || '').replace(/\r/g, '').trim()
   if (!content) return ''
   const lines = content.split(/\n+/).map(line => line.trim()).filter(Boolean)
-  const bullets = lines.filter(line => /^[-•*]/.test(line)).map(line => line.replace(/^[-•*]\s*/, '').replace(/[.;]$/, '').trim())
-  if (field === 'payments' && bullets.length) {
-    const methods = bullets.slice(0, 4)
-    const methodText = methods.length > 1 ? methods.slice(0, -1).join(', ') + ' y ' + methods[methods.length - 1] : methods[0]
-    const variable = /cuotas|promociones|descuentos/i.test(content) ? ' Las cuotas y promociones dependen de las condiciones vigentes.' : ''
-    const confirmation = /pedido.{0,45}confirmad[oa]|confirmad[oa].{0,45}acredit/i.test(content) ? ' El pedido se confirma cuando se acredita el pago.' : ''
-    return 'Podés pagar por ' + methodText.toLowerCase() + '.' + variable + confirmation
+  const bullets = lines.filter(line => /^[-•*]/.test(line)).map(line => line.replace(/^[-•*]\s*/, '').replace(/[.;]$/, '').trim()).filter(Boolean)
+  const plain = lines.filter(line => !/^[-•*]/.test(line))
+  const firstSentence = (value: string) => value.match(/^.*?[.!?](?:\s|$)/)?.[0]?.trim() || value.trim()
+  const shortList = (items: string[]) => {
+    const selected = items.slice(0, 4)
+    return selected.length > 1 ? selected.slice(0, -1).join(', ') + ' y ' + selected[selected.length - 1] : selected[0] || ''
   }
+
+  if (field === 'payments') {
+    const methods = bullets.length ? shortList(bullets) : ''
+    const source = methods || firstSentence(content)
+    const methodText = source.replace(/^medios de pago (?:de referencia|disponibles):?\s*/i, '').replace(/^lupi store utiliza medios de pago digitales para facilitar las compras online\.?\s*/i, '').replace(/^[-•*]\s*/, '').trim()
+    const extras: string[] = []
+    if (/cuotas|promociones|descuentos/i.test(content)) extras.push('Las cuotas y promos dependen de las condiciones vigentes')
+    if (/pedido.{0,55}confirmad[oa]|confirmad[oa].{0,55}acredit/i.test(content)) extras.push('el pedido se confirma al acreditarse el pago')
+    const cleanMethods = methodText.replace(/[.;]$/, '')
+    return [cleanMethods ? 'Podés pagar con ' + cleanMethods.toLowerCase() + '.' : 'Podés consultar por transferencia, Mercado Pago y tarjetas.', ...extras].join(' ').slice(0, 175)
+  }
+
   if (field === 'shipping') {
-    const sentences = content.replace(/\n/g, ' ').split(/(?<=[.!?])\s+/).filter(Boolean)
-    const first = sentences[0] || ''
-    const preparation = content.match(/preparaci[oó]n.{0,100}(?:h[aá]biles|d[ií]as)/i)?.[0]
-    const dependent = /costo.{0,80}(?:localidad|ubicaci[oó]n)|tiempos?.{0,80}destino/i.test(content)
-    const parts = [first, preparation ? preparation.replace(/[.;]$/, '') + '.' : '', dependent ? 'El costo y la entrega dependen de tu localidad.' : ''].filter(Boolean)
-    if (/(cu[aá]nto cuesta|costo|cu[aá]ndo llega|demora|llega)/.test(text)) parts.push('¿A qué localidad o código postal sería?')
-    return parts.join(' ')
+    const hasHome = /domicilio/i.test(content)
+    const hasPickup = /sucursal|punto de retiro|retirar/i.test(content)
+    const prep = content.match(/preparaci[oó]n.{0,90}(?:h[aá]biles|d[ií]as)/i)?.[0]
+    const details = [
+      hasHome ? 'Hacemos envíos a domicilio' : 'Tenemos opciones de envío',
+      hasPickup ? 'según disponibilidad, también a sucursal o punto de retiro' : '',
+      prep ? prep.replace(/[.;]$/, '').toLowerCase() : '',
+      /costo.{0,80}(?:localidad|ubicaci[oó]n)|depende.{0,60}localidad/i.test(content) ? 'El costo depende de tu localidad' : '',
+    ].filter(Boolean)
+    let reply = details.join('. ')
+    if (/(cu[aá]nto cuesta|costo|cu[aá]ndo llega|demora|llega)/.test(text)) reply += '. ¿A qué localidad sería?'
+    return (reply.endsWith('.') || reply.endsWith('?') ? reply : reply + '.').slice(0, 175)
   }
-  if (bullets.length) {
-    const intro = lines.find(line => !/^[-•*]/.test(line) && /[.!?]$/.test(line)) || ''
-    const summary = [intro, ...bullets.slice(0, 3).map(item => '• ' + item)].filter(Boolean).join(' ')
-    if (summary.length <= 420) return summary
+
+  if (field === 'description') {
+    const clean = content.replace(/\s+/g, ' ')
+    const match = clean.match(/(?:es|somos|se trata de).{0,180}?(?:\.|$)/i)
+    const sentence = match?.[0] || firstSentence(clean)
+    const normalized = sentence.replace(/^lupi store es una tienda online especializada en/i, 'Somos una tienda online especializada en').replace(/^lupi store es/i, 'Somos').trim()
+    return normalized || 'Somos una tienda online especializada en futsal, indumentaria deportiva y equipamiento para entrenamiento.'
   }
-  const clean = content.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim()
-  const sentences = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(item => item.trim()).filter(Boolean) || [clean]
-  let reply = sentences.slice(0, 2).join(' ')
-  if (reply.length > 360) {
-    const short = sentences.find(sentence => sentence.length <= 360)
-    if (short) reply = short
+
+  if (field === 'products_services') {
+    if (bullets.length) {
+      const list = shortList(bullets)
+      return list ? ('Tenemos ' + list.charAt(0).toLowerCase() + list.slice(1) + '.').slice(0, 175) : ''
+    }
+    const clean = content.replace(/^lupi store comercializa/i, 'Tenemos').replace(/^comercializamos/i, 'Tenemos').replace(/\s+/g, ' ')
+    return firstSentence(clean).slice(0, 175)
   }
-  return reply
+
+  if (field === 'hours') {
+    if (/24 horas|24 hs|todo el d[ií]a/i.test(content) && /todos los d[ií]as/i.test(content)) return 'Somos una tienda online y podés escribirnos por nuestros canales digitales las 24 horas, todos los días.'
+    return firstSentence(content).slice(0, 175)
+  }
+
+  if (field === 'policies') {
+    const sentence = firstSentence(content)
+    return sentence.length <= 175 ? sentence : 'Tenemos condiciones de cambios y devoluciones. Si me contás tu caso, te orientamos.'
+  }
+
+  if (field === 'location') {
+    const sentence = firstSentence(content)
+    return sentence.length <= 175 ? sentence : 'Trabajamos en distintas localidades. Decime de dónde nos escribís y te confirmo la cobertura.'
+  }
+
+  const clean = [...plain, ...bullets].join(' ').replace(/\s+/g, ' ').trim()
+  const sentence = firstSentence(clean)
+  return sentence.length <= 175 ? sentence : sentence.slice(0, 171).replace(/\s+\S*$/, '') + '…'
 }
 
 function buildConfiguredBusinessReply(input: string, config: Record<string, unknown> | null) {
