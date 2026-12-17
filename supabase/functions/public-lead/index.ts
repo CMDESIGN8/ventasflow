@@ -142,26 +142,26 @@ function hasVariantMismatch(query: string, candidate: string) {
     ['verde','verdes'],['gris','grises'],
   ]
   const q = normalize(query), c = normalize(candidate)
-  const qVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(q)))
-  const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
+  const qVariant = groups.find(group => group.some(word => new RegExp('\b'+word+'\b').test(q)))
+  const cVariant = groups.find(group => group.some(word => new RegExp('\b'+word+'\b').test(c)))
   return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
 }
 function canonicalProduct(value: string) {
   return normalize(value)
-    .replace(/\\bcamisetas?\\b/g, 'camiseta')
-    .replace(/\\bremeras?\\b/g, 'remera')
-    .replace(/\\bmusculosas?\\b/g, 'musculosa')
-    .replace(/\\bshorts?\\b/g, 'short')
-    .replace(/\\bmedias?\\b/g, 'media')
-    .replace(/\\bbotines?\\b/g, 'botin')
-    .replace(/\\bzapatillas?\\b/g, 'zapatilla')
-    .replace(/\\bzapatos?\\b/g, 'zapato')
-    .replace(/\\bzapas?\\b/g, 'zapa')
-    .replace(/\\bpantalones?\\b/g, 'pantalon')
-    .replace(/\\bbuzos?\\b/g, 'buzo')
-    .replace(/\\bcamperas?\\b/g, 'campera')
-    .replace(/\\bmochilas?\\b/g, 'mochila')
-    .replace(/\\bgorras?\\b/g, 'gorra')
+    .replace(/\bcamisetas?\b/g, 'camiseta')
+    .replace(/\bremeras?\b/g, 'remera')
+    .replace(/\bmusculosas?\b/g, 'musculosa')
+    .replace(/\bshorts?\b/g, 'short')
+    .replace(/\bmedias?\b/g, 'media')
+    .replace(/\bbotines?\b/g, 'botin')
+    .replace(/\bzapatillas?\b/g, 'zapatilla')
+    .replace(/\bzapatos?\b/g, 'zapato')
+    .replace(/\bzapas?\b/g, 'zapa')
+    .replace(/\bpantalones?\b/g, 'pantalon')
+    .replace(/\bbuzos?\b/g, 'buzo')
+    .replace(/\bcamperas?\b/g, 'campera')
+    .replace(/\bmochilas?\b/g, 'mochila')
+    .replace(/\bgorras?\b/g, 'gorra')
 }
 function hasProductMismatch(query: string, candidate: string) {
   const requested = productMention(query)
@@ -437,8 +437,8 @@ Deno.serve(async (req) => {
   // (for example, price + sizes). Search each intent separately so the
   // strongest intent does not hide the other confirmed facts.
   const normalizedForComposite = normalize(message)
-  const asksPrice = /\\b(precio|precios|cuanto|cuesta|cuestan|sale|salen|valor|vale)\\b/.test(normalizedForComposite)
-  const asksProductDetails = /\\b(talle|talles|stock|disponible|disponibilidad|modelo|modelos|color|colores)\\b/.test(normalizedForComposite)
+  const asksPrice = /\b(precio|precios|cuanto|cuesta|cuestan|sale|salen|valor|vale)\b/.test(normalizedForComposite)
+  const asksProductDetails = /\b(talle|talles|stock|disponible|disponibilidad|modelo|modelos|color|colores)\b/.test(normalizedForComposite)
   const compositeRequests: Array<{ category: 'pricing' | 'product'; query: string; label: string }> = []
   if (productContext && asksPrice && asksProductDetails) {
     compositeRequests.push({ category: 'pricing', query: productContext + ' precio', label: 'precio' })
@@ -463,7 +463,7 @@ Deno.serve(async (req) => {
         ) : null
         if (best) answer = String(best.answer)
       }
-      if (answer) confirmedReplies.push(compactConfiguredReply(request.query, 'knowledge', answer.replace(/^sí,\\s*te cuento:\\s*/i, '')))
+      if (answer) confirmedReplies.push(compactConfiguredReply(request.query, 'knowledge', answer.replace(/^sí,\s*te cuento:\s*/i, '')))
       else compositeMissing.push(request.label)
     }
     if (confirmedReplies.length) {
