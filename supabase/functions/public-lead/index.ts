@@ -315,13 +315,25 @@ Deno.serve(async (req) => {
     }
     for (const item of result.pending) {
       const category = pairCategory(item.category)
+      const slots = result.slots || {}
+      const productContext = [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.color ? 'color ' + slots.color : ''].filter(Boolean).join(' ')
+      // Preserve the buyer's product/brand context when the missing detail arrives
+      // in a short follow-up such as "talle 41". The merchant needs this context
+      // to answer, and the approval trigger uses it to create the right variants.
+      const pendingQuestion = slots.producto && ['product', 'pricing', 'brands'].includes(category)
+        ? category === 'brands'
+          ? '¿Qué marcas tienen disponibles de ' + slots.producto + '?'
+          : category === 'pricing'
+            ? '¿Qué precio tiene ' + productContext + '?'
+            : '¿Qué disponibilidad tienen de ' + productContext + '?' + (slots.talle ? ' El comprador busca talle ' + slots.talle + '.' : '')
+        : message
       // No crear otra fila si esta misma consulta ya está esperando respuesta
       // o revisión. También compacta duplicados históricos exactos.
       const { data: existing, error: lookupError } = await supabase
         .from('business_answer_pairs')
         .select('id,status')
         .eq('business_id', context.business_id)
-        .eq('question', message)
+        .eq('question', pendingQuestion)
         .eq('category', category)
         .in('status', ['awaiting_human', 'needs_review'])
         .order('created_at', { ascending: true })
@@ -341,7 +353,7 @@ Deno.serve(async (req) => {
         continue
       }
       const { error } = await supabase.rpc('create_pending_chat_question', {
-        p_slug: slug, p_session_id: sessionId, p_question: message, p_category: category,
+        p_slug: slug, p_session_id: sessionId, p_question: pendingQuestion, p_category: category,
       })
       if (error) console.error('Could not create pending question:', error.message)
     }
