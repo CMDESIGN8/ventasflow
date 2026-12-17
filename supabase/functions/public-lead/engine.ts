@@ -3,7 +3,7 @@ export type Msg = { direction?: string; body?: string }
 export type Fact = { category?: string; title?: string; content?: string }
 export type Config = { profile?: Record<string, unknown>; special_dates?: unknown[] } | null
 export type Search = (query: string, category: string) => Promise<Array<{ score?: number; question?: string; answer?: string; category?: string }>>
-export type Slots = { producto?: string; color?: string; talle?: string; zona?: string }
+export type Slots = { producto?: string; color?: string; talle?: string; zona?: string; marca?: string }
 
 export function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
@@ -49,6 +49,8 @@ export function slotsOf(messages: Msg[]): Slots {
     }
     const color = text.match(COLOR)?.[0]
     if (color) slots.color = color
+    const brand = m.body.match(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/i)?.[1]
+    if (brand) slots.marca = brand.trim()
     const talle = text.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
     if (talle) slots.talle = talle
     const zona = text.match(/\b(?:soy de|estoy en|vivo en|(?:envios?|envian|mandan|llegan) (?:a|hasta))\s+([a-z]{3,}(?: [a-z]{3,})?)/)?.[1]
@@ -146,8 +148,49 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
 
 const LABEL: Record<string, string> = { brands: 'las marcas disponibles', pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
 
-export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; tone?: string; today: string }) {
-  const { message, messages, facts, config, search, today } = input
+type InventoryItem = { product_name: string; category?: string; brand?: string | null; model?: string | null; color?: string | null; size?: string | null; price?: number | null; quantity: number };
+function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[]) {
+  if (!slots.producto) return '';
+  const norm = (v: unknown) => normalize(String(v || ''));
+  const productKey = norm(slots.producto).replace(/s$/, '');
+  let rows = inventory.filter(row => Number(row.quantity) > 0 &&
+    (norm(row.product_name).includes(productKey) || productKey.includes(norm(row.product_name).replace(/s$/, ''))));
+  if (!rows.length) return '';
+  if (slots.marca) rows = rows.filter(row => norm(row.brand) === norm(slots.marca));
+  if (!rows.length) return '';
+  if (intent === 'brands') {
+    const brands = [...new Set(rows.map(row => row.brand).filter(Boolean))];
+    return brands.length ? 'Para ' + slots.producto + ' trabajamos con: ' + brands.join(', ') + '.' : '';
+  }
+  const bySize = slots.talle ? rows.filter(row => norm(row.size) === norm(slots.talle)) : rows;
+  if (slots.talle && !bySize.length) {
+    const availableSizes = [...new Set(rows.map(row => row.size).filter(Boolean))];
+    return availableSizes.length ? 'Por el momento no tenemos ' + slots.producto + ' en talle ' + slots.talle + '. Los talles disponibles son: ' + availableSizes.join(', ') + '.' : '';
+  }
+  const exact = slots.color ? bySize.filter(row => norm(row.color) === norm(slots.color)) : bySize;
+  const render = (row: InventoryItem) => {
+    const details = [row.brand, row.model, row.color, row.size ? 'talle ' + row.size : ''].filter(Boolean).join(' · ');
+    const price = row.price != null ? ' · ' + new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Number(row.price)) : '';
+    return details + ' (' + row.quantity + ' disp.)' + price;
+  };
+  if (slots.color && !exact.length) {
+    const alternatives = bySize.filter(row => row.color && norm(row.color) !== norm(slots.color));
+    if (alternatives.length) return 'En ' + slots.color + ' no tenemos ' + slots.producto + (slots.talle ? ' talle ' + slots.talle : '') + ', pero sí tenemos estas alternativas: ' + alternatives.slice(0, 3).map(render).join('; ') + '. ¿Querés que te muestre alguna?';
+    return '';
+  }
+  const available = exact.length ? exact : bySize;
+  if (!available.length) return '';
+  if (intent === 'pricing') {
+    const prices = [...new Set(available.map(row => row.price).filter(price => price != null))];
+    if (prices.length) return prices.length === 1 ? 'El precio de ' + slots.producto + ' es ' + new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Number(prices[0])) + '.' : 'Los precios disponibles para ' + slots.producto + ' van desde ' + new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Math.min(...prices.map(Number))) + '.';
+  }
+  if (slots.color || slots.talle) return '¡Sí! Tenemos disponible: ' + available.slice(0, 4).map(render).join('; ') + '.';
+  const variants = [...new Set(available.map(row => [row.color, row.size ? 'talle ' + row.size : ''].filter(Boolean).join(' · ')).filter(Boolean))];
+  return 'Tenemos ' + slots.producto + ' disponible. Variantes cargadas: ' + variants.slice(0, 6).join(', ') + '. ¿Qué talle o color estás buscando?';
+}
+
+export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; inventory?: InventoryItem[]; tone?: string; today: string }) {
+  const { message, messages, facts, config, search, inventory = [], tone, today } = input
   const say = (informal: string, formal: string) => input.tone === 'formal' ? formal : informal
   const text = normalize(message)
   const history = messages.at(-1)?.body === message ? messages : [...messages, { direction: 'inbound', body: message }]
@@ -160,7 +203,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
 
   let intents = intentsOf(message)
   // "¿Y en negro?" o "talle 41" retoman la última consulta sobre el producto.
-  if (!intents.length && slots.producto && (COLOR.test(text) && /^y\b/.test(text) || /^(y )?(en )?talle\b/.test(text))) {
+  if (!intents.length && slots.producto && (COLOR.test(text) || /^(y )?(en )?talle\b/.test(text))) {
     intents = [[...history].slice(0, -1).reverse().flatMap((m) => m.direction === 'inbound' ? intentsOf(m.body || '') : []).find((i) => i === 'pricing' || i === 'product') || 'product']
   }
   if (!intents.length) {
@@ -175,7 +218,8 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       answers.push(say('¿De qué producto me hablás?', '¿Sobre qué producto consulta?'))
       continue
     }
-    const answer = await lookup(intent, message, slots, facts, config, search, today)
+    const stock = ['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, slots, inventory) : ''
+    const answer = stock || await lookup(intent, message, slots, facts, config, search, today)
     if (answer) answers.push(answer)
     else missing.push(intent)
   }
