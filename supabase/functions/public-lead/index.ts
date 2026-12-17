@@ -74,37 +74,44 @@ function findProductContext(input: string, messages: Array<{direction?: string; 
   return ''
 }
 function findKnowledge(query: string, _messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
-  // Match the current request first. Old turns provide conversational context,
-  // but must never make a different product variant look like a match.
-  const current = normalize(query);
-  const words = [...new Set(current.split(' ').filter((word) => word.length >= 3 && !['que','por','para','con','una','uno','del','las','los','y','hay','tenes','tienen'].includes(word)))];
-  const variantGroups: Record<string, string[]> = {
-    white: ['blanco','blanca','blancos','blancas'],
-    black: ['negro','negra','negros','negras','nergos','nergros'],
-    blue: ['azul','azules'],
-    red: ['rojo','roja','rojos','rojas'],
-    green: ['verde','verdes'],
-    grey: ['gris','grises'],
+  const current = normalize(query)
+    .replace(/\\b(envios|envian|entregan|entrega|delivery|despachan|mandan|mandar)\\b/g, 'envio')
+    .replace(/\\b(pagos|pagar|tarjeta|transferencia|cuotas|mercadopago)\\b/g, 'pago')
+    .replace(/\\b(abren|abierto|atienden|atencion|hora)\\b/g, 'horario')
+    .replace(/\\b(precios|cuesta|sale|valor|vale|presupuesto)\\b/g, 'precio');
+  const intent = detectIntent(query);
+  const category = intent === 'general' ? null : intent;
+  const aliasGroups = [
+    ['envio','envios','envian','entrega','entregan','delivery','despacho','despachan','mandan','mandar','retiro'],
+    ['pago','pagos','pagar','tarjeta','transferencia','efectivo','cuotas','mercadopago','mercado'],
+    ['horario','horarios','abren','abierto','atienden','atencion','hora','horas'],
+    ['precio','precios','cuesta','cuestan','sale','salen','valor','vale','presupuesto'],
+    ['stock','disponible','disponibilidad','talle','talles','color','colores','modelo','modelos'],
+  ];
+  const queryWords = [...new Set(current.split(' ').filter(word => word.length >= 3))];
+  const expanded = new Set(queryWords);
+  for (const group of aliasGroups) if (group.some(word => queryWords.includes(word))) group.forEach(word => expanded.add(word));
+  const variantGroups: Record<string,string[]> = {
+    white:['blanco','blanca','blancos','blancas'],
+    black:['negro','negra','negros','negras','nergos','nergros'],
+    blue:['azul','azules'], red:['rojo','roja','rojos','rojas'],
+    green:['verde','verdes'], grey:['gris','grises'],
   };
-  const requestedVariant = Object.entries(variantGroups).find(([, variants]) => variants.some((variant) => words.includes(variant)))?.[0] || null;
-  const productWords = words.filter((word) => /^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word));
+  const requestedVariant = Object.entries(variantGroups).find(([,variants])=>variants.some(word=>expanded.has(word)))?.[0]||null;
+  const productWords = [...expanded].filter(word=>/^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word));
 
-  const ranked = facts.map((fact) => {
-    const haystack = normalize([fact.title, fact.content, fact.normalized_key, fact.category].join(' '));
-    const candidateWords = haystack.split(' ');
-    const candidateVariant = Object.entries(variantGroups).find(([, variants]) => variants.some((variant) => candidateWords.includes(variant)))?.[0] || null;
-
-    // A requested color/variant must match explicitly. Never answer a black
-    // product question with a white-product fact (or vice versa).
-    if (requestedVariant && candidateVariant !== requestedVariant) return { fact, score: -1 };
-    const productMatches = productWords.length === 0 || productWords.some((word) => candidateWords.includes(word));
-    if (!productMatches) return { fact, score: -1 };
-
-    const matched = words.filter((word) => candidateWords.includes(word)).length;
-    const score = matched + (productWords.length && productMatches ? 4 : 0) + (requestedVariant && candidateVariant === requestedVariant ? 5 : 0);
-    return { fact, score };
-  }).filter((item) => item.score >= (requestedVariant || productWords.length ? 5 : 2))
-    .sort((a, b) => b.score - a.score);
+  const ranked = facts.map(fact => {
+    const haystack = normalize([fact.title,fact.content,fact.normalized_key,fact.category].join(' '));
+    const candidateWords = new Set(haystack.split(' '));
+    const candidateVariant = Object.entries(variantGroups).find(([,variants])=>variants.some(word=>candidateWords.has(word)))?.[0]||null;
+    if (requestedVariant && candidateVariant !== requestedVariant) return {fact,score:-1};
+    if (category && fact.category !== category && fact.category !== 'faq') return {fact,score:-1};
+    if (productWords.length && !productWords.some(word=>candidateWords.has(word))) return {fact,score:-1};
+    const matched = [...expanded].filter(word=>candidateWords.has(word)).length;
+    const categoryBoost = category && fact.category === category ? 3 : 0;
+    const variantBoost = requestedVariant && candidateVariant === requestedVariant ? 4 : 0;
+    return {fact,score:matched+categoryBoost+variantBoost};
+  }).filter(item=>item.score >= (category ? 4 : 2)).sort((a,b)=>b.score-a.score);
   return ranked[0]?.fact || null;
 }
 function detectIntent(value: string): 'shipping'|'payments'|'hours'|'pricing'|'product'|'general' {
