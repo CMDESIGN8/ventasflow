@@ -109,15 +109,15 @@ function findKnowledge(query: string, _messages: Array<{direction?: string; body
 }
 function detectIntent(value: string): 'shipping'|'payments'|'hours'|'pricing'|'product'|'general' {
   const text = normalize(value)
-    .replace(/\\b(envioss?|enviio|envioo)\\b/g, 'envio')
-    .replace(/\\b(prezio|presio|presioos)\\b/g, 'precio')
-    .replace(/\\b(pagosss?|pgao)\\b/g, 'pago')
-    .replace(/\\b(horaro|orario)\\b/g, 'horario')
-  if (/\\b(envio|envios|delivery|entrega|domicilio|despacho|retirar|retiro|localidad|zona)\\b/.test(text)) return 'shipping'
-  if (/\\b(pago|pagar|tarjeta|transferencia|efectivo|cuotas|mercado pago|uala|debito|credito)\\b/.test(text)) return 'payments'
-  if (/\\b(horario|abren|abierto|cierran|atienden|hora|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\\b/.test(text)) return 'hours'
-  if (/\\b(precio|precios|cuanto|cuesta|sale|valor|vale|presupuesto)\\b/.test(text)) return 'pricing'
-  if (productMention(text) || /\\b(stock|disponible|disponibilidad|talle|color|modelo|producto)\\b/.test(text)) return 'product'
+    .replace(/\b(envioss?|enviio|envioo)\b/g, 'envio')
+    .replace(/\b(prezio|presio|presioos)\b/g, 'precio')
+    .replace(/\b(pagosss?|pgao)\b/g, 'pago')
+    .replace(/\b(horaro|orario)\b/g, 'horario')
+  if (/\b(envio|envios|delivery|entrega|domicilio|despacho|retirar|retiro|localidad|zona)\b/.test(text)) return 'shipping'
+  if (/\b(pago|pagar|tarjeta|transferencia|efectivo|cuotas|mercado pago|uala|debito|credito)\b/.test(text)) return 'payments'
+  if (/\b(horario|abren|abierto|cierran|atienden|hora|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(text)) return 'hours'
+  if (/\b(precio|precios|cuanto|cuesta|sale|valor|vale|presupuesto)\b/.test(text)) return 'pricing'
+  if (productMention(text) || /\b(stock|disponible|disponibilidad|talle|color|modelo|producto)\b/.test(text)) return 'product'
   return 'general'
 }
 function hasVariantMismatch(query: string, candidate: string) {
@@ -128,8 +128,8 @@ function hasVariantMismatch(query: string, candidate: string) {
     ['verde','verdes'],['gris','grises'],
   ]
   const q = normalize(query), c = normalize(candidate)
-  const qVariant = groups.find(group => group.some(word => new RegExp('\\\\b'+word+'\\\\b').test(q)))
-  const cVariant = groups.find(group => group.some(word => new RegExp('\\\\b'+word+'\\\\b').test(c)))
+  const qVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(q)))
+  const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
   return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
 }
 function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = [], approvedAnswer = '') {
