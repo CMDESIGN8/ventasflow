@@ -399,7 +399,7 @@ Deno.serve(async (req) => {
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
     const inboundTurns = conversationMessages.filter((item: {direction?: string}) => item.direction === 'inbound').length
-    if (!approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
+    if (!configuredReply && !approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
       const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
         p_slug: slug, p_session_id: sessionId, p_question: message, p_category: intent,
       })
