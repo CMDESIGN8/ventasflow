@@ -228,7 +228,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       (normalize(row.product_name).includes(productKey) || productKey.includes(normalize(row.product_name).replace(/s$/, ''))) &&
       (!slots.marca || normalize(row.brand || '') === normalize(slots.marca))
     );
-    const needsExactVariant = intent === 'product' && Boolean(slots.talle || slots.color) && hasRelevantInventory && !stock;
+    const needsExactVariant = intent === 'product' && Boolean(slots.talle || slots.color) && (hasRelevantInventory || Boolean(slots.marca)) && !stock;
     const answer = stock || (needsExactVariant ? '' : await lookup(intent, message, slots, facts, config, search, today))
     if (answer) answers.push(answer)
     else missing.push(intent)
