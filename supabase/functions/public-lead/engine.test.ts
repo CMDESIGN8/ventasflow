@@ -36,3 +36,38 @@ test('excepción por fecha primero', async () => {
   const config = { profile: { hours: '10 a 19' }, special_dates: [{ start_date: '2026-12-17', end_date: '2026-12-17', details: 'Hoy cerrado.' }] }
   assert.equal((await ask('a que hora abren?', { config })).reply, 'Hoy cerrado.')
 })
+
+test('resuelve precio y talles con búsquedas independientes para un mensaje compuesto', async () => {
+  const searched: Array<[string, string]> = []
+  const search = async (query: string, category: string) => {
+    searched.push([query, category])
+    if (category === 'pricing' && /precio.*camiseta|cuanto cuesta.*camiseta|camiseta/.test(query))
+      return [{ score: 0.72, category, question: '¿Cuánto cuesta la camiseta?', answer: 'La camiseta cuesta $18.000.' }]
+    if (category === 'product' && /talles.*camiseta|stock.*camiseta|camiseta/.test(query))
+      return [{ score: 0.72, category, question: '¿Qué talles tienen de camiseta?', answer: 'Tenemos talles S, M y L.' }]
+    return []
+  }
+  const r = await ask('Quiero comprar una camiseta. ¿Cuánto cuesta y qué talles tienen?', { search })
+  assert.equal(r.reply, 'La camiseta cuesta $18.000.\nTenemos talles S, M y L.')
+  assert.deepEqual(r.pending, [])
+  assert.ok(searched.some(([q, category]) => category === 'pricing' && q === 'precio camiseta'))
+  assert.ok(searched.some(([q, category]) => category === 'product' && q === 'talles camiseta'))
+})
+
+test('entrega el dato conocido y deja pendiente solo la parte sin respuesta', async () => {
+  const search = async (_query: string, category: string) => category === 'pricing'
+    ? [{ score: 0.8, category, question: 'Precio camiseta', answer: 'Cuesta $18.000.' }]
+    : []
+  const r = await ask('Quiero comprar una camiseta. ¿Cuánto cuesta y qué talles tienen?', { search })
+  assert.match(r.reply, /Cuesta \$18\.000/)
+  assert.match(r.reply, /talles y stock tengo que consultarlo/)
+  assert.deepEqual(r.pending.map((item) => item.category), ['product'])
+})
+
+test('compacta el encabezado redundante de horarios sin perder días y franjas', async () => {
+  const value = 'La atención comercial personalizada y la gestión de pedidos se realizan de lunes a viernes de 9 a 18 hs. Los sábados atendemos de 9 a 13 hs.'
+  const r = await ask('que horarios atienden?', profile({ hours: value }))
+  assert.equal(r.reply, 'Atención y pedidos: de lunes a viernes de 9 a 18 hs. Los sábados atendemos de 9 a 13 hs.')
+  assert.match(r.reply, /lunes a viernes de 9 a 18/)
+  assert.match(r.reply, /sábados.*9 a 13/)
+})
