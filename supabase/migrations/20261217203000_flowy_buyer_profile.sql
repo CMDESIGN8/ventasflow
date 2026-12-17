@@ -144,3 +144,29 @@ drop trigger if exists trg_increment_web_customer_message_count on public.messag
 create trigger trg_increment_web_customer_message_count
 after insert on public.messages
 for each row execute function public.increment_web_customer_message_count();
+
+
+-- When a conversation becomes a qualified opportunity later, carry over
+-- the profile already collected while the visitor was still anonymous.
+create or replace function public.copy_customer_buyer_profile_to_opportunity()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if coalesce(new.buyer_profile, '{}'::jsonb) = '{}'::jsonb then
+    select coalesce(c.buyer_profile, '{}'::jsonb)
+      into new.buyer_profile
+    from public.customers c
+    where c.id = new.customer_id
+      and c.business_id = new.business_id;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_copy_customer_buyer_profile_to_opportunity on public.opportunities;
+create trigger trg_copy_customer_buyer_profile_to_opportunity
+before insert on public.opportunities
+for each row execute function public.copy_customer_buyer_profile_to_opportunity();
