@@ -24,7 +24,7 @@ create index if not exists idx_messages_business_author_received
 -- how many historical messages already exist.
 create table if not exists public.business_conversation_analysis_state (
   business_id uuid primary key references public.businesses(id) on delete cascade,
-  last_received_at timestamptz,
+  last_processed_at timestamptz,
   last_message_id uuid,
   processed_count bigint not null default 0,
   updated_at timestamptz not null default now()
@@ -120,7 +120,7 @@ begin
       and m.message_type = 'text'
       and m.body is not null
       and length(trim(m.body)) between 8 and 1800
-    order by m.received_at, m.id
+    order by m.created_at, m.id
     limit v_limit offset greatest(coalesce(p_offset, 0), 0)
   loop
     v_processed := v_processed + 1;
@@ -209,21 +209,21 @@ begin
   insert into public.business_conversation_analysis_state (business_id)
   values (p_business_id) on conflict (business_id) do nothing;
 
-  select last_received_at, last_message_id
+  select last_processed_at, last_message_id
     into v_last_at, v_last_id
   from public.business_conversation_analysis_state
   where business_id = p_business_id
   for update;
 
   for v_msg in
-    select m.id, m.conversation_id, m.direction, m.author, trim(m.body) as body, m.received_at
+    select m.id, m.conversation_id, m.direction, m.author, trim(m.body) as body, m.received_at, m.created_at
     from public.messages m
     join public.conversations c on c.id = m.conversation_id and c.business_id = m.business_id
     where m.business_id = p_business_id
       and m.message_type = 'text'
       and m.body is not null
       and length(trim(m.body)) between 3 and 1800
-      and (v_last_at is null or (m.received_at, m.id) > (v_last_at, v_last_id))
+      and (v_last_at is null or (m.created_at, m.id) > (v_last_at, v_last_id))
     order by m.received_at, m.id
     limit v_limit
   loop
@@ -304,12 +304,12 @@ begin
       end if;
     end if;
 
-    v_last_at := v_msg.received_at;
+    v_last_at := v_msg.created_at;
     v_last_id := v_msg.id;
   end loop;
 
   update public.business_conversation_analysis_state
-  set last_received_at = v_last_at,
+  set last_processed_at = v_last_at,
       last_message_id = v_last_id,
       processed_count = processed_count + v_processed,
       updated_at = now()
