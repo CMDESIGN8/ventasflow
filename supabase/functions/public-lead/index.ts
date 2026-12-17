@@ -16,7 +16,34 @@ async function hashIp(ip: string, secret: string) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const pairCategory = (value?: string) => ['shipping', 'payments', 'hours', 'pricing', 'product'].includes(value || '') ? value! : 'general'
+const pairCategory = (value?: string) => ['shipping', 'payments', 'hours', 'pricing', 'product', 'brands'].includes(value || '') ? (value === 'brands' ? 'product' : value!) : 'general'
+function extractBuyerSignals(messages: Array<{direction?: string; body?: string}> = []) {
+  const profile: Record<string, string[]> = {
+    products: [], brands: [], models: [], sports: [], colors: [], sizes: [], categories: [],
+  }
+  const add = (key: string, value?: string) => {
+    const clean = value?.trim().replace(/^[,.;:!?\\s]+|[,.;:!?\\s]+$/g, '')
+    if (clean && clean.length >= 2 && clean.length <= 80 && !profile[key].some((item) => normalize(item) === normalize(clean))) profile[key].push(clean)
+  }
+  for (const message of messages) {
+    if (message.direction !== 'inbound' || !message.body) continue
+    const raw = message.body
+    const text = normalize(raw)
+    const product = text.match(/\\b(botines?|zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|pantalones?|buzos?|camperas?|mochilas?|gorras?|pelotas?)\\b/)?.[0]
+    if (product) add('products', product)
+    if (/\\bfutsal\\b/.test(text)) add('sports', 'futsal')
+    if (/\\bfutbol( 11)?\\b/.test(text)) add('sports', 'fútbol')
+    const brand = raw.match(/\\b(?:marca|marcas)\\s+(?:de\\s+)?([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{1,30})/i)?.[1]
+    if (brand) add('brands', brand)
+    const model = raw.match(/\\bmodelo\\s+([A-Za-zÁÉÍÓÚÜÑ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{1,35})/i)?.[1]?.split(/[,.!?]/)[0]
+    if (model) add('models', model)
+    const colors = ['negro','negra','blanco','blanca','rojo','roja','azul','verde','gris','amarillo','rosa','violeta','bordó']
+    for (const color of colors) if (new RegExp('\\\\b'+color+'s?\\\\b','i').test(text)) add('colors', color)
+    const sizes = [...raw.matchAll(/\\b(?:talle|talles|numero|número)\\s*(?:nro\\.?\\s*)?([0-9]{2}|XXS|XS|S|M|L|XL|XXL|XXXL)\\b/gi)].map((m) => m[1].toUpperCase())
+    for (const size of sizes) add('sizes', size)
+  }
+  return Object.fromEntries(Object.entries(profile).filter(([, values]) => values.length)) as Record<string, string[]>
+}
 function extractContact(value: string, priorMessages: Array<{direction?: string; body?: string}> = []) {
   const email = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
   const phoneMatch = value.match(/(?:\+?\d[\d\s().-]{6,}\d)/)
