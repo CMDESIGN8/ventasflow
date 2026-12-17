@@ -529,7 +529,7 @@ begin
       and (k.valid_from is null or k.valid_from<=now())
       and (k.valid_until is null or k.valid_until>now())
       and k.category <> 'pricing'
-      and not (k.category='product' and k.content ~* '\\m(stock|quedan|queda|disponible|agotado|talle|talles)\\M')
+      and not (k.category='product' and k.content ~* '\m(stock|quedan|queda|disponible|agotado|talle|talles)\M')
     order by k.updated_at desc limit 50
   ) facts;
 
