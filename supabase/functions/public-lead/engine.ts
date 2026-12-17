@@ -76,6 +76,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
       (d.start_date && d.end_date && d.start_date <= today && d.end_date >= today)))
     if (special) return special.details!.trim()
   }
+  const query = [intent === 'shipping' ? 'hacen envios' : message, strict ? [slots.producto, slots.color].join(' ') : slots.zona || ''].join(' ').trim()
   // Buscar cada intención con consultas cortas y específicas. La búsqueda SQL
   // usa trigramas/FTS sobre la pregunta aprobada: enviarle todo el mensaje
   // compuesto ("quiero comprar..., cuánto cuesta y qué talles...") puede no
