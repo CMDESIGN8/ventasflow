@@ -16,7 +16,7 @@ async function hashIp(ip: string, secret: string) {
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 function normalize(value: string) {
-  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
+  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\b(?:negors|negrosr|nergros|nergos)\b/g, 'negros').replace(/\s+/g, ' ').trim()
 }
 function extractContact(value: string, priorMessages: Array<{direction?: string; body?: string}> = []) {
   const email = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
@@ -24,17 +24,22 @@ function extractContact(value: string, priorMessages: Array<{direction?: string;
   const phoneDigits = phoneMatch?.[0].replace(/\D/g, '') || ''
   const phone = phoneDigits.length >= 8 && phoneDigits.length <= 16 ? phoneDigits : null
   let name: string | null = null
-  const greetingName = value.match(/^\s*(?:hola|buenas)\s+([a-záéíóúüñ]+)(?:[,!?.\s]+(?:mi nombre|un gusto|mucho gusto))/i)
+  const greetingName = value.match(/^\s*(?:hola|buenas)[!,.:;…\s-]*([a-záéíóúüñ]+)(?:\s*[,!?.…-]*\s*)(?:mi nombre|un gusto|mucho gusto)\b/i)
   const explicit = value.match(/\b(?:me llamo|mi nombre es|soy|nombre es)\s+([a-záéíóúüñ]+(?:\s+[a-záéíóúüñ]+){0,3})/i)
+  const nameBeforePhrase = value.match(/\b([a-záéíóúüñ]+)\s+(?:es\s+mi\s+nombre|mi\s+nombre|un\s+gusto|mucho\s+gusto)\b/i)
   if (greetingName) name = greetingName[1].trim()
   else if (explicit) name = explicit[1].trim()
+  else if (nameBeforePhrase) name = nameBeforePhrase[1].trim()
   const lastAssistant = [...priorMessages].reverse().find((item) => item.direction === 'outbound')?.body || ''
   const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(normalize(lastAssistant))
   if (!name && waitingForName && !email && !phone) {
     const candidate = value.trim()
     const normalizedCandidate = normalize(candidate)
+    const looksLikeProductOrVariant = /\b(zapatos?|zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|botines?|negros?|negras?|blancos?|blancas?|azules?|rojos?|verdes?|grises?)\b/i.test(normalizedCandidate)
+    const looksLikeQuestion = /[?¿]|^(y|los|las|el|la|quiero|busco|tenes|tienen)\b/i.test(candidate)
     if (candidate.length >= 2 && candidate.length <= 60 && candidate.split(/\s+/).length <= 4 &&
-        !/\d|@/.test(candidate) && !/^(hola|buenas|gracias|dale|ok|si|no|perfecto)$/i.test(normalizedCandidate)) {
+        !/\d|@/.test(candidate) && !looksLikeProductOrVariant && !looksLikeQuestion &&
+        !/^(hola|buenas|gracias|dale|ok|si|no|perfecto)$/i.test(normalizedCandidate)) {
       name = candidate
     }
   }
@@ -49,6 +54,18 @@ function productMention(value: string) {
 function findProductContext(input: string, messages: Array<{direction?: string; body?: string}> = []) {
   const direct = productMention(input)
   if (direct && !['producto', 'productos', 'servicio', 'servicios'].includes(direct)) return direct
+  const normalizedInput = normalize(input)
+  const variantOnly = /\b(blancos?|blancas?|negros?|negras?|azules?|rojos?|rojas?|verdes?|grises?)\b/.test(normalizedInput)
+  if (variantOnly) {
+    for (const message of [...messages].reverse()) {
+      if (message.direction !== 'inbound' || !message.body) continue
+      const previousProduct = productMention(message.body)
+      if (!previousProduct || ['producto', 'productos', 'servicio', 'servicios'].includes(previousProduct)) continue
+      const base = previousProduct.replace(/\b(blancos?|blancas?|negros?|negras?|azules?|rojos?|rojas?|verdes?|grises?)\b/g, '').trim()
+      const variant = normalizedInput.match(/\b(blancos?|blancas?|negros?|negras?|azules?|rojos?|rojas?|verdes?|grises?)\b/)?.[1]
+      if (base && variant) return base + ' ' + variant
+    }
+  }
   for (const message of [...messages].reverse()) {
     if (message.direction !== 'inbound' || !message.body) continue
     const found = productMention(message.body)
@@ -93,7 +110,7 @@ function findKnowledge(query: string, _messages: Array<{direction?: string; body
 function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
   const text = normalize(input)
   const product = findProductContext(input, messages)
-  const knowledge = findKnowledge(input, messages, facts)
+  const knowledge = findKnowledge(product || input, messages, facts)
   const has = (...terms: string[]) => terms.some((term) => text.includes(term))
   if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello)$/.test(text)) {
     return product ? '¡Hola de nuevo! 😊 Seguimos con ' + product + '. ¿Qué querías saber?' : '¡Hola! 😊 ¿Qué estás buscando? Contame y vemos cómo ayudarte.'
@@ -196,7 +213,7 @@ Deno.serve(async (req) => {
   if (contextError) console.error('Public chat context lookup failed:', contextError.message)
   const currentMessages = Array.isArray(context?.messages) ? context.messages : []
   const customerHistory = Array.isArray(context?.customer_history) ? context.customer_history : currentMessages
-  const conversationMessages = customerHistory.length ? customerHistory : currentMessages
+  const conversationMessages = currentMessages
   const hasPreviousCustomerHistory = customerHistory.length > currentMessages.length
   let reply = buildContextualReply(
     message,
@@ -209,7 +226,7 @@ Deno.serve(async (req) => {
   if (ingested?.identity_conflict) {
     reply = 'Veo que el teléfono y el email podrían corresponder a registros distintos. Para no mezclar consultas, ¿me confirmás cuál de esos datos querés usar para identificarte?'
   } else if (ingested?.identified && (contact.email || contact.phone)) {
-    const rememberedProduct = findProductContext(message, conversationMessages)
+    const rememberedProduct = findProductContext(message, customerHistory)
     if (hasPreviousCustomerHistory && rememberedProduct) {
       reply = '¡Qué bueno tenerte de nuevo! 😊 Ya te asocié con tu consulta anterior por ' + rememberedProduct + '. ¿Seguimos con eso?'
     } else if (rememberedProduct) {
@@ -234,10 +251,11 @@ Deno.serve(async (req) => {
   } else if (contact.email || contact.phone) {
     reply = 'Perfecto, ya tengo un medio para contactarte. 😊 ¿Me decís tu nombre así dejamos la consulta a tu nombre?'
   } else if (!isGreetingOrThanks) {
+    const alreadyIdentified = Boolean(ingested?.identified || (ingested?.has_name && ingested?.has_contact))
     const alreadyAskedForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
-    if (!alreadyAskedForName) {
+    if (!alreadyIdentified && !ingested?.has_name && !alreadyAskedForName) {
       reply += ' Y para que el comercio pueda retomar tu consulta, ¿me decís tu nombre?'
     }
   }
