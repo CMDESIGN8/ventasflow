@@ -63,7 +63,7 @@ function findKnowledge(query: string, _messages: Array<{direction?: string; body
   const words = [...new Set(current.split(' ').filter((word) => word.length >= 3 && !['que','por','para','con','una','uno','del','las','los','y','hay','tenes','tienen'].includes(word)))];
   const variantGroups: Record<string, string[]> = {
     white: ['blanco','blanca','blancos','blancas'],
-    black: ['negro','negra','negros','negras'],
+    black: ['negro','negra','negros','negras','nergos','nergros'],
     blue: ['azul','azules'],
     red: ['rojo','roja','rojos','rojas'],
     green: ['verde','verdes'],
