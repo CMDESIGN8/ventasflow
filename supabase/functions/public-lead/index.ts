@@ -33,8 +33,22 @@ function extractBuyerSignals(messages: Array<{direction?: string; body?: string}
     if (product) add('products', product)
     if (/\bfutsal\b/.test(text)) add('sports', 'futsal')
     if (/\bfutbol( 11)?\b/.test(text)) add('sports', 'fútbol')
-    const brand = raw.match(/\b(?:marca|marcas)\s+(?:de\s+)?([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{1,30})/i)?.[1]
-    if (brand) add('brands', brand)
+    // "¿Qué marcas de botines...?" asks for brands; "botines" is the product,
+    // not a brand. Capture only explicit brand declarations ("marca Adidas"
+    // or "marcas: Adidas y Nike"), never the word following "marcas de".
+    const brandStopWords = new Set(['de','del','el','la','los','las','un','una','unos','unas',
+      'botin','botines','zapatilla','zapatillas','zapa','zapas','remera','remeras','camiseta','camisetas',
+      'musculosa','musculosas','short','shorts','media','medias','pantalon','pantalones','buzo','buzos',
+      'campera','camperas','mochila','mochilas','gorra','gorras','pelota','pelotas'])
+    const explicitBrands = [
+      ...[...raw.matchAll(/\\bmarca\\s*(?::|=)\\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/gi)].map((m) => m[1]),
+      ...[...raw.matchAll(/\\bmarca\\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/gi)].map((m) => m[1]),
+      ...[...raw.matchAll(/\\bmarcas\\s*:\\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&., -]{2,100})/gi)]
+        .flatMap((m) => m[1].split(/\\s*(?:,|\\by\\b)\\s*/i)),
+    ]
+    for (const brand of explicitBrands) {
+      if (!brandStopWords.has(normalize(brand))) add('brands', brand)
+    }
     const model = raw.match(/\bmodelo\s+([A-Za-zÁÉÍÓÚÜÑ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{1,35})/i)?.[1]?.split(/[,.!?]/)[0]
     if (model) add('models', model)
     const colors = ['negro','negra','blanco','blanca','rojo','roja','azul','verde','gris','amarillo','rosa','violeta','bordó']
