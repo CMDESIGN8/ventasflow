@@ -202,8 +202,30 @@ Deno.serve(async (req) => {
       : '¡Gracias! Ya quedaron tus datos. ¿En qué te ayudo?'
   } else {
     for (const item of result.pending) {
+      const category = pairCategory(item.category)
+      // No crear otra fila si esta misma consulta ya está esperando respuesta
+      // o revisión. También compacta duplicados históricos exactos.
+      const { data: existing, error: lookupError } = await supabase
+        .from('business_answer_pairs')
+        .select('id')
+        .eq('business_id', context.business_id)
+        .eq('question', message)
+        .eq('category', category)
+        .in('status', ['awaiting_human', 'needs_review'])
+        .order('created_at', { ascending: true })
+      if (lookupError) {
+        console.error('Could not check existing pending question:', lookupError.message)
+      } else if (existing?.length) {
+        const duplicateIds = existing.slice(1).map((row: { id: string }) => row.id)
+        if (duplicateIds.length) {
+          const { error: cleanupError } = await supabase.from('business_answer_pairs')
+            .update({ status: 'dismissed' }).in('id', duplicateIds)
+          if (cleanupError) console.error('Could not collapse duplicate pending questions:', cleanupError.message)
+        }
+        continue
+      }
       const { error } = await supabase.rpc('create_pending_chat_question', {
-        p_slug: slug, p_session_id: sessionId, p_question: message, p_category: pairCategory(item.category),
+        p_slug: slug, p_session_id: sessionId, p_question: message, p_category: category,
       })
       if (error) console.error('Could not create pending question:', error.message)
     }
