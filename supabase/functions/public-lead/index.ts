@@ -16,7 +16,7 @@ async function hashIp(ip: string, secret: string) {
 }
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 function normalize(value: string) {
-  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\b(?:negors|negrosr|nergros|nergos)\b/g, 'negros').replace(/\s+/g, ' ').trim()
+  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\b(?:negors|negrosr|nergros|nergos)\b/g, 'negros').replace(/\b(?:envioss?|enviio|envioo)\b/g, 'envio').replace(/\b(?:trasferencia|tranferencia)\b/g, 'transferencia').replace(/\b(?:targeta|tarjetta)\b/g, 'tarjeta').replace(/\befetivo\b/g, 'efectivo').replace(/\b(?:presio|prezio|precios)\b/g, 'precio').replace(/\b(?:orario|horaro)\b/g, 'horario').replace(/\s+/g, ' ').trim()
 }
 function extractContact(value: string, priorMessages: Array<{direction?: string; body?: string}> = []) {
   const email = value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase() || null
@@ -74,49 +74,87 @@ function findProductContext(input: string, messages: Array<{direction?: string; 
   return ''
 }
 function findKnowledge(query: string, _messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
-  // Match the current request first. Old turns provide conversational context,
-  // but must never make a different product variant look like a match.
-  const current = normalize(query);
-  const words = [...new Set(current.split(' ').filter((word) => word.length >= 3 && !['que','por','para','con','una','uno','del','las','los','y','hay','tenes','tienen'].includes(word)))];
-  const variantGroups: Record<string, string[]> = {
-    white: ['blanco','blanca','blancos','blancas'],
-    black: ['negro','negra','negros','negras','nergos','nergros'],
-    blue: ['azul','azules'],
-    red: ['rojo','roja','rojos','rojas'],
-    green: ['verde','verdes'],
-    grey: ['gris','grises'],
+  const current = normalize(query)
+    .replace(/\b(envios|envian|entregan|entrega|delivery|despachan|mandan|mandar)\b/g, 'envio')
+    .replace(/\b(pagos|pagar|tarjeta|transferencia|cuotas|mercadopago)\b/g, 'pago')
+    .replace(/\b(abren|abierto|atienden|atencion|hora)\b/g, 'horario')
+    .replace(/\b(precios|cuesta|sale|valor|vale|presupuesto)\b/g, 'precio');
+  const intent = detectIntent(query);
+  const category = intent === 'general' ? null : intent;
+  const aliasGroups = [
+    ['envio','envios','envian','entrega','entregan','delivery','despacho','despachan','mandan','mandar','retiro'],
+    ['pago','pagos','pagar','tarjeta','transferencia','efectivo','cuotas','mercadopago','mercado'],
+    ['horario','horarios','abren','abierto','atienden','atencion','hora','horas'],
+    ['precio','precios','cuanto','cuesta','cuestan','sale','salen','valor','vale','presupuesto'],
+    ['stock','disponible','disponibilidad','talle','talles','color','colores','modelo','modelos'],
+  ];
+  const queryWords = [...new Set(current.split(' ').filter(word => word.length >= 3))];
+  const expanded = new Set(queryWords);
+  for (const group of aliasGroups) if (group.some(word => queryWords.includes(word))) group.forEach(word => expanded.add(word));
+  const variantGroups: Record<string,string[]> = {
+    white:['blanco','blanca','blancos','blancas'],
+    black:['negro','negra','negros','negras','nergos','nergros'],
+    blue:['azul','azules'], red:['rojo','roja','rojos','rojas'],
+    green:['verde','verdes'], grey:['gris','grises'],
   };
-  const requestedVariant = Object.entries(variantGroups).find(([, variants]) => variants.some((variant) => words.includes(variant)))?.[0] || null;
-  const productWords = words.filter((word) => /^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word));
+  const requestedVariant = Object.entries(variantGroups).find(([,variants])=>variants.some(word=>expanded.has(word)))?.[0]||null;
+  const productWords = [...expanded].filter(word=>/^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word));
 
-  const ranked = facts.map((fact) => {
-    const haystack = normalize([fact.title, fact.content, fact.normalized_key, fact.category].join(' '));
-    const candidateWords = haystack.split(' ');
-    const candidateVariant = Object.entries(variantGroups).find(([, variants]) => variants.some((variant) => candidateWords.includes(variant)))?.[0] || null;
-
-    // A requested color/variant must match explicitly. Never answer a black
-    // product question with a white-product fact (or vice versa).
-    if (requestedVariant && candidateVariant !== requestedVariant) return { fact, score: -1 };
-    const productMatches = productWords.length === 0 || productWords.some((word) => candidateWords.includes(word));
-    if (!productMatches) return { fact, score: -1 };
-
-    const matched = words.filter((word) => candidateWords.includes(word)).length;
-    const score = matched + (productWords.length && productMatches ? 4 : 0) + (requestedVariant && candidateVariant === requestedVariant ? 5 : 0);
-    return { fact, score };
-  }).filter((item) => item.score >= (requestedVariant || productWords.length ? 5 : 2))
-    .sort((a, b) => b.score - a.score);
+  const ranked = facts.map(fact => {
+    const haystack = normalize([fact.title,fact.content,fact.normalized_key,fact.category].join(' '));
+    const candidateWords = new Set(haystack.split(' '));
+    const candidateVariant = Object.entries(variantGroups).find(([,variants])=>variants.some(word=>candidateWords.has(word)))?.[0]||null;
+    if (requestedVariant && candidateVariant !== requestedVariant) return {fact,score:-1};
+    if (category && fact.category !== category && fact.category !== 'faq') return {fact,score:-1};
+    if (productWords.length && !productWords.some(word=>candidateWords.has(word))) return {fact,score:-1};
+    const matched = [...expanded].filter(word=>candidateWords.has(word)).length;
+    const categoryBoost = category && fact.category === category ? 3 : 0;
+    const variantBoost = requestedVariant && candidateVariant === requestedVariant ? 4 : 0;
+    return {fact,score:matched+categoryBoost+variantBoost};
+  }).filter(item=>item.score >= (category ? 4 : 2)).sort((a,b)=>b.score-a.score);
   return ranked[0]?.fact || null;
 }
-function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
+function detectIntent(value: string): 'shipping'|'payments'|'hours'|'pricing'|'product'|'general' {
+  const text = normalize(value)
+    .replace(/\b(envioss?|enviio|envioo)\b/g, 'envio')
+    .replace(/\b(prezio|presio|presioos)\b/g, 'precio')
+    .replace(/\b(pagosss?|pgao)\b/g, 'pago')
+    .replace(/\b(horaro|orario)\b/g, 'horario')
+  if (/\b(precio|precios|cuesta|cuestan|sale|salen|valor|vale|presupuesto)\b/.test(text) || /\bcuanto (?:sale|cuesta|vale)\b/.test(text)) return 'pricing'
+  if (/\b(envio|envios|delivery|entrega|domicilio|despacho|retirar|retiro|localidad|zona)\b/.test(text)) return 'shipping'
+  if (/\b(pago|pagar|tarjeta|transferencia|efectivo|cuotas|mercado pago|uala|debito|credito)\b/.test(text)) return 'payments'
+  if (/\b(horario|abren|abierto|cierran|atienden|hora|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(text)) return 'hours'
+  if (/\b(precio|precios|cuesta|cuestan|sale|salen|valor|vale|presupuesto)\b/.test(text) || /\bcuanto (?:sale|cuesta|vale)\b/.test(text)) return 'pricing'
+  if (productMention(text) || /\b(stock|disponible|disponibilidad|talle|color|modelo|producto)\b/.test(text)) return 'product'
+  return 'general'
+}
+function hasVariantMismatch(query: string, candidate: string) {
+  const groups = [
+    ['blanco','blanca','blancos','blancas'],
+    ['negro','negra','negros','negras','nergos','nergros'],
+    ['azul','azules'],['rojo','roja','rojos','rojas'],
+    ['verde','verdes'],['gris','grises'],
+  ]
+  const q = normalize(query), c = normalize(candidate)
+  const qVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(q)))
+  const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
+  return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
+}
+function hasProductMismatch(query: string, candidate: string) {
+  const requested = productMention(query)
+  const stored = productMention(candidate)
+  return Boolean(requested && stored && normalize(requested) !== normalize(stored))
+}
+function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = [], approvedAnswer = '') {
   const text = normalize(input)
   const product = findProductContext(input, messages)
   const knowledge = findKnowledge(product || input, messages, facts)
   const has = (...terms: string[]) => terms.some((term) => text.includes(term))
-  if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello)$/.test(text)) {
+  if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|como estas|como andas|todo bien|hey|hello)$/.test(text)) {
     return product ? '¡Hola de nuevo! 😊 Seguimos con ' + product + '. ¿Qué querías saber?' : '¡Hola! 😊 ¿Qué estás buscando? Contame y vemos cómo ayudarte.'
   }
   if (/^(gracias|muchas gracias|genial gracias|dale gracias)$/.test(text)) return '¡De nada! 😊 Cuando quieras, seguimos.'
-  if (knowledge?.content) return 'Sí, te cuento: ' + String(knowledge.content).trim()
+  if (knowledge?.content) return 'Sí, te cuento: ' + String(knowledge.content).trim()\n  if (approvedAnswer) return 'Sí, te cuento: ' + approvedAnswer.trim()
   if (has('precio', 'precios', 'cuanto sale', 'cuanto cuesta', 'valor', 'sale?') || /\bcuanto\b/.test(text)) {
     return product ? 'Dale, por ' + product + '. No tengo un precio confirmado en la información del comercio y prefiero no inventarte uno. ¿Querés que deje esta consulta para que te lo confirmen?' : 'Sí, te averiguo eso. ¿De qué producto o modelo querés saber el precio?'
   }
@@ -155,12 +193,13 @@ Deno.serve(async (req) => {
         console.error('Public chat history lookup failed:', contextError.message)
         return json({ error: 'No pudimos recuperar la conversación.' }, 500)
       }
-      const messages = Array.isArray(context?.messages) ? context.messages.map((item: {direction?: string; body?: string; received_at?: string}) => ({
+      const messages = Array.isArray(context?.messages) ? context.messages.map((item: {direction?: string; author?: string; body?: string; received_at?: string}) => ({
         text: item.body || '',
         time: item.received_at ? new Date(item.received_at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : '',
         direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
+        author: item.author || (item.direction === 'inbound' ? 'customer' : 'unknown'),
       })) : []
-      return json({ businessName: data.name, messages })
+      return json({ businessName: data.name, messages, humanTakeover: Boolean(context?.human_takeover) })
     }
     return json({ businessName: data.name, messages: [] })
   }
@@ -211,18 +250,42 @@ Deno.serve(async (req) => {
     p_slug: slug, p_session_id: sessionId, p_query: message,
   })
   if (contextError) console.error('Public chat context lookup failed:', contextError.message)
+  if (ingested?.conversation_id && context?.business_id) {
+    const { data: handoffState, error: handoffError } = await supabase
+      .from('conversations').select('human_takeover')
+      .eq('business_id', context.business_id).eq('id', ingested.conversation_id).maybeSingle()
+    if (handoffError) console.error('Human handoff lookup failed:', handoffError.message)
+    if (handoffState?.human_takeover) {
+      return json({ ok: true, conversationId: ingested.conversation_id, reply: null, humanTakeover: true })
+    }
+  }
   const currentMessages = Array.isArray(context?.messages) ? context.messages : []
   const customerHistory = Array.isArray(context?.customer_history) ? context.customer_history : currentMessages
   const conversationMessages = currentMessages
   const hasPreviousCustomerHistory = customerHistory.length > currentMessages.length
+  const intent = detectIntent(message)
+  const businessFacts = Array.isArray(context?.knowledge) ? context.knowledge : []
+  const matchedBusinessFact = findKnowledge(findProductContext(message, conversationMessages) || message, conversationMessages, businessFacts)
+  let approvedAnswer = ''
+  if (context?.business_id) {
+    const { data: answers, error: answerError } = await supabase.rpc('search_approved_chat_answers', {
+      p_business_id: context.business_id, p_query: message, p_category: intent, p_limit: 5,
+    })
+    if (answerError) console.error('Approved answer search failed:', answerError.message)
+    const best = Array.isArray(answers) ? answers.find((item: {score?: number; question?: string; answer?: string}) =>
+      Number(item.score || 0) >= 0.48 && item.answer && item.category === intent && !hasVariantMismatch(message, (item.question || '') + ' ' + (item.answer || '')) && !hasProductMismatch(message, item.question || '')
+    ) : null
+    if (best) approvedAnswer = String(best.answer)
+  }
   let reply = buildContextualReply(
     message,
     conversationMessages,
-    Array.isArray(context?.knowledge) ? context.knowledge : [],
+    businessFacts,
+    approvedAnswer,
   )
 
   const normalizedMessage = normalize(message)
-  const isGreetingOrThanks = /^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello|gracias|muchas gracias|genial gracias|dale gracias)$/.test(normalizedMessage)
+  const isGreetingOrThanks = /^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|como estas|como andas|todo bien|hey|hello|gracias|muchas gracias|genial gracias|dale gracias|un gusto)$/.test(normalizedMessage)
   if (ingested?.identity_conflict) {
     reply = 'Veo que el teléfono y el email podrían corresponder a registros distintos. Para no mezclar consultas, ¿me confirmás cuál de esos datos querés usar para identificarte?'
   } else if (ingested?.identified && (contact.email || contact.phone)) {
@@ -252,12 +315,27 @@ Deno.serve(async (req) => {
     reply = 'Perfecto, ya tengo un medio para contactarte. 😊 ¿Me decís tu nombre así dejamos la consulta a tu nombre?'
   } else if (!isGreetingOrThanks) {
     const alreadyIdentified = Boolean(ingested?.identified || (ingested?.has_name && ingested?.has_contact))
-    const alreadyAskedForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(
+    const alreadyAskedForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre|con quien tengo el gusto/i.test(
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
-    if (!alreadyIdentified && !ingested?.has_name && !alreadyAskedForName) {
-      reply += ' Y para que el comercio pueda retomar tu consulta, ¿me decís tu nombre?'
+    const inboundTurns = conversationMessages.filter((item: {direction?: string}) => item.direction === 'inbound').length
+    if (!approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
+      const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
+        p_slug: slug, p_session_id: sessionId, p_question: message, p_category: intent,
+      })
+      if (pendingError) console.error('Could not create pending chat question:', pendingError.message)
+      reply = 'No tengo ese dato confirmado ahora mismo y prefiero no inventarte una respuesta. Ya dejé tu consulta pendiente para que alguien del local te responda por acá. 😊'
     }
+    if (!alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
+      reply += ' Y si te parece, ¿me decís tu nombre para que podamos seguir la consulta?'
+    }
+  }
+
+  const chatTone = String(context?.chat_tone || 'cercano')
+  if (chatTone === 'formal') {
+    reply = reply.replace(/😊|🙂/g, '').replace(/Dale,/g, 'Claro,').replace(/¿Querés/g, '¿Desea').replace(/¿Qué estás buscando hoy\?/g, '¿Qué producto o servicio está buscando?').replace(/te cuento:/gi, 'le cuento:')
+  } else if (chatTone === 'directo') {
+    reply = reply.replace(/😊|🙂/g, '').replace(/Te sigo/g, 'Entiendo').replace(/Dale,/g, 'Claro,').trim()
   }
 
   const { data: saved, error: saveError } = await supabase.rpc('save_public_chat_reply', {
@@ -267,5 +345,5 @@ Deno.serve(async (req) => {
     console.error('Public chat reply persistence failed:', saveError?.message || 'Reply not saved')
     return json({ error: 'Tu mensaje quedó registrado, pero no pudimos preparar la respuesta.' }, 500)
   }
-  return json({ ok: true, conversationId: ingested?.conversation_id, reply })
+  return json({ ok: true, conversationId: ingested?.conversation_id, reply, replyParts: Array.isArray(saved?.reply_parts) ? saved.reply_parts : [reply] })
 })

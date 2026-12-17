@@ -74,7 +74,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   v_msg record;
   v_category text;
@@ -173,7 +173,7 @@ begin
     'limit_applied', v_limit
   );
 end;
-$;
+$$;
 
 revoke all on function public.process_business_conversation_history(uuid,integer,integer) from public, anon;
 grant execute on function public.process_business_conversation_history(uuid,integer,integer) to authenticated;

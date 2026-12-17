@@ -109,12 +109,13 @@ Deno.serve(async (req) => {
       business_id: businessId,
       conversation_id: conversationId,
       direction: 'outbound',
+      author: 'human',
       message_type: 'text',
       body,
       status: 'pending',
       received_at: sentAt,
     })
-    .select('id,direction,message_type,body,status,received_at')
+    .select('id,direction,author,message_type,body,status,received_at')
     .single()
 
   if (insertError || !pendingMessage) {
@@ -161,7 +162,7 @@ Deno.serve(async (req) => {
     .update({ external_message_id: externalMessageId, status: 'sent', error_detail: null })
     .eq('id', pendingMessage.id)
     .eq('business_id', businessId)
-    .select('id,direction,message_type,body,status,received_at')
+    .select('id,direction,author,message_type,body,status,received_at')
     .single()
 
   await supabase.from('conversations')

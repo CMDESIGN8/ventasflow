@@ -94,3 +94,6 @@
 .conversation-insights-panel{margin-top:20px;}
 .conversation-insights-panel .knowledge-item{margin-top:14px;}
 .conversation-insights-panel .knowledge-item p{white-space:pre-wrap;}
+
+/* Conversation continuity and human handoff */
+.inbox-handoff{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.inbox-handoff .outline-btn{font-size:9px;padding:7px 10px}.typing-indicator p{color:#8293a2;font-style:italic;letter-spacing:.1px}
