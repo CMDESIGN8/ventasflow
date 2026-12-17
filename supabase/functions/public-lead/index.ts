@@ -19,7 +19,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}
 const pairCategory = (value?: string) => ['shipping', 'payments', 'hours', 'pricing', 'product', 'brands'].includes(value || '') ? (value === 'brands' ? 'product' : value!) : 'general'
 function extractBuyerSignals(messages: Array<{direction?: string; body?: string}> = []) {
   const profile: Record<string, string[]> = {
-    products: [], brands: [], models: [], sports: [], colors: [], sizes: [], categories: [],
+    products: [], brands: [], models: [], sports: [], colors: [], sizes: [], categories: [], budgets: [], purchase_intents: [], quantities: [],
   }
   const add = (key: string, value?: string) => {
     const clean = value?.trim().replace(/^[,.;:!?\s]+|[,.;:!?\s]+$/g, '')
@@ -55,6 +55,12 @@ function extractBuyerSignals(messages: Array<{direction?: string; body?: string}
     for (const color of colors) if (new RegExp('\\b'+color+'s?\\b','i').test(text)) add('colors', color)
     const sizes = [...raw.matchAll(/\b(?:talle|talles|numero|número)\s*(?:nro\.?\s*)?([0-9]{2}|XXS|XS|S|M|L|XL|XXL|XXXL)\b/gi)].map((m) => m[1].toUpperCase())
     for (const size of sizes) add('sizes', size)
+    const budgets = [...raw.matchAll(/\b(?:presupuesto|hasta|aproximadamente|aprox\.?|alrededor de)\s*(?:de|:)?\s*\$?\s*([0-9][0-9.,]*)/gi)].map((m) => 'ARS ' + m[1])
+    for (const budget of budgets) add('budgets', budget)
+    if (/\b(quiero comprar|voy a comprar|me interesa comprar|estoy buscando|busco para comprar)\b/i.test(text)) add('purchase_intents', 'Compra activa')
+    else if (/\b(estoy comparando|comparar|viendo opciones|averiguando)\b/i.test(text)) add('purchase_intents', 'Comparando opciones')
+    const quantities = [...raw.matchAll(/\b([1-9][0-9]?)\s*(pares|unidades|productos|remeras|camisetas|botines|zapatillas)\b/gi)].map((m) => m[1] + ' ' + m[2])
+    for (const quantity of quantities) add('quantities', quantity)
   }
   return Object.fromEntries(Object.entries(profile).filter(([, values]) => values.length)) as Record<string, string[]>
 }
