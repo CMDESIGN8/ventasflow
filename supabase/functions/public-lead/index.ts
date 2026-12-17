@@ -328,7 +328,12 @@ Deno.serve(async (req) => {
           ? '¿Qué marcas tienen disponibles de ' + slots.producto + '?'
           : category === 'pricing'
             ? '¿Qué precio tiene ' + productContext + '?'
-            : '¿Qué disponibilidad tienen de ' + productContext + '?' + (slots.talle ? ' El comprador busca talle ' + slots.talle + '.' : '')
+            : '¿Qué disponibilidad tienen de ' + productContext + '?' +
+              (slots.talle || slots.color
+                ? ' El comprador busca' + (slots.talle ? ' talle ' + slots.talle : '') +
+                  (slots.talle && slots.color ? ' y' : '') +
+                  (slots.color ? ' color ' + slots.color : '') + '.'
+                : '')
         : message
       // No crear otra fila si esta misma consulta ya está esperando respuesta
       // o revisión. También compacta duplicados históricos exactos.

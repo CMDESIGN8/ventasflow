@@ -186,6 +186,7 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
   }
   if (slots.color || slots.talle) return '¡Sí! Tenemos disponible: ' + available.slice(0, 4).map(render).join('; ') + '.';
   const variants = [...new Set(available.map(row => [row.color, row.size ? 'talle ' + row.size : ''].filter(Boolean).join(' · ')).filter(Boolean))];
+  if (!variants.length) return 'Tenemos ' + slots.producto + ' registrado, pero todavía no hay talles o colores detallados cargados. ¿Qué talle o color estás buscando?';
   return 'Tenemos ' + slots.producto + ' disponible. Variantes cargadas: ' + variants.slice(0, 6).join(', ') + '. ¿Qué talle o color estás buscando?';
 }
 
@@ -219,7 +220,16 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       continue
     }
     const stock = ['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, slots, inventory) : ''
-    const answer = stock || await lookup(intent, message, slots, facts, config, search, today)
+    // When this business has inventory for the requested product/brand, an
+    // unconfirmed size or color must not be answered with a generic knowledge pair.
+    const productKey = normalize(slots.producto || '').replace(/s$/, '');
+    const hasRelevantInventory = Boolean(slots.producto) && inventory.some((row) =>
+      Number(row.quantity) >= 0 &&
+      (normalize(row.product_name).includes(productKey) || productKey.includes(normalize(row.product_name).replace(/s$/, ''))) &&
+      (!slots.marca || normalize(row.brand || '') === normalize(slots.marca))
+    );
+    const needsExactVariant = intent === 'product' && Boolean(slots.talle || slots.color) && (hasRelevantInventory || Boolean(slots.marca)) && !stock;
+    const answer = stock || (needsExactVariant ? '' : await lookup(intent, message, slots, facts, config, search, today))
     if (answer) answers.push(answer)
     else missing.push(intent)
   }
