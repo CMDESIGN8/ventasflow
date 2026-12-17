@@ -344,5 +344,5 @@ Deno.serve(async (req) => {
     console.error('Public chat reply persistence failed:', saveError?.message || 'Reply not saved')
     return json({ error: 'Tu mensaje quedó registrado, pero no pudimos preparar la respuesta.' }, 500)
   }
-  return json({ ok: true, conversationId: ingested?.conversation_id, reply })
+  return json({ ok: true, conversationId: ingested?.conversation_id, reply, replyParts: Array.isArray(saved?.reply_parts) ? saved.reply_parts : [reply] })
 })
