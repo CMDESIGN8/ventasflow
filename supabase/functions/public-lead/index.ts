@@ -120,6 +120,7 @@ function detectIntent(value: string): 'shipping'|'payments'|'hours'|'pricing'|'p
     .replace(/\b(prezio|presio|presioos)\b/g, 'precio')
     .replace(/\b(pagosss?|pgao)\b/g, 'pago')
     .replace(/\b(horaro|orario)\b/g, 'horario')
+  if (/\b(precio|precios|cuanto|cuesta|sale|valor|vale|presupuesto)\b/.test(text) && !/\b(stock|disponible|talle|talles)\b/.test(text)) return 'pricing'
   if (/\b(envio|envios|delivery|entrega|domicilio|despacho|retirar|retiro|localidad|zona)\b/.test(text)) return 'shipping'
   if (/\b(pago|pagar|tarjeta|transferencia|efectivo|cuotas|mercado pago|uala|debito|credito)\b/.test(text)) return 'payments'
   if (/\b(horario|abren|abierto|cierran|atienden|hora|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(text)) return 'hours'
