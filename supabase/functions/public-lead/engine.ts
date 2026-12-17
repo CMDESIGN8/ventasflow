@@ -175,9 +175,21 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
     if (answer) answers.push(answer)
     else missing.push(intent)
   }
-  if (missing.length) {
-    const what = missing.map((i) => LABEL[i]).join(' y ')
+  // Una respuesta compuesta puede cubrir más de una intención aunque la
+  // búsqueda la haya encontrado bajo una sola categoría (p. ej. precio y talles).
+  const covered = (category: string) => {
+    const combined = normalize(answers.join(' '))
+    if (category === 'pricing') return /\\b(precio|cuesta|cuestan|sale|salen|valor)\\b/.test(combined) || /\\$\\s?\\d/.test(answers.join(' '))
+    if (category === 'product') return /\\b(talles?|stock|disponible|disponibilidad)\\b/.test(combined)
+    if (category === 'shipping') return /\\b(envio|envios|entrega|retiro)\\b/.test(combined)
+    if (category === 'payments') return /\\b(pago|pagos|transferencia|tarjeta|efectivo)\\b/.test(combined)
+    if (category === 'hours') return /\\b(horario|horarios|atienden|atencion)\\b/.test(combined)
+    return false
+  }
+  const unresolved = missing.filter((category) => !covered(category))
+  if (unresolved.length) {
+    const what = unresolved.map((i) => LABEL[i]).join(' y ')
     answers.push(say(`Sobre ${what} tengo que consultarlo. Ya lo dejé anotado para que te respondan por acá.`, `Debemos consultar sobre ${what}. Quedó registrado para que le respondan por aquí.`))
   }
-  return done([...new Set(answers)].join('\n'), missing.map((category) => ({ category })))
+  return done([...new Set(answers)].join('\n'), unresolved.map((category) => ({ category })))
 }
