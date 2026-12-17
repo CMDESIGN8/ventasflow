@@ -144,7 +144,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
   return approved()
 }
 
-const LABEL: Record<string, string> = { brands: 'las marcas disponibles', pricing: 'el precio', brands: 'las marcas disponibles', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
+const LABEL: Record<string, string> = { brands: 'las marcas disponibles', pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
 
 export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; tone?: string; today: string }) {
   const { message, messages, facts, config, search, today } = input
