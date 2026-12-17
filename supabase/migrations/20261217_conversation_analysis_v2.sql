@@ -109,24 +109,24 @@ begin
     v_category := null;
     v_title := null;
 
-    if v_msg.body ~* '\\m(aceptamos|acepta|recibimos|se puede pagar|pod[eé]s pagar|puede pagar)\\M'
-       and v_msg.body ~* '\\m(transferencia|efectivo|d[eé]bito|cr[eé]dito|mercado pago|modo|uala)\\M' then
+    if v_msg.body ~* '\m(aceptamos|acepta|recibimos|se puede pagar|pod[eé]s pagar|puede pagar)\M'
+       and v_msg.body ~* '\m(transferencia|efectivo|d[eé]bito|cr[eé]dito|mercado pago|modo|uala)\M' then
       v_category := 'payments';
       v_title := 'Medios de pago mencionados';
-    elsif v_msg.body ~* '\\m(env[ií]os|env[ií]o|delivery|entrega a domicilio|despachamos|retiro por|retirar por)\\M'
-       and v_msg.body ~* '\\m(hacemos|tenemos|ofrecemos|realizamos|disponible|disponibles|s[ií])\\M' then
+    elsif v_msg.body ~* '\m(env[ií]os|env[ií]o|delivery|entrega a domicilio|despachamos|retiro por|retirar por)\M'
+       and v_msg.body ~* '\m(hacemos|tenemos|ofrecemos|realizamos|disponible|disponibles|s[ií])\M' then
       v_category := 'shipping';
       v_title := 'Entrega o retiro mencionado';
-    elsif v_msg.body ~* '\\m(horario|abrimos|abierto|abiertos|cerramos|atendemos)\\M'
-       and v_msg.body ~* '\\m(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hs|horas|am|pm)\\M' then
+    elsif v_msg.body ~* '\m(horario|abrimos|abierto|abiertos|cerramos|atendemos)\M'
+       and v_msg.body ~* '\m(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|hs|horas|am|pm)\M' then
       v_category := 'hours';
       v_title := 'Horario de atención mencionado';
-    elsif v_msg.body ~* '\\m(precio|precios|sale|cuesta|cuestan|valor|valen)\\M'
-       and v_msg.body ~* '([$]|\\m(ars|pesos)\\M|[0-9]{2,})' then
+    elsif v_msg.body ~* '\m(precio|precios|sale|cuesta|cuestan|valor|valen)\M'
+       and v_msg.body ~* '([$]|\m(ars|pesos)\M|[0-9]{2,})' then
       v_category := 'pricing';
       v_title := 'Precio mencionado';
-    elsif v_msg.body ~* '\\m(tenemos|hay stock|disponible|disponibles|trabajamos con|vendemos)\\M'
-       and v_msg.body ~* '\\m(producto|productos|modelo|modelos|talle|talles|color|colores|stock)\\M' then
+    elsif v_msg.body ~* '\m(tenemos|hay stock|disponible|disponibles|trabajamos con|vendemos)\M'
+       and v_msg.body ~* '\m(producto|productos|modelo|modelos|talle|talles|color|colores|stock)\M' then
       v_category := 'product';
       v_title := 'Producto o disponibilidad mencionada';
     end if;
