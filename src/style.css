@@ -296,3 +296,11 @@
  .pending-question-footer{align-items:stretch;flex-direction:column}
  .pending-question-footer .primary-btn{width:100%;justify-content:center}
 }
+
+
+.pending-config-notice{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 16px;padding:14px 16px;border:1px solid #dcebe6;border-radius:11px;background:#f5faf8}
+.pending-config-notice>div{min-width:0}
+.pending-config-notice b{display:block;color:#31534a;font-size:11px;font-weight:800}
+.pending-config-notice p{margin:5px 0 0;color:#748b83;font-size:10px;line-height:1.55}
+.pending-config-notice .outline-btn{flex:0 0 auto;min-height:36px;padding:0 12px;font-size:10px}
+@media(max-width:640px){.pending-config-notice{align-items:stretch;flex-direction:column}.pending-config-notice .outline-btn{width:100%;justify-content:center}}
