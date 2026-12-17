@@ -22,6 +22,10 @@ alter table public.messages
 create index if not exists idx_messages_business_author_received
   on public.messages (business_id, author, received_at, id);
 
+-- Human handoff state must exist before column-scoped grants and functions reference it.
+alter table public.conversations
+  add column if not exists human_takeover boolean not null default false;
+
 -- Extend the existing column-scoped inbox grants; do not expose provider payloads.
 grant select (author) on table public.messages to authenticated;
 grant select (human_takeover) on table public.conversations to authenticated;
@@ -613,9 +617,6 @@ grant execute on function public.save_public_chat_reply(text,uuid,text) to servi
 
 -- Human handoff: once the merchant replies in the web inbox, automation pauses
 -- until the merchant explicitly returns the conversation to Lupi.
-alter table public.conversations
-  add column if not exists human_takeover boolean not null default false;
-
 create or replace function public.set_web_chat_human_takeover(
   p_business_id uuid, p_conversation_id uuid, p_enabled boolean
 ) returns jsonb
