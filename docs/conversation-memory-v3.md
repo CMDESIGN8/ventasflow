@@ -42,5 +42,5 @@ Para un proyecto nuevo, ejecutar primero `supabase/schema.sql` y después las mi
 - No usa OpenAI ni otro proveedor externo de IA.
 - La búsqueda recupera respuestas aprobadas parecidas; no comprende semánticamente cualquier frase.
 - Si la similitud no supera el umbral, Lupi no inventa una respuesta: crea una pregunta pendiente.
-- Precios y stock no deben quedar como respuestas permanentes aprendidas de chats. Deben venir de un catálogo con vigencia.
+- El extractor no aprende precios ni stock como hechos comerciales permanentes. Las respuestas aprobadas de producto/talle/stock/precio vencen a las 24 horas; el siguiente paso es conectarlas a un catálogo estructurado con vigencia.
 - Los mensajes outbound antiguos quedan como `unknown` porque la base no permite distinguir retrospectivamente bot y humano con certeza. Se pueden revisar y reclasificar manualmente si se necesita volver a analizarlos.
