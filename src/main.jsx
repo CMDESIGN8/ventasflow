@@ -241,7 +241,7 @@ function PublicForm({slug}) {
    </header>
    <div className="public-chat-thread" ref={scrollRef}>
     <div className="chat-day-label">HOY</div>
-    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 ¿Qué estás buscando? Contame con confianza y vemos cómo ayudarte.</p><small>Ahora</small></div></div>
+    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Mi nombre es Lupi, representante de {businessName||'este comercio'}. ¿Con quién tengo el gusto?</p><small>Ahora · Asistente virtual</small></div></div>
     {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':' · Asistente virtual'}</small></div></div>)}
    </div>
    {error&&<div className="public-chat-error" role="alert">{error}</div>}
