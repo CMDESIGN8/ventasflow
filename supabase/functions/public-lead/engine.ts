@@ -106,7 +106,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
       const candidates = await search(q, intent)
       const hit = candidates.find((a) => {
         const source = normalize((a.question || '') + ' ' + (a.answer || ''))
-        return a.answer && a.category === intent && Number(a.score) >= 0.48 && fits(source, slots, strict) &&
+        return a.answer && (a.category === intent || (intent === 'brands' && a.category === 'product')) && Number(a.score) >= 0.48 && fits(source, slots, strict) &&
           (intent !== 'shipping' || !slots.zona || source.includes(slots.zona))
       })
       if (hit) return hit.answer!.trim()
@@ -141,7 +141,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
   return approved()
 }
 
-const LABEL: Record<string, string> = { pricing: 'el precio', brands: 'las marcas disponibles', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
+const LABEL: Record<string, string> = { brands: 'las marcas disponibles', pricing: 'el precio', brands: 'las marcas disponibles', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
 
 export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; tone?: string; today: string }) {
   const { message, messages, facts, config, search, today } = input
