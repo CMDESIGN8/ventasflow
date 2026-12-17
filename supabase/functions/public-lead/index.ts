@@ -139,6 +139,11 @@ function hasVariantMismatch(query: string, candidate: string) {
   const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
   return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
 }
+function hasProductMismatch(query: string, candidate: string) {
+  const requested = productMention(query)
+  const stored = productMention(candidate)
+  return Boolean(requested && stored && normalize(requested) !== normalize(stored))
+}
 function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = [], approvedAnswer = '') {
   const text = normalize(input)
   const product = findProductContext(input, messages)
@@ -267,7 +272,7 @@ Deno.serve(async (req) => {
     })
     if (answerError) console.error('Approved answer search failed:', answerError.message)
     const best = Array.isArray(answers) ? answers.find((item: {score?: number; question?: string; answer?: string}) =>
-      Number(item.score || 0) >= 0.48 && item.answer && !hasVariantMismatch(message, item.question || '')
+      Number(item.score || 0) >= 0.48 && item.answer && item.category === intent && !hasVariantMismatch(message, (item.question || '') + ' ' + (item.answer || '')) && !hasProductMismatch(message, item.question || '')
     ) : null
     if (best) approvedAnswer = String(best.answer)
   }
