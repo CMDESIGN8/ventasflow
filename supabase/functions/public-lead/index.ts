@@ -361,7 +361,8 @@ Deno.serve(async (req) => {
         continue
       }
       const { error } = await supabase.rpc('create_pending_chat_question', {
-        p_slug: slug, p_session_id: sessionId, p_question: pendingQuestion, p_category: category,
+        p_slug: slug, p_session_id: sessionId, p_question: message,
+        p_category: category, p_context_question: pendingQuestion,
       })
       if (error) console.error('Could not create pending question:', error.message)
     }
