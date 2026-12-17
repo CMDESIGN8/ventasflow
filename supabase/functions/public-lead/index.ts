@@ -40,7 +40,7 @@ function extractContact(value: string, priorMessages: Array<{direction?: string;
 }
 function productMention(value: string) {
   const text = normalize(value)
-  const match = text.match(/\b(zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|botines?|pantalones?|buzos?|camperas?|mochilas?|gorras?|productos?|servicios?)\b(?:\s+(?:blancas?|blancos?|negras?|negros?|azules?|rojas?|verdes?|grises?|deportivas?|deportivos?|urbanas?|urbanos?)){0,3}/)
+  const match = text.match(/\b(zapatos?|zapatillas?|zapas|remeras?|camisetas?|musculosas?|shorts?|medias?|botines?|pantalones?|buzos?|camperas?|mochilas?|gorras?|productos?|servicios?)\b(?:\s+(?:blancas?|blancos?|negras?|negros?|azules?|rojas?|verdes?|grises?|deportivas?|deportivos?|urbanas?|urbanos?)){0,3}/)
   if (!match) return ''
   return match[0].replace(/\b(productos?|servicios?)\b/g, '').trim()
 }
@@ -167,7 +167,10 @@ Deno.serve(async (req) => {
     p_slug: slug, p_session_id: sessionId, p_query: message,
   })
   if (contextError) console.error('Public chat context lookup failed:', contextError.message)
-  const conversationMessages = Array.isArray(context?.customer_history) ? context.customer_history : (Array.isArray(context?.messages) ? context.messages : [])
+  const currentMessages = Array.isArray(context?.messages) ? context.messages : []
+  const customerHistory = Array.isArray(context?.customer_history) ? context.customer_history : currentMessages
+  const conversationMessages = customerHistory.length ? customerHistory : currentMessages
+  const hasPreviousCustomerHistory = customerHistory.length > currentMessages.length
   let reply = buildContextualReply(
     message,
     conversationMessages,
@@ -178,9 +181,22 @@ Deno.serve(async (req) => {
   const isGreetingOrThanks = /^(hola|holi|buen dia|buenas|buenas tardes|buenas noches|que tal|hey|hello|gracias|muchas gracias|genial gracias|dale gracias)$/.test(normalizedMessage)
   if (ingested?.identity_conflict) {
     reply = 'Veo que el teléfono y el email podrían corresponder a registros distintos. Para no mezclar consultas, ¿me confirmás cuál de esos datos querés usar para identificarte?'
-  } else if (ingested?.identified) {
-    if (contact.name) reply += ' ¡Gracias, ' + contact.name + '! Ya dejé tu consulta asociada a tus datos. 😊'
-    else if (contact.email || contact.phone) reply += ' ¡Perfecto! Ya asocié esta consulta a tus datos para que el comercio pueda retomarla. 😊'
+  } else if (ingested?.identified && (contact.email || contact.phone)) {
+    const rememberedProduct = findProductContext(message, conversationMessages)
+    if (hasPreviousCustomerHistory && rememberedProduct) {
+      reply = '¡Qué bueno tenerte de nuevo! 😊 Ya te asocié con tu consulta anterior por ' + rememberedProduct + '. ¿Seguimos con eso?'
+    } else if (rememberedProduct) {
+      reply = '¡Perfecto! Ya quedó asociada tu consulta por ' + rememberedProduct + ' a tus datos. ¿Querés que avancemos con el talle, modelo o disponibilidad?'
+    } else if (hasPreviousCustomerHistory) {
+      reply = '¡Qué bueno tenerte de nuevo! 😊 Ya recuperé el contexto de tu consulta anterior. ¿Querés continuar con eso o consultar algo nuevo?'
+    } else {
+      reply = '¡Perfecto! Ya asocié esta consulta a tus datos. 😊 ¿Qué estás buscando hoy?'
+    }
+  } else if (ingested?.identified && contact.name) {
+    const rememberedProduct = findProductContext(message, conversationMessages)
+    reply = rememberedProduct
+      ? '¡Gracias, ' + contact.name + '! 😊 Ya dejé asociada tu consulta por ' + rememberedProduct + '. ¿Qué más te gustaría saber?'
+      : '¡Gracias, ' + contact.name + '! 😊 Ya dejé tu consulta asociada a tus datos.'
   } else if (ingested?.has_name && !ingested?.has_contact) {
     const displayName = contact.name || String(ingested?.customer_name || '')
     reply = '¡Gracias' + (displayName ? ', ' + displayName : '') + '! 😊 Para que puedan responderte, ¿preferís dejar un teléfono o un email de contacto?'
