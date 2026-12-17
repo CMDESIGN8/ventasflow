@@ -92,7 +92,8 @@ function extractContact(value: string, priorMessages: Array<{direction?: string;
   // "soy de Lanús" no es un nombre.
   if (name) name = name.split(/\s+(?:de|del|y)\s+/i)[0]
   if (name && /^(de|del|un|una|el|la)(\s|$)/i.test(name)) name = null
-  return { name, phone, email }
+  const invalidEmail = value.includes('@') && !email
+  return { name, phone, email, invalidEmail }
 }
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { status: 200, headers: corsHeaders })
@@ -300,6 +301,8 @@ Deno.serve(async (req) => {
   const onlyContact = Boolean(contact.name || contact.email || contact.phone) && !isQuestion(message) && !intentsOf(message).length
   if (ingested?.identity_conflict) {
     reply = 'El teléfono y el email parecen de registros distintos. ¿Cuál querés que usemos?'
+  } else if (contact.invalidEmail && !ingested?.has_contact) {
+    reply = 'Ese email parece estar incompleto. ¿Podés revisarlo o dejarme un teléfono para que podamos responderte?'
   } else if (onlyContact) {
     reply = !ingested?.has_name ? 'Perfecto, ya tengo tu contacto. ¿Me decís tu nombre?'
       : !ingested?.has_contact ? 'Gracias. ¿Me dejás un teléfono o email para responderte?'
