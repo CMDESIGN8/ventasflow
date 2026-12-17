@@ -267,10 +267,15 @@ Deno.serve(async (req) => {
   const inboundSinceContactPrompt = previousMessages.slice(lastContactPromptIndex + 1)
     .filter((item: { direction?: string }) => item.direction === 'inbound').length + 1
   const contactPromptDue = lastContactPromptIndex < 0 || inboundSinceContactPrompt >= 2
+  const { data: inventoryRows, error: inventoryError } = await supabase.from('business_inventory')
+    .select('product_name,category,brand,model,color,size,price,quantity')
+    .eq('business_id', context.business_id)
+    .limit(2000)
+  if (inventoryError) console.error('Inventory lookup failed:', inventoryError.message)
   const result = await decide({
     message,
     messages: Array.isArray(context.messages) ? context.messages : [],
-    facts: Array.isArray(context.knowledge) ? context.knowledge : [],
+    facts: Array.isArray(context.knowledge) ? context.knowledge : [],\n    inventory: Array.isArray(inventoryRows) ? inventoryRows : [],
     config: settings as Config,
     tone: String(context.chat_tone || 'cercano'),
     today: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date()),
