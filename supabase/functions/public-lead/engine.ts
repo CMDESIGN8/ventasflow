@@ -49,6 +49,8 @@ export function slotsOf(messages: Msg[]): Slots {
     }
     const color = text.match(COLOR)?.[0]
     if (color) slots.color = color
+    const brand = m.body.match(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/i)?.[1]
+    if (brand) slots.marca = brand.trim()
     const talle = text.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
     if (talle) slots.talle = talle
     const zona = text.match(/\b(?:soy de|estoy en|vivo en|(?:envios?|envian|mandan|llegan) (?:a|hasta))\s+([a-z]{3,}(?: [a-z]{3,})?)/)?.[1]
@@ -216,7 +218,8 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       answers.push(say('¿De qué producto me hablás?', '¿Sobre qué producto consulta?'))
       continue
     }
-    const stock = ['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, slots, inventory) : ''\n    const answer = stock || await lookup(intent, message, slots, facts, config, search, today)
+    const stock = ['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, slots, inventory) : ''
+    const answer = stock || await lookup(intent, message, slots, facts, config, search, today)
     if (answer) answers.push(answer)
     else missing.push(intent)
   }
