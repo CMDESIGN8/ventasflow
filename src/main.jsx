@@ -236,6 +236,7 @@ function PublicForm({slug}) {
   }catch{return crypto.randomUUID()}
  });
  const [conversationStarted,setConversationStarted]=useState(false);
+ const [humanTakeover,setHumanTakeover]=useState(false);
  const scrollRef=React.useRef(null);
  useEffect(()=>{
   let active=true;
@@ -245,7 +246,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
-    if(active){setBusinessName(data.businessName||'');setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
+    if(active){setBusinessName(data.businessName||'');setHumanTakeover(Boolean(data.humanTakeover));setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
    }catch(err){if(active)setError(err.message||'No pudimos cargar el comercio.')}
    finally{if(active)setLoading(false)}
   })();
@@ -260,7 +261,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     if(!response.ok)return;
     const data=await response.json().catch(()=>({}));
-    if(active&&Array.isArray(data.messages))setSentMessages(data.messages);
+    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setHumanTakeover(Boolean(data.humanTakeover))}
    }catch{}
   };
   const timer=window.setInterval(refresh,4000);
@@ -277,6 +278,7 @@ function PublicForm({slug}) {
    });
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'No pudimos guardar tu mensaje. Intentá nuevamente.');
+   setHumanTakeover(Boolean(data.humanTakeover));
    await new Promise(resolve=>window.setTimeout(resolve,450));
    const time=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
    setSentMessages(prev=>[
@@ -294,14 +296,14 @@ function PublicForm({slug}) {
   <div className="public-chat-shell">
    <header className="public-chat-header">
     <div className="public-chat-avatar">{(businessName||'C').slice(0,1).toUpperCase()}</div>
-    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Asistente virtual · Canal de consultas</span></div>
+    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Asistente virtual{humanTakeover?' · Atención humana activa':''} · Canal de consultas</span></div>
     <span className="public-chat-brand">VENTA FLOW</span>
    </header>
    <div className="public-chat-thread" ref={scrollRef}>
     <div className="chat-day-label">HOY</div>
     <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Mi nombre es Lupi, representante de {businessName||'este comercio'}. ¿En qué puedo ayudarte hoy?</p><small>Ahora · Asistente virtual</small></div></div>
     {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':' · Asistente virtual'}</small></div></div>)}
-    {busy&&<div className="public-chat-row"><div className="public-chat-bubble merchant typing-indicator"><p>Lupi está escribiendo…</p></div></div>}
+    {busy&&<div className="public-chat-row"><div className="public-chat-bubble merchant typing-indicator"><p>{humanTakeover?'El comercio está atendiendo tu consulta…':'Lupi está escribiendo…'}</p></div></div>}
    </div>
    {error&&<div className="public-chat-error" role="alert">{error}</div>}
    <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
