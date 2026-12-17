@@ -173,6 +173,11 @@ function compactConfiguredReply(input: string, field: string, raw: string) {
     if (/(cu[aá]nto cuesta|costo|cu[aá]ndo llega|demora|llega)/.test(text)) parts.push('¿A qué localidad o código postal sería?')
     return parts.join(' ')
   }
+  if (bullets.length) {
+    const intro = lines.find(line => !/^[-•*]/.test(line) && /[.!?]$/.test(line)) || ''
+    const summary = [intro, ...bullets.slice(0, 3).map(item => '• ' + item)].filter(Boolean).join(' ')
+    if (summary.length <= 420) return summary
+  }
   const clean = content.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim()
   const sentences = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(item => item.trim()).filter(Boolean) || [clean]
   let reply = sentences.slice(0, 2).join(' ')
@@ -221,8 +226,8 @@ function buildContextualReply(input: string, messages: Array<{direction?: string
     return product ? '¡Hola de nuevo! 😊 Seguimos con ' + product + '. ¿Qué querías saber?' : '¡Hola! 😊 ¿Qué estás buscando? Contame y vemos cómo ayudarte.'
   }
   if (/^(gracias|muchas gracias|genial gracias|dale gracias)$/.test(text)) return '¡De nada! 😊 Cuando quieras, seguimos.'
-  if (knowledge?.content) return String(knowledge.content).trim().replace(/^sí,\s*te cuento:\s*/i, '')
-  if (approvedAnswer) return approvedAnswer.trim().replace(/^sí,\s*te cuento:\s*/i, '')
+  if (knowledge?.content) return compactConfiguredReply(input, 'knowledge', String(knowledge.content).trim().replace(/^sí,\s*te cuento:\s*/i, ''))
+  if (approvedAnswer) return compactConfiguredReply(input, 'approved', approvedAnswer.trim().replace(/^sí,\s*te cuento:\s*/i, ''))
   if (has('precio', 'precios', 'cuanto sale', 'cuanto cuesta', 'valor', 'sale?') || /\bcuanto\b/.test(text)) {
     return product ? 'Dale, por ' + product + '. No tengo un precio confirmado en la información del comercio y prefiero no inventarte uno. ¿Querés que deje esta consulta para que te lo confirmen?' : 'Sí, te averiguo eso. ¿De qué producto o modelo querés saber el precio?'
   }
