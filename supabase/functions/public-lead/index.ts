@@ -24,8 +24,10 @@ function extractContact(value: string, priorMessages: Array<{direction?: string;
   const phoneDigits = phoneMatch?.[0].replace(/\D/g, '') || ''
   const phone = phoneDigits.length >= 8 && phoneDigits.length <= 16 ? phoneDigits : null
   let name: string | null = null
+  const greetingName = value.match(/^\s*(?:hola|buenas)\s+([a-záéíóúüñ]+)(?:[,!?.\s]+(?:mi nombre|un gusto|mucho gusto))/i)
   const explicit = value.match(/\b(?:me llamo|mi nombre es|soy|nombre es)\s+([a-záéíóúüñ]+(?:\s+[a-záéíóúüñ]+){0,3})/i)
-  if (explicit) name = explicit[1].trim()
+  if (greetingName) name = greetingName[1].trim()
+  else if (explicit) name = explicit[1].trim()
   const lastAssistant = [...priorMessages].reverse().find((item) => item.direction === 'outbound')?.body || ''
   const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre/i.test(normalize(lastAssistant))
   if (!name && waitingForName && !email && !phone) {
@@ -54,14 +56,39 @@ function findProductContext(input: string, messages: Array<{direction?: string; 
   }
   return ''
 }
-function findKnowledge(query: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
-  const context = normalize([query, ...messages.slice(-8).map((m) => m.body || '')].join(' '))
-  const tokens = [...new Set(context.split(' ').filter((word) => word.length >= 4))]
+function findKnowledge(query: string, _messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
+  // Match the current request first. Old turns provide conversational context,
+  // but must never make a different product variant look like a match.
+  const current = normalize(query);
+  const words = [...new Set(current.split(' ').filter((word) => word.length >= 3 && !['que','por','para','con','una','uno','del','las','los','y','hay','tenes','tienen'].includes(word)))];
+  const variantGroups: Record<string, string[]> = {
+    white: ['blanco','blanca','blancos','blancas'],
+    black: ['negro','negra','negros','negras','nergos','nergros'],
+    blue: ['azul','azules'],
+    red: ['rojo','roja','rojos','rojas'],
+    green: ['verde','verdes'],
+    grey: ['gris','grises'],
+  };
+  const requestedVariant = Object.entries(variantGroups).find(([, variants]) => variants.some((variant) => words.includes(variant)))?.[0] || null;
+  const productWords = words.filter((word) => /^(zapato|zapatos|zapatilla|zapatillas|zapa|zapas|remera|remeras|camiseta|camisetas|musculosa|musculosas|short|shorts|media|medias|botin|botines|pantalon|pantalones|buzo|buzos|campera|camperas|mochila|mochilas|gorra|gorras)$/.test(word));
+
   const ranked = facts.map((fact) => {
-    const haystack = normalize([fact.title, fact.content, fact.normalized_key, fact.category].join(' '))
-    return { fact, score: tokens.reduce((sum, token) => sum + (haystack.includes(token) ? 1 : 0), 0) }
-  }).filter((item) => item.score > 0).sort((a, b) => b.score - a.score)
-  return ranked[0]?.fact || null
+    const haystack = normalize([fact.title, fact.content, fact.normalized_key, fact.category].join(' '));
+    const candidateWords = haystack.split(' ');
+    const candidateVariant = Object.entries(variantGroups).find(([, variants]) => variants.some((variant) => candidateWords.includes(variant)))?.[0] || null;
+
+    // A requested color/variant must match explicitly. Never answer a black
+    // product question with a white-product fact (or vice versa).
+    if (requestedVariant && candidateVariant !== requestedVariant) return { fact, score: -1 };
+    const productMatches = productWords.length === 0 || productWords.some((word) => candidateWords.includes(word));
+    if (!productMatches) return { fact, score: -1 };
+
+    const matched = words.filter((word) => candidateWords.includes(word)).length;
+    const score = matched + (productWords.length && productMatches ? 4 : 0) + (requestedVariant && candidateVariant === requestedVariant ? 5 : 0);
+    return { fact, score };
+  }).filter((item) => item.score >= (requestedVariant || productWords.length ? 5 : 2))
+    .sort((a, b) => b.score - a.score);
+  return ranked[0]?.fact || null;
 }
 function buildContextualReply(input: string, messages: Array<{direction?: string; body?: string}> = [], facts: Array<Record<string, string>> = []) {
   const text = normalize(input)
