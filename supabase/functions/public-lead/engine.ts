@@ -203,7 +203,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
 
   let intents = intentsOf(message)
   // "¿Y en negro?" o "talle 41" retoman la última consulta sobre el producto.
-  if (!intents.length && slots.producto && (COLOR.test(text) && /^y\b/.test(text) || /^(y )?(en )?talle\b/.test(text))) {
+  if (!intents.length && slots.producto && (COLOR.test(text) || /^(y )?(en )?talle\b/.test(text))) {
     intents = [[...history].slice(0, -1).reverse().flatMap((m) => m.direction === 'inbound' ? intentsOf(m.body || '') : []).find((i) => i === 'pricing' || i === 'product') || 'product']
   }
   if (!intents.length) {
