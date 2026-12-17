@@ -160,8 +160,8 @@ function buildContextualReply(input: string, messages: Array<{direction?: string
     return product ? '¡Hola de nuevo! 😊 Seguimos con ' + product + '. ¿Qué querías saber?' : '¡Hola! 😊 ¿Qué estás buscando? Contame y vemos cómo ayudarte.'
   }
   if (/^(gracias|muchas gracias|genial gracias|dale gracias)$/.test(text)) return '¡De nada! 😊 Cuando quieras, seguimos.'
-  if (knowledge?.content) return 'Sí, te cuento: ' + String(knowledge.content).trim()
-  if (approvedAnswer) return 'Sí, te cuento: ' + approvedAnswer.trim()
+  if (knowledge?.content) return String(knowledge.content).trim().replace(/^sí,\s*te cuento:\s*/i, '')
+  if (approvedAnswer) return approvedAnswer.trim().replace(/^sí,\s*te cuento:\s*/i, '')
   if (has('precio', 'precios', 'cuanto sale', 'cuanto cuesta', 'valor', 'sale?') || /\bcuanto\b/.test(text)) {
     return product ? 'Dale, por ' + product + '. No tengo un precio confirmado en la información del comercio y prefiero no inventarte uno. ¿Querés que deje esta consulta para que te lo confirmen?' : 'Sí, te averiguo eso. ¿De qué producto o modelo querés saber el precio?'
   }
