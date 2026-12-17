@@ -399,14 +399,14 @@ Deno.serve(async (req) => {
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
     const inboundTurns = conversationMessages.filter((item: {direction?: string}) => item.direction === 'inbound').length
-    if (!approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
+    if (!configuredReply && !approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
       const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
         p_slug: slug, p_session_id: sessionId, p_question: message, p_category: intent,
       })
       if (pendingError) console.error('Could not create pending chat question:', pendingError.message)
       reply = 'No tengo ese dato confirmado ahora mismo y prefiero no inventarte una respuesta. Ya dejé tu consulta pendiente para que alguien del local te responda por acá. 😊'
     }
-    if (!alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
+    if (!configuredReply && !approvedAnswer && !matchedBusinessFact && !alreadyIdentified && !ingested?.has_name && !alreadyAskedForName && inboundTurns >= 4) {
       reply += ' Y si te parece, ¿me decís tu nombre para que podamos seguir la consulta?'
     }
   }
