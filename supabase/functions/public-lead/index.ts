@@ -151,6 +151,32 @@ Deno.serve(async (req) => {
     })
   }
 
+  // Limpia duplicados históricos de la bandeja: una misma pregunta y
+  // categoría debe tener una sola fila abierta por comercio, aunque haya llegado
+  // desde varias sesiones o antes de activar esta protección.
+  const { data: openQuestions, error: openQuestionsError } = await supabase
+    .from('business_answer_pairs')
+    .select('id,question,category')
+    .eq('business_id', context.business_id)
+    .in('status', ['awaiting_human', 'needs_review'])
+    .order('created_at', { ascending: true })
+  if (openQuestionsError) {
+    console.error('Could not inspect open questions for duplicates:', openQuestionsError.message)
+  } else {
+    const seenQuestions = new Set<string>()
+    const duplicateIds: string[] = []
+    for (const row of openQuestions || []) {
+      const key = `${row.category || 'general'}:${normalize(String(row.question || ''))}`
+      if (seenQuestions.has(key)) duplicateIds.push(row.id)
+      else seenQuestions.add(key)
+    }
+    if (duplicateIds.length) {
+      const { error: cleanupError } = await supabase.from('business_answer_pairs')
+        .update({ status: 'dismissed' }).in('id', duplicateIds)
+      if (cleanupError) console.error('Could not clean historical duplicate questions:', cleanupError.message)
+    }
+  }
+
   // get_public_chat_context reads human_takeover from the same conversation
   // addressed by this session. Do not fall through to the bot after handoff.
   if (context.human_takeover) {
