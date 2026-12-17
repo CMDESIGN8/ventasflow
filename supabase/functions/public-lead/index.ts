@@ -156,19 +156,24 @@ Deno.serve(async (req) => {
   // desde varias sesiones o antes de activar esta protección.
   const { data: openQuestions, error: openQuestionsError } = await supabase
     .from('business_answer_pairs')
-    .select('id,question,category')
+    .select('id,question,category,status')
     .eq('business_id', context.business_id)
     .in('status', ['awaiting_human', 'needs_review'])
     .order('created_at', { ascending: true })
   if (openQuestionsError) {
     console.error('Could not inspect open questions for duplicates:', openQuestionsError.message)
   } else {
-    const seenQuestions = new Set<string>()
-    const duplicateIds: string[] = []
+    const grouped = new Map<string, Array<{ id: string; status: string }>>()
     for (const row of openQuestions || []) {
       const key = `${row.category || 'general'}:${normalize(String(row.question || ''))}`
-      if (seenQuestions.has(key)) duplicateIds.push(row.id)
-      else seenQuestions.add(key)
+      grouped.set(key, [...(grouped.get(key) || []), { id: row.id, status: row.status }])
+    }
+    const duplicateIds: string[] = []
+    for (const rows of grouped.values()) {
+      // Nunca descartar una respuesta que el comercio ya escribió y espera aprobar.
+      const answered = rows.filter((row) => row.status === 'needs_review')
+      const unanswered = rows.filter((row) => row.status === 'awaiting_human')
+      duplicateIds.push(...(answered.length ? unanswered : unanswered.slice(1)).map((row) => row.id))
     }
     if (duplicateIds.length) {
       const { error: cleanupError } = await supabase.from('business_answer_pairs')
@@ -233,7 +238,7 @@ Deno.serve(async (req) => {
       // o revisión. También compacta duplicados históricos exactos.
       const { data: existing, error: lookupError } = await supabase
         .from('business_answer_pairs')
-        .select('id')
+        .select('id,status')
         .eq('business_id', context.business_id)
         .eq('question', message)
         .eq('category', category)
@@ -242,7 +247,11 @@ Deno.serve(async (req) => {
       if (lookupError) {
         console.error('Could not check existing pending question:', lookupError.message)
       } else if (existing?.length) {
-        const duplicateIds = existing.slice(1).map((row: { id: string }) => row.id)
+        const answered = existing.some((row: { status: string }) => row.status === 'needs_review')
+        const duplicateIds = existing
+          .filter((row: { id: string; status: string }, index: number) =>
+            row.status === 'awaiting_human' && (answered || index > 0))
+          .map((row: { id: string }) => row.id)
         if (duplicateIds.length) {
           const { error: cleanupError } = await supabase.from('business_answer_pairs')
             .update({ status: 'dismissed' }).in('id', duplicateIds)
