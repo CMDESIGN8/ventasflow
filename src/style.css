@@ -71,3 +71,20 @@
 .public-chat-success{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px;background:#f7fafb}.success-check{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#e4f7ef;color:#159b79;margin-bottom:16px}.public-chat-success h2{font-size:20px;color:#203149;margin:0 0 9px}.public-chat-success p{font-size:12px;line-height:1.7;color:#8290a0;max-width:340px;margin:0}
 .public-chat-footer{margin-top:16px;font-size:9px;color:#9aa6b2;text-align:center}.public-chat-footer b{color:#728397}
 @media(max-width:600px){.public-chat-page{padding:0;background:#f5f8fa;justify-content:flex-start}.public-chat-shell{width:100%;height:100dvh;min-height:520px;border:0;border-radius:0;box-shadow:none}.public-chat-header{height:68px;flex-basis:68px;padding:0 15px}.public-chat-thread{padding:17px 13px}.public-chat-contact{grid-template-columns:1fr}.public-chat-contact .public-chat-send{grid-column:auto}.public-chat-footer{display:none}}
+
+
+/* VENTA FLOW · Business knowledge workspace */
+.knowledge-layout{grid-template-columns:minmax(300px,.9fr) minmax(0,1.1fr);gap:24px;align-items:start}
+.knowledge-editor,.knowledge-review{min-width:0;padding:26px}
+.knowledge-editor form{display:grid;gap:15px;margin-top:22px}
+.knowledge-editor label{display:grid;gap:8px;margin:0;font-size:10px}
+.knowledge-editor input,.knowledge-editor select,.knowledge-editor textarea{width:100%;min-height:42px;margin:0;border:1px solid #dfe7ed;border-radius:9px;padding:11px 12px;font-size:11px;line-height:1.5;background:#fbfcfd;color:#344257}
+.knowledge-editor textarea{min-height:140px;resize:vertical}
+.knowledge-editor input:focus,.knowledge-editor select:focus,.knowledge-editor textarea:focus{outline:none;border-color:#26aa98;box-shadow:0 0 0 3px #26aa9818;background:#fff}
+.knowledge-editor .primary-btn{min-height:44px;margin-top:5px}
+.knowledge-review>p{margin-bottom:22px}
+.knowledge-item{padding:16px;margin:12px 0 0;border:1px solid #e7edf2;border-radius:11px;background:#fbfcfd}
+.knowledge-item h3{margin:12px 0 7px;font:700 12px Manrope;color:#26364b}
+.knowledge-item>p{margin:0;color:#69788b;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.knowledge-item .qr-actions{margin-top:15px}
+@media(max-width:900px){.knowledge-layout{grid-template-columns:minmax(0,1fr);gap:18px}.knowledge-editor,.knowledge-review{padding:21px}}
