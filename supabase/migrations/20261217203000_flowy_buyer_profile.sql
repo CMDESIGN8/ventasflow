@@ -104,3 +104,43 @@ $$;
 
 revoke all on function public.merge_public_buyer_profile(text,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.merge_public_buyer_profile(text,uuid,jsonb) to service_role;
+
+
+-- Durable per-conversation cadence; unlike a capped message-history window,
+-- this counter keeps working in long conversations.
+alter table public.conversations
+  add column if not exists customer_message_count integer not null default 0;
+
+update public.conversations c
+set customer_message_count = (
+  select count(*)::integer
+  from public.messages m
+  where m.business_id = c.business_id
+    and m.conversation_id = c.id
+    and m.direction = 'inbound'
+    and m.author = 'customer'
+)
+where c.channel = 'web';
+
+create or replace function public.increment_web_customer_message_count()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.direction = 'inbound' and coalesce(new.author, 'customer') = 'customer' then
+    update public.conversations
+    set customer_message_count = customer_message_count + 1
+    where id = new.conversation_id
+      and business_id = new.business_id
+      and channel = 'web';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_increment_web_customer_message_count on public.messages;
+create trigger trg_increment_web_customer_message_count
+after insert on public.messages
+for each row execute function public.increment_web_customer_message_count();
