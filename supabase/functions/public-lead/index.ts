@@ -142,8 +142,8 @@ function hasVariantMismatch(query: string, candidate: string) {
     ['verde','verdes'],['gris','grises'],
   ]
   const q = normalize(query), c = normalize(candidate)
-  const qVariant = groups.find(group => group.some(word => new RegExp('\b'+word+'\b').test(q)))
-  const cVariant = groups.find(group => group.some(word => new RegExp('\b'+word+'\b').test(c)))
+  const qVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(q)))
+  const cVariant = groups.find(group => group.some(word => new RegExp('\\b'+word+'\\b').test(c)))
   return Boolean(qVariant && (!cVariant || qVariant !== cVariant))
 }
 function hasProductMismatch(query: string, candidate: string) {
