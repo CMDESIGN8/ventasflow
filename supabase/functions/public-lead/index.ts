@@ -85,7 +85,7 @@ function findKnowledge(query: string, _messages: Array<{direction?: string; body
     ['envio','envios','envian','entrega','entregan','delivery','despacho','despachan','mandan','mandar','retiro'],
     ['pago','pagos','pagar','tarjeta','transferencia','efectivo','cuotas','mercadopago','mercado'],
     ['horario','horarios','abren','abierto','atienden','atencion','hora','horas'],
-    ['precio','precios','cuesta','cuestan','sale','salen','valor','vale','presupuesto'],
+    ['precio','precios','cuanto','cuesta','cuestan','sale','salen','valor','vale','presupuesto'],
     ['stock','disponible','disponibilidad','talle','talles','color','colores','modelo','modelos'],
   ];
   const queryWords = [...new Set(current.split(' ').filter(word => word.length >= 3))];
