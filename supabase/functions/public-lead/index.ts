@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
         direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
         author: item.author || (item.direction === 'inbound' ? 'customer' : 'unknown'),
       })) : []
-      return json({ businessName: data.name, messages })
+      return json({ businessName: data.name, messages, humanTakeover: Boolean(context?.human_takeover) })
     }
     return json({ businessName: data.name, messages: [] })
   }
