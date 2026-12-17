@@ -266,7 +266,7 @@ Deno.serve(async (req) => {
   const businessFacts = Array.isArray(context?.knowledge) ? context.knowledge : []
   const matchedBusinessFact = findKnowledge(findProductContext(message, conversationMessages) || message, conversationMessages, businessFacts)
   let approvedAnswer = ''
-  if (context?.business_id && intent !== 'general') {
+  if (context?.business_id) {
     const { data: answers, error: answerError } = await supabase.rpc('search_approved_chat_answers', {
       p_business_id: context.business_id, p_query: message, p_category: intent, p_limit: 5,
     })
@@ -318,7 +318,7 @@ Deno.serve(async (req) => {
       normalize([...conversationMessages].reverse().find((item: {direction?: string; body?: string}) => item.direction === 'outbound')?.body || '')
     )
     const inboundTurns = conversationMessages.filter((item: {direction?: string}) => item.direction === 'inbound').length
-    if (!approvedAnswer && !matchedBusinessFact && intent !== 'general' && !ingested?.identity_conflict) {
+    if (!approvedAnswer && !matchedBusinessFact && !ingested?.identity_conflict) {
       const { error: pendingError } = await supabase.rpc('create_pending_chat_question', {
         p_slug: slug, p_session_id: sessionId, p_question: message, p_category: intent,
       })
