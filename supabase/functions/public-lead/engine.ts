@@ -3,7 +3,7 @@ export type Msg = { direction?: string; body?: string }
 export type Fact = { category?: string; title?: string; content?: string }
 export type Config = { profile?: Record<string, unknown>; special_dates?: unknown[] } | null
 export type Search = (query: string, category: string) => Promise<Array<{ score?: number; question?: string; answer?: string; category?: string }>>
-export type Slots = { producto?: string; color?: string; talle?: string; zona?: string; marca?: string }
+export type Slots = { producto?: string; color?: string; colores?: string[]; talle?: string; zona?: string; marca?: string }
 
 export function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
@@ -47,8 +47,15 @@ export function slotsOf(messages: Msg[]): Slots {
       if (slots.producto && root(slots.producto) !== root(producto)) slots = { zona: slots.zona }
       slots.producto = producto
     }
-    const color = text.match(COLOR)?.[0]
-    if (color) slots.color = color
+    const colors = [...text.matchAll(new RegExp(COLOR.source, 'g'))].map((match) => match[0])
+    if (colors.length) {
+      const canonical = (value: string) => {
+        const key = root(value)
+        return ({ azul: 'Azul', negr: 'Negro', blanc: 'Blanco', roj: 'Rojo', verd: 'Verde', gri: 'Gris' } as Record<string, string>)[key] || value
+      }
+      slots.colores = [...new Set([...(slots.colores || []), ...colors.map(canonical)])]
+      slots.color = canonical(colors[0])
+    }
     const brand = m.body.match(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/i)?.[1]
     if (brand) slots.marca = brand.trim()
     const talle = text.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
@@ -169,12 +176,22 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
     const availability = availableSizes.length ? ' Los talles disponibles son: ' + availableSizes.join(', ') + '.' : '';
     return 'Por el momento no tenemos ' + requestedProduct + ' en talle ' + slots.talle + '.' + availability + ' ¿Querés que consultemos si podemos conseguirlo o que te avisemos cuando ingrese?';
   }
-  const exact = slots.color ? bySize.filter(row => norm(row.color) === norm(slots.color)) : bySize;
   const render = (row: InventoryItem) => {
     const details = [row.brand, row.model, row.color, row.size ? 'talle ' + row.size : ''].filter(Boolean).join(' · ');
     const price = row.price != null ? ' · ' + new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Number(row.price)) : '';
     return details + ' (' + row.quantity + ' disp.)' + price;
   };
+  if ((slots.colores?.length || 0) > 1) {
+    const requested = slots.colores || []
+    const available = bySize.filter(row => requested.some(color => norm(color) === norm(row.color)))
+    const missing = requested.filter(color => !bySize.some(row => norm(row.color) === norm(color)))
+    if (missing.length) {
+      const availableText = available.length ? 'Tenemos: ' + available.map(render).join('; ') + '. ' : ''
+      return availableText + 'No tenemos confirmados en ' + missing.join(', ') + ' para ese talle. ¿Querés que consultemos si podemos conseguirlos o que te avisemos cuando ingresen?'
+    }
+    return '¡Sí! Tenemos disponibles: ' + available.map(render).join('; ') + '.'
+  }
+  const exact = slots.color ? bySize.filter(row => norm(row.color) === norm(slots.color)) : bySize;
   if (slots.color && !exact.length) {
     const alternatives = bySize.filter(row => row.color && norm(row.color) !== norm(slots.color));
     if (alternatives.length) return 'En ' + slots.color + ' no tenemos ' + slots.producto + (slots.talle ? ' talle ' + slots.talle : '') + ', pero sí tenemos estas alternativas: ' + alternatives.slice(0, 3).map(render).join('; ') + '. ¿Querés que te muestre alguna?';
@@ -210,7 +227,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const lastAssistantMessage = [...history].slice(0, -1).reverse().find((item) => item.direction === 'outbound')?.body || ''
   const awaitingRestockConfirmation = /quer[eé]s que consultemos|quer[eé]s que te avisemos|consultemos si podemos conseguirlo/i.test(lastAssistantMessage)
   if (awaitingRestockConfirmation && /^(si|si por favor|si quiero|si avisame|si por favor avisame|dale|dale por favor|dale avisame|dale por favor avisame|ok|oka|por favor|me interesa|claro|obvio|avisame|consultalo|consultalo por favor)$/.test(text)) {
-    return done(say('¡Perfecto! Voy a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', slots.color ? 'color ' + slots.color : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
+    return done(say('¡Perfecto! Voy a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', slots.colores?.length ? 'colores ' + slots.colores.join(', ') : slots.color ? 'color ' + slots.color : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
   }
   if (awaitingRestockConfirmation && /^(no|no gracias|mejor no)$/.test(text)) {
     return done(say('¡No hay problema! Si más adelante lo necesitás, escribime.', 'De acuerdo. Quedamos a su disposición.'))

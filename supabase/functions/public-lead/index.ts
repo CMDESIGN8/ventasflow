@@ -305,7 +305,8 @@ Deno.serve(async (req) => {
     if (slots.producto) contextualSignals.products = [slots.producto]
     if (slots.marca) contextualSignals.brands = [slots.marca]
     if (slots.talle) contextualSignals.sizes = [slots.talle]
-    if (slots.color) contextualSignals.colors = [slots.color]
+    if (slots.colores?.length) contextualSignals.colors = slots.colores
+    else if (slots.color) contextualSignals.colors = [slots.color]
     if (Object.keys(contextualSignals).length) {
       const { error: contextualProfileError } = await supabase.rpc('merge_public_buyer_profile', {
         p_slug: slug, p_session_id: sessionId, p_profile: contextualSignals,
@@ -336,7 +337,7 @@ Deno.serve(async (req) => {
     for (const item of result.pending) {
       const category = pairCategory(item.category)
       const slots = result.slots || {}
-      const productContext = [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.color ? 'color ' + slots.color : ''].filter(Boolean).join(' ')
+      const productContext = [slots.producto, slots.marca ? 'marca ' + slots.marca : ''].filter(Boolean).join(' ')
       // Preserve the buyer's product/brand context when the missing detail arrives
       // in a short follow-up such as "talle 41". The merchant needs this context
       // to answer, and the approval trigger uses it to create the right variants.
@@ -346,10 +347,10 @@ Deno.serve(async (req) => {
           : category === 'pricing'
             ? '¿Qué precio tiene ' + productContext + '?'
             : '¿Qué disponibilidad tienen de ' + productContext + '?' +
-              (slots.talle || slots.color
+              (slots.talle || slots.colores?.length || slots.color
                 ? ' El comprador busca' + (slots.talle ? ' talle ' + slots.talle : '') +
-                  (slots.talle && slots.color ? ' y' : '') +
-                  (slots.color ? ' color ' + slots.color : '') + '.'
+                  (slots.talle && (slots.colores?.length || slots.color) ? ' y' : '') +
+                  (slots.colores?.length ? ' colores ' + slots.colores.join(', ') : slots.color ? ' color ' + slots.color : '') + '.'
                 : '')
         : message
       // No crear otra fila si esta misma consulta ya está esperando respuesta
