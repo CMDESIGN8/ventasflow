@@ -145,3 +145,27 @@ test('acepta confirmaciones naturales para consultar un talle faltante', async (
     assert.equal(r.slots.talle, '42', message)
   }
 })
+
+
+test('evalúa todos los colores solicitados y ofrece consultar solo los faltantes', async () => {
+  const message = 'Estoy buscando botines Nike talle 42. ¿Tienen disponibles en azul, negro, blanco y gris?'
+  const inventory = [{ product_name: 'Botines', brand: 'Nike', size: '42', color: 'Azul', quantity: 1 }]
+  const first = await ask(message, { inventory })
+  assert.match(first.reply, /Tenemos: Nike · Azul · talle 42 \(1 disp\.\)/)
+  assert.match(first.reply, /No tenemos confirmados en Negro, Blanco, Gris/)
+  assert.match(first.reply, /querés que consultemos/i)
+  assert.deepEqual(first.pending, [])
+  assert.deepEqual(first.slots.colores, ['Azul', 'Negro', 'Blanco', 'Gris'])
+})
+
+test('al aceptar el aviso conserva todos los colores pedidos en la demanda', async () => {
+  const original = 'Estoy buscando botines Nike talle 42. ¿Tienen disponibles en azul, negro, blanco y gris?'
+  const prompt = 'Tenemos: Nike · Azul · talle 42 (1 disp.). No tenemos confirmados en Negro, Blanco, Gris para ese talle. ¿Querés que consultemos si podemos conseguirlos o que te avisemos cuando ingresen?'
+  const r = await ask('Sí, por favor', {
+    messages: [{ direction: 'inbound', body: original }, { direction: 'outbound', body: prompt }],
+    inventory: [{ product_name: 'Botines', brand: 'Nike', size: '42', color: 'Azul', quantity: 1 }],
+  })
+  assert.deepEqual(r.pending.map((item) => item.category), ['product'])
+  assert.deepEqual(r.slots.colores, ['Azul', 'Negro', 'Blanco', 'Gris'])
+  assert.match(r.reply, /colores Azul, Negro, Blanco, Gris/)
+})
