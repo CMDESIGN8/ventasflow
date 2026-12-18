@@ -51,7 +51,7 @@ export function slotsOf(messages: Msg[]): Slots {
     if (colors.length) {
       const canonical = (value: string) => {
         const key = root(value)
-        return ({ azul: 'Azul', negr: 'Negro', blanc: 'Blanco', roj: 'Rojo', verd: 'Verde', gris: 'Gris' } as Record<string, string>)[key] || value
+        return ({ azul: 'Azul', negr: 'Negro', blanc: 'Blanco', roj: 'Rojo', verd: 'Verde', gri: 'Gris' } as Record<string, string>)[key] || value
       }
       slots.colores = [...new Set([...(slots.colores || []), ...colors.map(canonical)])]
       slots.color = canonical(colors[0])
