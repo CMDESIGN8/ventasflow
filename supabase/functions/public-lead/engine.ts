@@ -244,6 +244,15 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   if (!intents.length && slots.producto && (COLOR.test(text) || /^(y )?(en )?talle\b/.test(text))) {
     intents = [[...history].slice(0, -1).reverse().flatMap((m) => m.direction === 'inbound' ? intentsOf(m.body || '') : []).find((i) => i === 'pricing' || i === 'product') || 'product']
   }
+  // En una repregunta de un solo color ("¿y en rojo?"), responder solo por
+  // ese color. El perfil acumulado conserva todos los colores que pidió.
+  const currentColorMatches = [...text.matchAll(new RegExp(COLOR.source, 'g'))]
+  const isSingleColorFollowUp = currentColorMatches.length === 1 &&
+    Boolean(slots.colores && slots.colores.length > 1) &&
+    /^(y\\s+en\\s+|en\\s+)/.test(text)
+  const responseSlots: Slots = isSingleColorFollowUp
+    ? { ...slots, colores: slots.color ? [slots.color] : [] }
+    : slots
   if (!intents.length) {
     if (isQuestion(message)) return done(say('Eso lo tengo que consultar. Ya dejé tu pregunta para que te respondan por acá.', 'Debemos consultarlo. Su pregunta quedó registrada para que le respondan por aquí.'), [{ category: 'general' }])
     if (PRODUCT.test(text)) return done(say(`Buenísimo, ${slots.producto}. ¿Qué talle y color buscás?`, `Perfecto, ${slots.producto}. ¿Qué talle y color busca?`))
@@ -256,7 +265,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       answers.push(say('¿De qué producto me hablás?', '¿Sobre qué producto consulta?'))
       continue
     }
-    const stock = ['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, slots, inventory) : ''
+    const stock = ['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, responseSlots, inventory) : ''
     // When this business has inventory for the requested product/brand, an
     // unconfirmed size or color must not be answered with a generic knowledge pair.
     const productKey = normalize(slots.producto || '').replace(/s$/, '');
