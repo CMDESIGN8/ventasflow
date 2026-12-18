@@ -296,6 +296,23 @@ Deno.serve(async (req) => {
       return (data || []).map((row: { category?: string }) => ({ ...row, category: row.category === 'general' ? category : row.category }))
     },
   })
+  // When the buyer accepts a no-stock follow-up, enrich the profile with the
+  // product context recovered from the conversation (the latest message may be only "Sí").
+  // This records demand signals only; it never changes inventory or stock quantities.
+  if (result.pending.some((item) => item.category === 'product')) {
+    const slots = result.slots || {}
+    const contextualSignals: Record<string, string[]> = {}
+    if (slots.producto) contextualSignals.products = [slots.producto]
+    if (slots.marca) contextualSignals.brands = [slots.marca]
+    if (slots.talle) contextualSignals.sizes = [slots.talle]
+    if (slots.color) contextualSignals.colors = [slots.color]
+    if (Object.keys(contextualSignals).length) {
+      const { error: contextualProfileError } = await supabase.rpc('merge_public_buyer_profile', {
+        p_slug: slug, p_session_id: sessionId, p_profile: contextualSignals,
+      })
+      if (contextualProfileError) console.error('Could not merge contextual buyer demand:', contextualProfileError.message)
+    }
+  }
   let reply = result.reply
   // Los datos de contacto nunca pisan la respuesta a una pregunta.
   const onlyContact = Boolean(contact.name || contact.email || contact.phone) && !isQuestion(message) && !intentsOf(message).length
