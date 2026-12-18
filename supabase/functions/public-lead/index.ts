@@ -51,8 +51,14 @@ function extractBuyerSignals(messages: Array<{direction?: string; body?: string}
     }
     const model = raw.match(/\bmodelo\s+([A-Za-zÁÉÍÓÚÜÑ0-9][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ._-]{1,35})/i)?.[1]?.split(/[,.!?]/)[0]
     if (model) add('models', model)
-    const colors = ['negro','negra','blanco','blanca','rojo','roja','azul','verde','gris','amarillo','rosa','violeta','bordó']
-    for (const color of colors) if (new RegExp('\\b'+color+'s?\\b','i').test(text)) add('colors', color)
+    const colors: Array<[RegExp, string]> = [
+      [/\bnegr[oa]s?\b/i, 'Negro'], [/\bblanc[oa]s?\b/i, 'Blanco'],
+      [/\broj[oa]s?\b/i, 'Rojo'], [/\bazules?\b/i, 'Azul'],
+      [/\bverdes?\b/i, 'Verde'], [/\bgrises?\b/i, 'Gris'],
+      [/\bamarill[oa]s?\b/i, 'Amarillo'], [/\brosas?\b/i, 'Rosa'],
+      [/\bvioletas?\b/i, 'Violeta'], [/\bbord[oó]s?\b/i, 'Bordó'],
+    ]
+    for (const [pattern, canonical] of colors) if (pattern.test(text)) add('colors', canonical)
     const sizes = [...raw.matchAll(/\b(?:talle|talles|numero|número)\s*(?:nro\.?\s*)?([0-9]{2}|XXS|XS|S|M|L|XL|XXL|XXXL)\b/gi)].map((m) => m[1].toUpperCase())
     for (const size of sizes) add('sizes', size)
     const budgets = [...raw.matchAll(/\b(?:presupuesto|hasta|aproximadamente|aprox\.?|alrededor de)\s*(?:de|:)?\s*\$?\s*([0-9][0-9.,]*)/gi)].map((m) => 'ARS ' + m[1])
@@ -355,14 +361,16 @@ Deno.serve(async (req) => {
         : message
       // No crear otra fila si esta misma consulta ya está esperando respuesta
       // o revisión. También compacta duplicados históricos exactos.
-      const { data: existing, error: lookupError } = await supabase
+      const normalizePendingKey = (value: string) => normalize(value).replace(/\s+/g, ' ').trim()
+      const { data: candidates, error: lookupError } = await supabase
         .from('business_answer_pairs')
-        .select('id,status')
+        .select('id,status,question')
         .eq('business_id', context.business_id)
-        .eq('question', pendingQuestion)
         .eq('category', category)
         .in('status', ['awaiting_human', 'needs_review'])
         .order('created_at', { ascending: true })
+      const existing = (candidates || []).filter((row: { question: string }) =>
+        normalizePendingKey(row.question || '') === normalizePendingKey(pendingQuestion))
       if (lookupError) {
         console.error('Could not check existing pending question:', lookupError.message)
       } else if (existing?.length) {
