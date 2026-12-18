@@ -165,7 +165,9 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
   const bySize = slots.talle ? rows.filter(row => norm(row.size) === norm(slots.talle)) : rows;
   if (slots.talle && !bySize.length) {
     const availableSizes = [...new Set(rows.map(row => row.size).filter(Boolean))];
-    return availableSizes.length ? 'Por el momento no tenemos ' + slots.producto + ' en talle ' + slots.talle + '. Los talles disponibles son: ' + availableSizes.join(', ') + '.' : '';
+    const requestedProduct = [slots.producto, slots.marca].filter(Boolean).join(' ');
+    const availability = availableSizes.length ? ' Los talles disponibles son: ' + availableSizes.join(', ') + '.' : '';
+    return 'Por el momento no tenemos ' + requestedProduct + ' en talle ' + slots.talle + '.' + availability + ' ¿Querés que consultemos si podemos conseguirlo o que te avisemos cuando ingrese?';
   }
   const exact = slots.color ? bySize.filter(row => norm(row.color) === norm(slots.color)) : bySize;
   const render = (row: InventoryItem) => {
@@ -196,8 +198,23 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const text = normalize(message)
   const history = messages.at(-1)?.body === message ? messages : [...messages, { direction: 'inbound', body: message }]
   const slots = slotsOf(history)
+  // Recover a brand mentioned naturally (e.g. "botines Nike") from the merchant's own inventory.
+  if (!slots.marca && slots.producto) {
+    const customerText = ' ' + normalize(history.filter((item) => item.direction === 'inbound').map((item) => item.body || '').join(' ')) + ' '
+    const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
+      .sort((a, b) => b.length - a.length)
+    slots.marca = knownBrands.find((brand) => customerText.includes(' ' + normalize(brand) + ' '))
+  }
   const done = (reply: string, pending: Array<{ category: string }> = []) => ({ reply: reply.slice(0, 1800), pending, slots })
 
+  const lastAssistantMessage = [...history].slice(0, -1).reverse().find((item) => item.direction === 'outbound')?.body || ''
+  const awaitingRestockConfirmation = /quer[eé]s que consultemos|quer[eé]s que te avisemos|consultemos si podemos conseguirlo/i.test(lastAssistantMessage)
+  if (awaitingRestockConfirmation && /^(si|dale|ok|oka|por favor|si por favor|me interesa|claro|obvio)$/.test(text)) {
+    return done(say('¡Perfecto! Voy a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', slots.color ? 'color ' + slots.color : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
+  }
+  if (awaitingRestockConfirmation && /^(no|no gracias|mejor no)$/.test(text)) {
+    return done(say('¡No hay problema! Si más adelante lo necesitás, escribime.', 'De acuerdo. Quedamos a su disposición.'))
+  }
   if (/^(hola|holi|buen dia|buenas|buenas tardes|buenas noches)$/.test(text)) return done(say('¡Hola! ¿Qué estás buscando?', 'Hola. ¿En qué podemos ayudarle?'))
   if (/^(gracias|muchas gracias|dale gracias)$/.test(text)) return done(say('¡De nada!', 'De nada.'))
   if (/^(ok|oka|dale|perfecto|listo|bien|genial)$/.test(text)) return done(say('Dale. Cualquier cosa, escribime.', 'Perfecto. Quedamos a su disposición.'))
