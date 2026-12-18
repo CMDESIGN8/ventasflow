@@ -320,6 +320,31 @@ Deno.serve(async (req) => {
       if (contextualProfileError) console.error('Could not merge contextual buyer demand:', contextualProfileError.message)
     }
   }
+  // Si FLOWY pudo resolver una pregunta con inventario, cerrar cualquier
+  // pendiente antiguo idéntico que haya quedado abierto por versiones previas.
+  // Solo se archivan filas sin respuesta del comercio (awaiting_human); nunca
+  // se descartan respuestas que esperan aprobación (needs_review).
+  if (!result.pending.length && result.reply && isQuestion(message)) {
+    const questionKey = normalize(message)
+    const { data: resolvedCandidates, error: resolvedLookupError } = await supabase
+      .from('business_answer_pairs')
+      .select('id,question,status')
+      .eq('business_id', context.business_id)
+      .eq('status', 'awaiting_human')
+    if (resolvedLookupError) {
+      console.error('Could not inspect resolved pending questions:', resolvedLookupError.message)
+    } else {
+      const resolvedIds = (resolvedCandidates || [])
+        .filter((row: { id: string; question: string }) => normalize(String(row.question || '')) === questionKey)
+        .map((row: { id: string }) => row.id)
+      if (resolvedIds.length) {
+        const { error: dismissError } = await supabase.from('business_answer_pairs')
+          .update({ status: 'dismissed' }).in('id', resolvedIds)
+        if (dismissError) console.error('Could not dismiss questions answered by inventory:', dismissError.message)
+      }
+    }
+  }
+
   let reply = result.reply
   // Los datos de contacto nunca pisan la respuesta a una pregunta.
   const onlyContact = Boolean(contact.name || contact.email || contact.phone) && !isQuestion(message) && !intentsOf(message).length
