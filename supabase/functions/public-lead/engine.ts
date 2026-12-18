@@ -57,7 +57,10 @@ export function slotsOf(messages: Msg[]): Slots {
       slots.color = canonical(colors[0])
     }
     const brand = m.body.match(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/i)?.[1]
-    if (brand) slots.marca = brand.trim()
+    if (brand) {
+      const cleanBrand = brand.trim().replace(/[.,;:!?]+$/g, '').trim()
+      if (cleanBrand) slots.marca = cleanBrand
+    }
     const talle = text.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
     if (talle) slots.talle = talle
     const zona = text.match(/\b(?:soy de|estoy en|vivo en|(?:envios?|envian|mandan|llegan) (?:a|hasta))\s+([a-z]{3,}(?: [a-z]{3,})?)/)?.[1]
