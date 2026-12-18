@@ -247,11 +247,14 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   // En una repregunta de un solo color ("¿y en rojo?"), responder solo por
   // ese color. El perfil acumulado conserva todos los colores que pidió.
   const currentColorMatches = [...text.matchAll(new RegExp(COLOR.source, 'g'))]
-  const isSingleColorFollowUp = currentColorMatches.length === 1 &&
-    Boolean(slots.colores && slots.colores.length > 1) &&
-    /^(y\s+en\s+|en\s+)/.test(text)
+  const currentColor = currentColorMatches.length === 1
+    ? ({ negr: 'Negro', blanc: 'Blanco', roj: 'Rojo', azul: 'Azul', verd: 'Verde', gris: 'Gris' } as Record<string, string>)[root(currentColorMatches[0][0])] || currentColorMatches[0][0]
+    : undefined
+  // Un seguimiento explícito "y en <color>" debe filtrar la respuesta
+  // aunque el historial/perfil ya acumule otros colores.
+  const isSingleColorFollowUp = Boolean(currentColor) && /^(y\s+)?en\s+/.test(text)
   const responseSlots: Slots = isSingleColorFollowUp
-    ? { ...slots, colores: slots.color ? [slots.color] : [] }
+    ? { ...slots, color: currentColor, colores: [currentColor!] }
     : slots
   if (!intents.length) {
     if (isQuestion(message)) return done(say('Eso lo tengo que consultar. Ya dejé tu pregunta para que te respondan por acá.', 'Debemos consultarlo. Su pregunta quedó registrada para que le respondan por aquí.'), [{ category: 'general' }])
