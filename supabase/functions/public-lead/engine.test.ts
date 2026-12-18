@@ -98,3 +98,37 @@ test('recupera una respuesta aprobada de marcas guardada en categoría producto'
   assert.equal(r.reply, 'Tenemos botines Adidas y Nike.')
   assert.deepEqual(r.pending, [])
 })
+
+test('ofrece consultar cuando el talle pedido no existe y no crea pendiente todavía', async () => {
+  const inventory = [
+    { product_name: 'Botines', brand: 'Nike', size: '40', quantity: 1 },
+    { product_name: 'Botines', brand: 'Adidas', size: null, quantity: 1 },
+  ]
+  const r = await ask('¿Tienen botines Nike talle 42?', { inventory })
+  assert.match(r.reply, /no tenemos botines Nike en talle 42/i)
+  assert.match(r.reply, /querés que consultemos si podemos conseguirlo/i)
+  assert.deepEqual(r.pending, [])
+  assert.equal(r.slots.marca, 'Nike')
+})
+
+test('si el comprador acepta consultar, genera una demanda pendiente con producto, marca y talle', async () => {
+  const messages = [
+    { direction: 'inbound', body: '¿Tienen botines Nike talle 42?' },
+    { direction: 'outbound', body: 'Por el momento no tenemos botines Nike en talle 42. Los talles disponibles son: 40. ¿Querés que consultemos si podemos conseguirlo o que te avisemos cuando ingrese?' },
+  ]
+  const r = await ask('Sí', { messages, inventory: [{ product_name: 'Botines', brand: 'Nike', size: '40', quantity: 1 }] })
+  assert.match(r.reply, /voy a consultar/i)
+  assert.deepEqual(r.pending.map((item) => item.category), ['product'])
+  assert.equal(r.slots.producto, 'botines')
+  assert.equal(r.slots.marca, 'Nike')
+  assert.equal(r.slots.talle, '42')
+})
+
+test('si el comprador rechaza el aviso, no genera demanda pendiente', async () => {
+  const messages = [
+    { direction: 'inbound', body: '¿Tienen botines Nike talle 42?' },
+    { direction: 'outbound', body: '¿Querés que consultemos si podemos conseguirlo?' },
+  ]
+  const r = await ask('No, gracias', { messages })
+  assert.deepEqual(r.pending, [])
+})
