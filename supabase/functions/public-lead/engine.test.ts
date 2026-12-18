@@ -169,3 +169,12 @@ test('al aceptar el aviso conserva todos los colores pedidos en la demanda', asy
   assert.deepEqual(r.slots.colores, ['Azul', 'Negro', 'Blanco', 'Gris'])
   assert.match(r.reply, /colores Azul, Negro, Blanco, Gris/)
 })
+
+test('limpia puntuación final al detectar una marca', async () => {
+  const messages = [{ direction: 'inbound', body: 'Estoy buscando botines Adidas. talle 40 en rojo y negro.' }]
+  const r = await ask('Sí, por favor', {
+    messages: [...messages, { direction: 'outbound', body: '¿Querés que consultemos si podemos conseguirlo?' }],
+  })
+  assert.equal(r.slots.marca, 'Adidas')
+  assert.deepEqual(r.slots.colores, ['Rojo', 'Negro'])
+})
