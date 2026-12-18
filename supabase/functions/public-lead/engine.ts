@@ -209,7 +209,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
 
   const lastAssistantMessage = [...history].slice(0, -1).reverse().find((item) => item.direction === 'outbound')?.body || ''
   const awaitingRestockConfirmation = /quer[eé]s que consultemos|quer[eé]s que te avisemos|consultemos si podemos conseguirlo/i.test(lastAssistantMessage)
-  if (awaitingRestockConfirmation && /^(si|dale|ok|oka|por favor|si por favor|me interesa|claro|obvio)$/.test(text)) {
+  if (awaitingRestockConfirmation && /^(si|si por favor|si quiero|dale|dale por favor|ok|oka|por favor|me interesa|claro|obvio|avisame|consultalo|consultalo por favor)$/.test(text)) {
     return done(say('¡Perfecto! Voy a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', slots.color ? 'color ' + slots.color : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
   }
   if (awaitingRestockConfirmation && /^(no|no gracias|mejor no)$/.test(text)) {
