@@ -249,7 +249,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const currentColorMatches = [...text.matchAll(new RegExp(COLOR.source, 'g'))]
   const isSingleColorFollowUp = currentColorMatches.length === 1 &&
     Boolean(slots.colores && slots.colores.length > 1) &&
-    /^(y\\s+en\\s+|en\\s+)/.test(text)
+    /^(y\s+en\s+|en\s+)/.test(text)
   const responseSlots: Slots = isSingleColorFollowUp
     ? { ...slots, colores: slots.color ? [slots.color] : [] }
     : slots
