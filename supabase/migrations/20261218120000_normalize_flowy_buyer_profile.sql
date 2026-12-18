@@ -28,7 +28,7 @@ begin
     from (
       select
         min(ord) as first_seen,
-        case
+        min(case
           when v_key = 'colors' then
             case lower(clean_value)
               when 'negro' then 'Negro' when 'negra' then 'Negro'
@@ -44,8 +44,7 @@ begin
             end
           when v_key = 'brands' then initcap(clean_value)
           else clean_value
-        end as display_value,
-        lower(clean_value) as dedupe_key
+        end) as display_value
       from (
         select
           ord,
@@ -53,8 +52,7 @@ begin
         from jsonb_array_elements_text(v_result -> v_key) with ordinality as item(value, ord)
       ) cleaned
       where clean_value <> ''
-      group by lower(clean_value),
-        case
+      group by lower(case
           when v_key = 'colors' then
             case lower(clean_value)
               when 'negro' then 'Negro' when 'negra' then 'Negro'
@@ -70,7 +68,7 @@ begin
             end
           when v_key = 'brands' then initcap(clean_value)
           else clean_value
-        end
+        end)
     ) normalized;
 
     v_result := jsonb_set(v_result, array[v_key], v_values, true);
