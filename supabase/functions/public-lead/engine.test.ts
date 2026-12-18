@@ -132,3 +132,16 @@ test('si el comprador rechaza el aviso, no genera demanda pendiente', async () =
   const r = await ask('No, gracias', { messages })
   assert.deepEqual(r.pending, [])
 })
+
+test('acepta confirmaciones naturales para consultar un talle faltante', async () => {
+  const messages = [
+    { direction: 'inbound', body: '¿Tienen botines Nike talle 42?' },
+    { direction: 'outbound', body: 'Por el momento no tenemos botines Nike en talle 42. ¿Querés que consultemos si podemos conseguirlo o que te avisemos cuando ingrese?' },
+  ]
+  for (const message of ['Sí, avisame', 'Sí, por favor, avisame', 'Dale, avisame']) {
+    const r = await ask(message, { messages, inventory: [{ product_name: 'Botines', brand: 'Nike', size: '40', quantity: 1 }] })
+    assert.deepEqual(r.pending.map((item) => item.category), ['product'], message)
+    assert.equal(r.slots.marca, 'Nike', message)
+    assert.equal(r.slots.talle, '42', message)
+  }
+})
