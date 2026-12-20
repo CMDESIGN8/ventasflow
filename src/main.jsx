@@ -19,7 +19,7 @@ function CRMApp({business,user}){
  const [inventoryRows,setInventoryRows]=useState([]); const [inventoryEditingId,setInventoryEditingId]=useState(null); const [inventoryLoading,setInventoryLoading]=useState(false); const [inventoryBusy,setInventoryBusy]=useState(false); const [inventoryDraft,setInventoryDraft]=useState({category:'Indumentaria',product_name:'',brand:'',model:'',color:'',size:'',sku:'',price:'',quantity:'0'});
  const inventoryCategories=['Indumentaria','Calzado','Tecnología y accesorios','Perfumería y cosmética','Hogar'];
  const [knowledgeItems,setKnowledgeItems]=useState([]); const [conversationInsights,setConversationInsights]=useState([]); const [answerPairs,setAnswerPairs]=useState([]); const [answerEdits,setAnswerEdits]=useState({}); const [chatTone,setChatTone]=useState('cercano'); const [knowledgeLoading,setKnowledgeLoading]=useState(false); const [knowledgeBusy,setKnowledgeBusy]=useState(false); const [knowledgeDraft,setKnowledgeDraft]=useState({category:'faq',title:'',content:''});
- const emptyLupiProfile={description:'',products_services:'',hours:'',location:'',shipping:'',payments:'',policies:'',handoff_rules:''};
+ const emptyLupiProfile={assistant_name:'FLOWY',assistant_welcome:'',description:'',products_services:'',hours:'',location:'',shipping:'',payments:'',policies:'',handoff_rules:''};
  const [lupiConfigExpanded,setLupiConfigExpanded]=useState(false); const [lupiProfile,setLupiProfile]=useState(emptyLupiProfile); const [lupiSpecialDates,setLupiSpecialDates]=useState([]); const [specialDateDraft,setSpecialDateDraft]=useState({title:'',start_date:'',end_date:'',details:''}); const [lupiConfigLoading,setLupiConfigLoading]=useState(false); const [lupiConfigSaving,setLupiConfigSaving]=useState(false);
  useEffect(()=>{let alive=true;(async()=>{if(!supabase||!business?.id)return;const {data,error}=await supabase.from('opportunities').select('id,customer_id,title,amount,status,source,next_follow_up,notes,buyer_profile,customers!opportunities_customer_id_fkey(id,name,phone,email)').eq('business_id',business.id).order('created_at',{ascending:false});if(error){notify('No se pudieron cargar las oportunidades: '+error.message);return}if(alive)setItems((data||[]).map(o=>({id:o.id,customer_id:o.customer_id,name:o.customers?.name||'Cliente',phone:o.customers?.phone||'',email:o.customers?.email||'',title:o.title,amount:Number(o.amount)||0,status:o.status,source:o.source,next:o.next_follow_up||'',notes:o.notes||'',buyer_profile:o.buyer_profile||{}})));})();return()=>{alive=false}},[business?.id]);
  useEffect(()=>{const map=new Map();items.forEach(x=>{if(x.customer_id&&!map.has(x.customer_id))map.set(x.customer_id,{id:x.customer_id,name:x.name,phone:x.phone,email:x.email||''})});setCustomers([...map.values()]);},[items]);
@@ -221,7 +221,7 @@ function CRMApp({business,user}){
     </>}
     {tab==='Conocimiento'&&<><div className="page-heading"><div><div className="eyebrow">MEMORIA DEL COMERCIO</div><h1>Conocimiento</h1><p>Administrá las respuestas y los datos que FLOWY puede usar para atender consultas.</p></div><button className="primary-btn" onClick={processKnowledge} disabled={knowledgeBusy}>{knowledgeBusy?'Analizando…':'Analizar conversaciones'}</button></div><section className="panel settings-card answer-review-panel lupi-setup-panel"><div className="knowledge-section-heading"><div><div className="eyebrow">CONFIGURACIÓN INICIAL</div><h2>Enseñale a FLOWY cómo funciona tu negocio</h2><p>Esta información es la referencia principal de FLOWY. Podés actualizarla cuando cambien tus condiciones de atención; los cambios se consultan al responder nuevas conversaciones.</p></div><div className="lupi-setup-heading-actions"><span className="status-chip ready">Contexto del comercio</span><button type="button" className="lupi-setup-toggle" aria-expanded={lupiConfigExpanded} onClick={()=>setLupiConfigExpanded(value=>!value)}>{lupiConfigExpanded?'Contraer':'Expandir'} <ChevronDown size={16}/></button></div></div>{lupiConfigExpanded&&<>{lupiConfigLoading?<div className="inbox-empty">Cargando configuración…</div>:<><div className="lupi-setup-intro">
  <div className="lupi-setup-intro-copy"><span className="lupi-setup-spark"><Sparkles size={17}/></span><div><div className="eyebrow">EMPECEMOS POR LO PRINCIPAL</div><h3>Contale a FLOWY sobre tu negocio</h3><p>Escribí como se lo explicarías a una persona que recién conoce tu comercio. No hace falta usar palabras técnicas ni seguir un orden.</p></div></div>
- <label className="lupi-story-field"><span>¿Qué tendría que saber FLOWY para presentar bien tu negocio?</span><textarea rows="5" maxLength="4000" value={lupiProfile.description} onChange={e=>setLupiProfile(p=>({...p,description:e.target.value}))} placeholder="Por ejemplo: Somos una tienda de futsal. Vendemos botines, camisetas y accesorios para jugadores y equipos. Trabajamos con distintas marcas y hacemos envíos a todo el país…"/></label>
+ <div className="lupi-setup-details"><div className="lupi-detail-content"><label>Nombre del asistente<input maxLength="40" value={lupiProfile.assistant_name||'FLOWY'} onChange={e=>setLupiProfile(p=>({...p,assistant_name:e.target.value}))} placeholder="Ej. Sofi, Lola, Max"/></label><label>Mensaje de bienvenida personalizado<textarea rows="2" maxLength="300" value={lupiProfile.assistant_welcome||''} onChange={e=>setLupiProfile(p=>({...p,assistant_welcome:e.target.value}))} placeholder="Dejalo vacío para usar un saludo automático."/></label><small className="help-text">El nombre se mostrará en el chat público. FLOWY seguirá siendo el nombre de la plataforma.</small></div></div><label className="lupi-story-field"><span>¿Qué tendría que saber FLOWY para presentar bien tu negocio?</span><textarea rows="5" maxLength="4000" value={lupiProfile.description} onChange={e=>setLupiProfile(p=>({...p,description:e.target.value}))} placeholder="Por ejemplo: Somos una tienda de futsal. Vendemos botines, camisetas y accesorios para jugadores y equipos. Trabajamos con distintas marcas y hacemos envíos a todo el país…"/></label>
  <div className="lupi-story-hint"><Check size={14}/> Podés escribirlo con tus propias palabras. FLOWY usará esta información como presentación general del comercio.</div>
 </div>
 <div className="lupi-setup-details">
@@ -257,6 +257,8 @@ function initials(n=''){return n.split(' ').slice(0,2).map(x=>x[0]).join('').toU
 function formatDate(d){return new Date(d+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'short'})}
 function PublicForm({slug}) {
  const [businessName,setBusinessName]=useState('');
+ const [assistantName,setAssistantName]=useState('FLOWY');
+ const [assistantWelcome,setAssistantWelcome]=useState('');
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [sentMessages,setSentMessages]=useState([]);
@@ -283,7 +285,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
-    if(active){setBusinessName(data.businessName||'');setHumanTakeover(Boolean(data.humanTakeover));setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
+    if(active){setBusinessName(data.businessName||'');setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setHumanTakeover(Boolean(data.humanTakeover));setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
    }catch(err){if(active)setError(err.message||'No pudimos cargar el comercio.')}
    finally{if(active)setLoading(false)}
   })();
@@ -298,7 +300,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     if(!response.ok)return;
     const data=await response.json().catch(()=>({}));
-    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setHumanTakeover(Boolean(data.humanTakeover))}
+    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setHumanTakeover(Boolean(data.humanTakeover))}
    }catch{}
   };
   const timer=window.setInterval(refresh,4000);
@@ -332,15 +334,15 @@ function PublicForm({slug}) {
  return <div className="public-chat-page">
   <div className="public-chat-shell">
    <header className="public-chat-header">
-    <div className="public-chat-avatar">{(businessName||'C').slice(0,1).toUpperCase()}</div>
-    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> Asistente virtual{humanTakeover?' · Atención humana activa':''} · Canal de consultas</span></div>
+    <div className="public-chat-avatar">{(assistantName||'F').slice(0,1).toUpperCase()}</div>
+    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> {assistantName||'FLOWY'}{humanTakeover?' · Atención humana activa':''} · Canal de consultas</span></div>
     <span className="public-chat-brand">FLOWY</span>
    </header>
    <div className="public-chat-thread" ref={scrollRef}>
     <div className="chat-day-label">HOY</div>
-    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>¡Hola! 👋 Soy FLOWY, el asistente virtual de {businessName||'este comercio'}. ¿En qué puedo ayudarte hoy?</p><small>Ahora · Asistente virtual</small></div></div>
-    {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':' · Asistente virtual'}</small></div></div>)}
-    {busy&&<div className="public-chat-row"><div className="public-chat-bubble merchant typing-indicator"><p>{humanTakeover?'El comercio está atendiendo tu consulta…':'FLOWY está escribiendo…'}</p></div></div>}
+    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>{assistantWelcome?.trim()||`¡Hola! 👋 Soy ${assistantName||'FLOWY'}, el asistente virtual de ${businessName||'este comercio'}. ¿En qué puedo ayudarte hoy?`}</p><small>Ahora · {assistantName||'FLOWY'}</small></div></div>
+    {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':` · ${assistantName||'FLOWY'}`}</small></div></div>)}
+    {busy&&<div className="public-chat-row"><div className="public-chat-bubble merchant typing-indicator"><p>{humanTakeover?'El comercio está atendiendo tu consulta…':`${assistantName||'FLOWY'} está escribiendo…`}</p></div></div>}
    </div>
    {error&&<div className="public-chat-error" role="alert">{error}</div>}
    <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
