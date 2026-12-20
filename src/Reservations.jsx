@@ -1,0 +1,148 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { CalendarDays, Plus, Clock3, Users, BriefcaseBusiness, Trash2, Check, X, RefreshCw } from 'lucide-react';
+
+const weekdays = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const types = [['general','General'],['person','Persona'],['room','Sala'],['table','Mesa'],['court','Cancha'],['equipment','Equipo'],['other','Otro']];
+const statuses = {pending:'Pendiente',confirmed:'Confirmada',cancelled:'Cancelada',completed:'Completada',no_show:'Ausente',rejected:'Rechazada'};
+const localDate = d => { const x=new Date(d); return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const timePart = d => new Date(d).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+const datePart = d => new Date(d).toLocaleDateString('es-AR',{weekday:'short',day:'2-digit',month:'short'});
+const blankService = {name:'',description:'',duration_minutes:60,buffer_minutes:0,price:'',currency:'ARS'};
+const blankResource = {name:'',resource_type:'general'};
+
+export default function Reservations({business,supabase,notify}) {
+ const [section,setSection]=useState('agenda');
+ const [services,setServices]=useState([]);
+ const [resources,setResources]=useState([]);
+ const [hours,setHours]=useState([]);
+ const [exceptions,setExceptions]=useState([]);
+ const [reservations,setReservations]=useState([]);
+ const [loading,setLoading]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [serviceDraft,setServiceDraft]=useState(blankService);
+ const [resourceDraft,setResourceDraft]=useState(blankResource);
+ const [booking,setBooking]=useState({service_id:'',resource_id:'',guest_name:'',guest_phone:'',guest_email:'',date:localDate(new Date()),time:'10:00',notes:''});
+ const [hourResource,setHourResource]=useState('');
+ const [exceptionDraft,setExceptionDraft]=useState({resource_id:'',exception_date:localDate(new Date()),is_closed:true,opens_at:'09:00',closes_at:'18:00',note:''});
+ const [filterDate,setFilterDate]=useState(localDate(new Date()));
+ const [error,setError]=useState('');
+
+ const load=async()=>{
+  if(!business?.id)return;
+  setLoading(true);setError('');
+  try{
+   const [s,r,h,e,b]=await Promise.all([
+    supabase.from('business_services').select('*').eq('business_id',business.id).order('name'),
+    supabase.from('business_booking_resources').select('*').eq('business_id',business.id).order('name'),
+    supabase.from('business_booking_hours').select('*').eq('business_id',business.id).order('weekday').order('opens_at'),
+    supabase.from('business_booking_exceptions').select('*').eq('business_id',business.id).order('exception_date',{ascending:false}).limit(60),
+    supabase.from('business_reservations').select('*').eq('business_id',business.id).order('starts_at',{ascending:false}).limit(100)
+   ]);
+   for(const x of [s,r,h,e,b])if(x.error)throw x.error;
+   setServices(s.data||[]);setResources(r.data||[]);setHours(h.data||[]);setExceptions(e.data||[]);setReservations(b.data||[]);
+   if(!hourResource&&r.data?.[0])setHourResource(r.data[0].id);
+   if(!booking.service_id&&s.data?.[0])setBooking(p=>({...p,service_id:s.data[0].id}));
+   if(!booking.resource_id&&r.data?.[0])setBooking(p=>({...p,resource_id:r.data[0].id}));
+   if(!exceptionDraft.resource_id&&r.data?.[0])setExceptionDraft(p=>({...p,resource_id:r.data[0].id}));
+  }catch(err){setError(err.message||'No se pudieron cargar las reservas')}
+  finally{setLoading(false)}
+ };
+ useEffect(()=>{load()},[business?.id]);
+ const activeServices=services.filter(x=>x.is_active);
+ const activeResources=resources.filter(x=>x.is_active);
+ const selectedService=activeServices.find(x=>x.id===booking.service_id);
+ const visibleBookings=useMemo(()=>reservations.filter(x=>localDate(x.starts_at)===filterDate),[reservations,filterDate]);
+ const saveService=async e=>{
+  e.preventDefault();if(!serviceDraft.name.trim())return;setBusy(true);
+  const payload={business_id:business.id,name:serviceDraft.name.trim(),description:serviceDraft.description.trim()||null,duration_minutes:Number(serviceDraft.duration_minutes),buffer_minutes:Number(serviceDraft.buffer_minutes)||0,price:serviceDraft.price===''?null:Number(serviceDraft.price),currency:serviceDraft.currency||'ARS'};
+  const {error}=await supabase.from('business_services').insert(payload);setBusy(false);
+  if(error){notify('No se pudo guardar el servicio: '+error.message);return}
+  setServiceDraft(blankService);notify('Servicio creado');load();
+ };
+ const toggleService=async row=>{
+  const {error}=await supabase.from('business_services').update({is_active:!row.is_active,updated_at:new Date().toISOString()}).eq('business_id',business.id).eq('id',row.id);
+  if(error){notify('No se pudo actualizar el servicio: '+error.message);return}load();
+ };
+ const saveResource=async e=>{
+  e.preventDefault();if(!resourceDraft.name.trim())return;setBusy(true);
+  const {error}=await supabase.from('business_booking_resources').insert({business_id:business.id,name:resourceDraft.name.trim(),resource_type:resourceDraft.resource_type});
+  setBusy(false);if(error){notify('No se pudo guardar el recurso: '+error.message);return}
+  setResourceDraft(blankResource);notify('Recurso creado');load();
+ };
+ const toggleResource=async row=>{
+  const {error}=await supabase.from('business_booking_resources').update({is_active:!row.is_active,updated_at:new Date().toISOString()}).eq('business_id',business.id).eq('id',row.id);
+  if(error){notify('No se pudo actualizar el recurso: '+error.message);return}load();
+ };
+ const saveHours=async e=>{
+  e.preventDefault();if(!hourResource)return;setBusy(true);
+  const {error:delError}=await supabase.from('business_booking_hours').delete().eq('business_id',business.id).eq('resource_id',hourResource);
+  if(delError){setBusy(false);notify('No se pudo reemplazar el horario: '+delError.message);return}
+  const rows=weekdays.map((_,weekday)=>({weekday,enabled:weekday>=1&&weekday<=5,opens_at:'09:00',closes_at:'18:00'}));
+  const selected=rows.filter(x=>x.enabled).map(x=>({business_id:business.id,resource_id:hourResource,weekday:x.weekday,opens_at:x.opens_at,closes_at:x.closes_at}));
+  const {error}=selected.length?await supabase.from('business_booking_hours').insert(selected):{error:null};
+  setBusy(false);if(error){notify('No se pudo guardar el horario: '+error.message);return}notify('Horario semanal guardado');load();
+ };
+ const updateDay=(weekday,field,value)=>setHoursDraft(prev=>({...prev,[weekday]:{...prev[weekday],[field]:value}}));
+ const [hoursDraft,setHoursDraft]=useState({});
+ useEffect(()=>{const next={};for(let d=0;d<7;d++){const row=hours.find(x=>x.resource_id===hourResource&&x.weekday===d);next[d]=row?{enabled:true,opens_at:row.opens_at.slice(0,5),closes_at:row.closes_at.slice(0,5)}:{enabled:false,opens_at:'09:00',closes_at:'18:00'}}setHoursDraft(next)},[hours,hourResource]);
+ const persistHours=async e=>{
+  e.preventDefault();if(!hourResource)return;const rows=Object.entries(hoursDraft).filter(([,v])=>v.enabled).map(([day,v])=>({business_id:business.id,resource_id:hourResource,weekday:Number(day),opens_at:v.opens_at,closes_at:v.closes_at}));
+  if(rows.some(x=>x.closes_at<=x.opens_at)){notify('La hora de cierre debe ser posterior a la apertura');return}
+  setBusy(true);const {error:delError}=await supabase.from('business_booking_hours').delete().eq('business_id',business.id).eq('resource_id',hourResource);
+  if(delError){setBusy(false);notify('No se pudo guardar el horario: '+delError.message);return}
+  const {error}=rows.length?await supabase.from('business_booking_hours').insert(rows):{error:null};setBusy(false);
+  if(error){notify('No se pudo guardar el horario: '+error.message);return}notify('Disponibilidad semanal actualizada');load();
+ };
+ const saveException=async e=>{
+  e.preventDefault();setBusy(true);
+  const payload={business_id:business.id,resource_id:exceptionDraft.resource_id,exception_date:exceptionDraft.exception_date,is_closed:exceptionDraft.is_closed,opens_at:exceptionDraft.is_closed?null:exceptionDraft.opens_at,closes_at:exceptionDraft.is_closed?null:exceptionDraft.closes_at,note:exceptionDraft.note.trim()||null};
+  const {error}=await supabase.from('business_booking_exceptions').upsert(payload,{onConflict:'business_id,resource_id,exception_date'});
+  setBusy(false);if(error){notify('No se pudo guardar la excepción: '+error.message);return}notify('Excepción de agenda guardada');load();
+ };
+ const createBooking=async e=>{
+  e.preventDefault();if(!selectedService||!booking.resource_id||!booking.guest_name.trim())return;
+  const start=new Date(booking.date+'T'+booking.time+':00');
+  const end=new Date(start.getTime()+Number(selectedService.duration_minutes)*60000);
+  if(Number.isNaN(start.getTime())){notify('Revisá la fecha y la hora');return}
+  setBusy(true);
+  const {error}=await supabase.from('business_reservations').insert({business_id:business.id,service_id:booking.service_id,resource_id:booking.resource_id,guest_name:booking.guest_name.trim(),guest_phone:booking.guest_phone.trim()||null,guest_email:booking.guest_email.trim()||null,starts_at:start.toISOString(),ends_at:end.toISOString(),status:'confirmed',source:'dashboard',notes:booking.notes.trim()||null});
+  setBusy(false);if(error){notify(error.code==='23P01'?'Ese recurso ya tiene una reserva en ese horario. Elegí otro horario.':'No se pudo crear la reserva: '+error.message);return}
+  setBooking(p=>({...p,guest_name:'',guest_phone:'',guest_email:'',notes:''}));notify('Reserva confirmada');load();
+ };
+ const setStatus=async(row,status)=>{
+  const {error}=await supabase.from('business_reservations').update({status,updated_at:new Date().toISOString()}).eq('business_id',business.id).eq('id',row.id);
+  if(error){notify('No se pudo actualizar la reserva: '+error.message);return}notify('Reserva actualizada');load();
+ };
+ const serviceName=id=>services.find(x=>x.id===id)?.name||'Servicio';
+ const resourceName=id=>resources.find(x=>x.id===id)?.name||'Recurso';
+ const tabs=[['agenda','Agenda'],['services','Servicios'],['resources','Recursos'],['hours','Horarios'],['exceptions','Excepciones']];
+ return <div className="reservations-page">
+  <div className="page-heading"><div><div className="eyebrow">GESTIÓN DE TURNOS Y DISPONIBILIDAD</div><h1>Reservas</h1><p>Configurá servicios, recursos y horarios para administrar reservas de tu comercio.</p></div><button className="outline-btn" onClick={load}><RefreshCw size={14}/> Actualizar</button></div>
+  <div className="reservation-tabs">{tabs.map(([id,label])=><button key={id} className={section===id?'active':''} onClick={()=>setSection(id)}>{label}</button>)}</div>
+  {error&&<div className="reservation-error">{error}</div>}
+  {loading&&<div className="inbox-empty">Cargando configuración de reservas…</div>}
+  {!loading&&section==='agenda'&&<div className="reservation-grid">
+   <section className="panel settings-card"><div className="settings-icon"><Plus/></div><h2>Nueva reserva</h2><p>Las reservas creadas desde el panel quedan confirmadas.</p>
+    {!activeServices.length||!activeResources.length?<div className="reservation-error">Primero necesitás crear al menos un servicio y un recurso.</div>:<form className="reservation-form" onSubmit={createBooking}>
+     <label>Servicio<select value={booking.service_id} onChange={e=>setBooking(p=>({...p,service_id:e.target.value}))}>{activeServices.map(x=><option key={x.id} value={x.id}>{x.name} · {x.duration_minutes} min</option>)}</select></label>
+     <label>Recurso<select value={booking.resource_id} onChange={e=>setBooking(p=>({...p,resource_id:e.target.value}))}>{activeResources.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+     <div className="reservation-two"><label>Fecha<input type="date" required value={booking.date} onChange={e=>setBooking(p=>({...p,date:e.target.value}))}/></label><label>Hora<input type="time" required value={booking.time} onChange={e=>setBooking(p=>({...p,time:e.target.value}))}/></label></div>
+     <label>Nombre del cliente<input required maxLength="120" value={booking.guest_name} onChange={e=>setBooking(p=>({...p,guest_name:e.target.value}))} placeholder="Nombre y apellido"/></label>
+     <label>Teléfono<input value={booking.guest_phone} onChange={e=>setBooking(p=>({...p,guest_phone:e.target.value}))} placeholder="Opcional"/></label>
+     <label>Email<input type="email" value={booking.guest_email} onChange={e=>setBooking(p=>({...p,guest_email:e.target.value}))} placeholder="Opcional"/></label>
+     <label>Notas<textarea rows="2" value={booking.notes} onChange={e=>setBooking(p=>({...p,notes:e.target.value}))}/></label>
+     {selectedService&&<div className="reservation-hint"><Clock3 size={14}/> Duración: {selectedService.duration_minutes} minutos</div>}
+     <button className="primary-btn" disabled={busy}><Plus size={15}/> Confirmar reserva</button>
+    </form>}
+   </section>
+   <section className="panel"><div className="panel-head"><div><h2>Reservas del día</h2><p>Consultá y actualizá el estado de cada reserva.</p></div><CalendarDays size={18}/></div>
+    <label className="reservation-date-filter">Fecha<input type="date" value={filterDate} onChange={e=>setFilterDate(e.target.value)}/></label>
+    <div className="reservation-list">{visibleBookings.length?visibleBookings.map(row=><article className="reservation-row" key={row.id}><div className="reservation-time">{timePart(row.starts_at)}</div><div className="reservation-detail"><b>{row.guest_name}</b><small>{serviceName(row.service_id)} · {resourceName(row.resource_id)}</small><small>{row.guest_phone||row.guest_email||'Sin datos de contacto'}</small><span className={'status-chip '+(row.status==='confirmed'?'ready':'')}>{statuses[row.status]||row.status}</span></div><div className="reservation-actions">{row.status==='pending'&&<button className="icon-btn" title="Confirmar" onClick={()=>setStatus(row,'confirmed')}><Check size={16}/></button>}{['pending','confirmed'].includes(row.status)&&<button className="icon-btn" title="Cancelar" onClick={()=>setStatus(row,'cancelled')}><X size={16}/></button>}{row.status==='confirmed'&&<button className="icon-btn" title="Completar" onClick={()=>setStatus(row,'completed')}><Check size={16}/></button>}</div></article>):<div className="inbox-empty">No hay reservas para esta fecha.</div>}</div>
+   </section>
+  </div>}
+  {!loading&&section==='services'&&<div className="reservation-grid"><section className="panel settings-card"><div className="settings-icon"><BriefcaseBusiness/></div><h2>Nuevo servicio</h2><p>Ejemplos: corte de pelo, consulta, alquiler de cancha o mesa.</p><form className="reservation-form" onSubmit={saveService}><label>Nombre *<input required value={serviceDraft.name} onChange={e=>setServiceDraft(p=>({...p,name:e.target.value}))} placeholder="Ej. Corte clásico"/></label><label>Descripción<textarea rows="2" value={serviceDraft.description} onChange={e=>setServiceDraft(p=>({...p,description:e.target.value}))}/></label><div className="reservation-two"><label>Duración (min)<input type="number" min="5" max="1440" value={serviceDraft.duration_minutes} onChange={e=>setServiceDraft(p=>({...p,duration_minutes:e.target.value}))}/></label><label>Descanso (min)<input type="number" min="0" max="240" value={serviceDraft.buffer_minutes} onChange={e=>setServiceDraft(p=>({...p,buffer_minutes:e.target.value}))}/></label></div><label>Precio (opcional)<input type="number" min="0" step="0.01" value={serviceDraft.price} onChange={e=>setServiceDraft(p=>({...p,price:e.target.value}))}/></label><button className="primary-btn" disabled={busy}><Plus size={15}/> Agregar servicio</button></form></section><section className="panel"><h2>Servicios configurados</h2><div className="reservation-list">{services.map(row=><article className="reservation-row" key={row.id}><div className="reservation-detail"><b>{row.name}</b><small>{row.duration_minutes} min · {row.price==null?'Precio a consultar':new Intl.NumberFormat('es-AR',{style:'currency',currency:row.currency||'ARS'}).format(row.price)}</small>{row.description&&<small>{row.description}</small>}</div><button className="outline-btn" onClick={()=>toggleService(row)}>{row.is_active?'Desactivar':'Activar'}</button></article>)}</div></section></div>}
+  {!loading&&section==='resources'&&<div className="reservation-grid"><section className="panel settings-card"><div className="settings-icon"><Users/></div><h2>Nuevo recurso</h2><p>El recurso representa quién o qué se reserva: profesional, sala, cancha, mesa o equipo.</p><form className="reservation-form" onSubmit={saveResource}><label>Nombre *<input required value={resourceDraft.name} onChange={e=>setResourceDraft(p=>({...p,name:e.target.value}))} placeholder="Ej. Cancha 1"/></label><label>Tipo<select value={resourceDraft.resource_type} onChange={e=>setResourceDraft(p=>({...p,resource_type:e.target.value}))}>{types.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><button className="primary-btn" disabled={busy}><Plus size={15}/> Agregar recurso</button></form></section><section className="panel"><h2>Recursos configurados</h2><div className="reservation-list">{resources.map(row=><article className="reservation-row" key={row.id}><div className="reservation-detail"><b>{row.name}</b><small>{types.find(x=>x[0]===row.resource_type)?.[1]||'Otro'}</small></div><button className="outline-btn" onClick={()=>toggleResource(row)}>{row.is_active?'Desactivar':'Activar'}</button></article>)}</div></section></div>}
+  {!loading&&section==='hours'&&<div className="reservation-grid"><section className="panel settings-card"><div className="settings-icon"><Clock3/></div><h2>Disponibilidad semanal</h2><p>Definí los días y horarios habituales para cada recurso.</p><form className="reservation-form" onSubmit={persistHours}><label>Recurso<select value={hourResource} onChange={e=>setHourResource(e.target.value)}>{resources.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>{weekdays.map((day,d)=><div className="hours-day" key={day}><label className="hours-enabled"><input type="checkbox" checked={!!hoursDraft[d]?.enabled} onChange={e=>updateDay(d,'enabled',e.target.checked)}/>{day}</label><input type="time" disabled={!hoursDraft[d]?.enabled} value={hoursDraft[d]?.opens_at||'09:00'} onChange={e=>updateDay(d,'opens_at',e.target.value)}/><span>a</span><input type="time" disabled={!hoursDraft[d]?.enabled} value={hoursDraft[d]?.closes_at||'18:00'} onChange={e=>updateDay(d,'closes_at',e.target.value)}/></div>)}<button className="primary-btn" disabled={busy||!hourResource}>Guardar horarios</button></form></section><section className="panel"><h2>Cómo se calcula la disponibilidad</h2><p className="reservation-copy">FLOWY utilizará estos horarios para ofrecer turnos. Las reservas confirmadas y pendientes bloquean el recurso durante el intervalo correspondiente. El descanso configurado en cada servicio se considera al calcular la siguiente disponibilidad en la etapa de agenda pública.</p></section></div>}
+  {!loading&&section==='exceptions'&&<div className="reservation-grid"><section className="panel settings-card"><div className="settings-icon"><CalendarDays/></div><h2>Excepción de agenda</h2><p>Registrá feriados, cierres o cambios de horario para una fecha puntual.</p><form className="reservation-form" onSubmit={saveException}><label>Recurso<select required value={exceptionDraft.resource_id} onChange={e=>setExceptionDraft(p=>({...p,resource_id:e.target.value}))}>{resources.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Fecha<input type="date" required value={exceptionDraft.exception_date} onChange={e=>setExceptionDraft(p=>({...p,exception_date:e.target.value}))}/></label><label className="hours-enabled"><input type="checkbox" checked={exceptionDraft.is_closed} onChange={e=>setExceptionDraft(p=>({...p,is_closed:e.target.checked}))}/> Cerrado todo el día</label>{!exceptionDraft.is_closed&&<div className="reservation-two"><label>Desde<input type="time" required value={exceptionDraft.opens_at} onChange={e=>setExceptionDraft(p=>({...p,opens_at:e.target.value}))}/></label><label>Hasta<input type="time" required value={exceptionDraft.closes_at} onChange={e=>setExceptionDraft(p=>({...p,closes_at:e.target.value}))}/></label></div>}<label>Nota<input value={exceptionDraft.note} onChange={e=>setExceptionDraft(p=>({...p,note:e.target.value}))} placeholder="Ej. Feriado"/></label><button className="primary-btn" disabled={busy||!resources.length}><Plus size={15}/> Guardar excepción</button></form></section><section className="panel"><h2>Excepciones registradas</h2><div className="reservation-list">{exceptions.map(row=><article className="reservation-row" key={row.id}><div className="reservation-detail"><b>{datePart(row.exception_date+'T12:00:00')} · {resourceName(row.resource_id)}</b><small>{row.is_closed?'Cerrado':row.opens_at?.slice(0,5)+' a '+row.closes_at?.slice(0,5)}</small><small>{row.note||''}</small></div><button className="icon-btn" title="Eliminar excepción" onClick={async()=>{const {error}=await supabase.from('business_booking_exceptions').delete().eq('business_id',business.id).eq('id',row.id);if(error)notify('No se pudo eliminar: '+error.message);else{notify('Excepción eliminada');load()}}}><Trash2 size={15}/></button></article>)}</div></section></div>}
+ </div>;
+}
