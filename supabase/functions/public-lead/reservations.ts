@@ -80,6 +80,34 @@ function hasBookingIntent(message: string, messages: ChatMessage[]) {
   if(/reserva.{0,50}confirmada|quedo confirmada/i.test(normalize(lastAssistant)))return false
   return /reserva|turno|disponibilidad|horario disponible|a nombre de quien|que dia|que fecha|que horario|consultar otra fecha/i.test(lastAssistant)
 }
+function extractPartySize(messages: ChatMessage[]): number | null {
+  const inbound = messages.filter(x => x.direction === 'inbound')
+  for (const item of inbound) {
+    const text = normalize(item.body || '')
+    const match = text.match(/\b(\d{1,2})\s*(?:personas?|comensales?|cubiertos?|adultos?)\b/) ||
+      text.match(/\b(?:somos|seremos|mesa para|reserva para)\s*(\d{1,2})\b/)
+    if (match) {
+      const size = Number(match[1])
+      if (size >= 1 && size <= 100) return size
+    }
+  }
+  const lastAssistant = normalize([...messages].reverse().find(x => x.direction === 'outbound')?.body || '')
+  if (/cuantas personas|cantidad de personas|para cuantas/.test(lastAssistant)) {
+    const lastInbound = [...inbound].reverse().find(x => x.body?.trim())
+    const bare = (lastInbound?.body || '').trim().match(/^(\d{1,2})$/)
+    if (bare && Number(bare[1]) >= 1 && Number(bare[1]) <= 100) return Number(bare[1])
+  }
+  return null
+}
+function extractGuestName(messages: ChatMessage[], contact: Contact) {
+  if (contact.name?.trim()) return contact.name.trim()
+  const promptIndex = messages.map(x => normalize(x.body || '')).lastIndexOf('a nombre de quien registro la reserva?')
+  if (promptIndex >= 0) {
+    const answer = messages.slice(promptIndex + 1).find(x => x.direction === 'inbound' && x.body?.trim())
+    if (answer && !/@/.test(answer.body || '') && !/\d{7,}/.test(answer.body || '')) return answer.body!.trim()
+  }
+  return null
+}
 function extractService(messages: ChatMessage[], services: Service[]) {
   const text=' '+normalize(messages.filter(x=>x.direction==='inbound').map(x=>x.body||'').join(' '))+' '
   return services.find(s=>text.includes(' '+normalize(s.name)+' '))||null
@@ -139,6 +167,7 @@ export async function handlePublicBooking(input: {
   const occupied=(busyRows||[]) as Array<{resource_id:string;starts_at:string;ends_at:string}>
   const duration=Number(selectedService.duration_minutes)+Number(selectedService.buffer_minutes||0)
   const options:Array<{time:string;resource:Resource;start:number;end:number}>=[]
+  const windowTimes = new Map<string, Set<string>>()
   for(const resource of eligible){
     const exception=exceptions.find(x=>x.resource_id===resource.id)
     if(exception?.is_closed)continue
@@ -150,33 +179,51 @@ export async function handlePublicBooking(input: {
       for(let start=open;start+duration<=close;start+=30){
         const end=start+duration
         const collision=occupied.some(x=>x.resource_id===resource.id&&overlaps(start,end,minutes(new Date(x.starts_at).toLocaleTimeString('en-GB',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})),minutes(new Date(x.ends_at).toLocaleTimeString('en-GB',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}))))
-        if(!collision)options.push({time:clock(start),resource,start,end})
+        if(!collision){
+          options.push({time:clock(start),resource,start,end})
+          const key=clock(open)+'–'+clock(close)
+          if(!windowTimes.has(key))windowTimes.set(key,new Set())
+          windowTimes.get(key)!.add(clock(start))
+        }
       }
     }
   }
   options.sort((a,b)=>a.start-b.start||a.resource.name.localeCompare(b.resource.name,'es'))
   const uniqueTimes=[...new Set(options.map(x=>x.time))]
   if(!uniqueTimes.length)return 'Para '+date+' no tenemos horarios disponibles para '+selectedService.name+'. ¿Querés consultar otra fecha?'
+  const suggestedByWindow=[...windowTimes.entries()].map(([range,set])=>{
+    const times=[...set].sort()
+    const picks=[times[0],times[Math.floor((times.length-1)/2)],times[times.length-1]].filter((x,i,a)=>x&&a.indexOf(x)===i)
+    return range+': '+picks.join(', ')
+  })
+  const suggestedText=suggestedByWindow.slice(0,3).join(' · ')
 
   const requestedTime=extractTime(messages)
   if(!requestedTime){
-    return 'Para '+selectedService.name+' el '+date+' tengo estos horarios disponibles: '+uniqueTimes.slice(0,6).join(', ')+'. ¿Cuál preferís?'
+    return 'Para '+selectedService.name+' el '+date+' tengo disponibilidad en estas franjas: '+suggestedText+'. ¿Qué horario preferís?'
   }
   const chosen=options.find(x=>x.time===requestedTime)
   if(!chosen){
-    return 'A las '+requestedTime+' no tengo disponibilidad para '+selectedService.name+'. Los horarios libres son: '+uniqueTimes.slice(0,6).join(', ')+'. ¿Cuál te sirve?'
+    return 'A las '+requestedTime+' no tengo disponibilidad para '+selectedService.name+'. Los horarios libres son: '+suggestedText+'. ¿Cuál te sirve?'
   }
-  const guestName=contact.name?.trim()
+  const partySize=extractPartySize(messages)
+  if(!partySize)return 'Ese horario está disponible. ¿Para cuántas personas sería la reserva?'
+  const guestName=extractGuestName(messages,contact)
+  const lastAssistant=normalize([...messages].reverse().find(x=>x.direction==='outbound')?.body||'')
   if(!guestName){
-    const lastAssistant=[...messages].reverse().find(x=>x.direction==='outbound')?.body||''
-    if(!/nombre|a nombre/i.test(normalize(lastAssistant)))return 'Ese horario está disponible. ¿A nombre de quién registro la reserva?'
+    if(!/nombre|a nombre/.test(lastAssistant))return 'Ese horario está disponible. ¿A nombre de quién registro la reserva?'
     return 'Perfecto. Para confirmar la reserva, ¿me decís tu nombre y apellido?'
   }
+  const hasContact=Boolean(contact.phone||contact.email)
+  const contactWasRequested=/telefono o email|dato de contacto|contacto.*opcional|sin contacto/.test(lastAssistant)
+  const declinedContact=/^(no|no gracias|prefiero no|sin contacto|no quiero|paso)$/i.test(normalize(message))
+  if(!hasContact&&!contactWasRequested)return 'Gracias, '+guestName+'. ¿Querés dejar un teléfono o email de contacto? Es opcional; si preferís no compartirlo, decime "sin contacto".'
+  if(!hasContact&&contactWasRequested&&!declinedContact)return 'No llegué a identificar un teléfono o email. Si preferís no dejarlo, decime "sin contacto" y confirmo la reserva.'
   const startAt=localIso(date,requestedTime)
   const endAt=localIso(date,clock(chosen.end))
   const {error:insertError}=await supabase.from('business_reservations').insert({
     business_id:businessId,service_id:selectedService.id,resource_id:chosen.resource.id,
-    guest_name:guestName,guest_phone:contact.phone||null,guest_email:contact.email||null,
+    guest_name:guestName,guest_phone:contact.phone||null,guest_email:contact.email||null,party_size:partySize,
     starts_at:startAt,ends_at:endAt,status:'confirmed',source:'web',
   })
   if(insertError){
@@ -184,5 +231,5 @@ export async function handlePublicBooking(input: {
     console.error('Public booking insert failed:',insertError.message)
     return 'No pude confirmar la reserva en este momento. ¿Querés que lo intentemos nuevamente?'
   }
-  return '¡Listo, '+guestName+'! Tu reserva de '+selectedService.name+' quedó confirmada para el '+date+' a las '+requestedTime+'.'
+  return '¡Listo, '+guestName+'! Tu reserva de '+selectedService.name+' para '+partySize+' '+(partySize===1?'persona':'personas')+' quedó confirmada para el '+date+' a las '+requestedTime+'.'
 }
