@@ -30,9 +30,10 @@ const localIso = (date: string, time: string) => new Date(date+'T'+time+':00-03:
 const overlaps = (a: number,b: number,c: number,d: number) => a < d && c < b
 
 function extractDate(messages: ChatMessage[], today: string) {
-  const inbound = messages.filter(x=>x.direction==='inbound').map(x=>normalize(x.body||''))
+  const inbound = messages.filter(x=>x.direction==='inbound').map(x=>({raw:x.body||'',text:normalize(x.body||'')}))
   let result: string | null = null
-  for (const text of inbound) {
+  for (const item of inbound) {
+    const {raw,text}=item
     if (/\bpasado manana\b/.test(text)) result=plusDays(today,2)
     else if (/\bmanana\b/.test(text)) result=plusDays(today,1)
     else if (/\bhoy\b/.test(text)) result=today
@@ -60,7 +61,7 @@ function extractDate(messages: ChatMessage[], today: string) {
 function extractTime(messages: ChatMessage[]) {
   let result: string | null = null
   for(const item of messages.filter(x=>x.direction==='inbound')){
-    const text=normalize(item.body||'')
+    const text=item.body||''
     const match=text.match(/\b(?:a las?\s*)?(\d{1,2})(?::|\.)(\d{2})\s*(?:hs?|horas?)?\b/) ||
       text.match(/\b(?:a las?\s*)(\d{1,2})\s*(?:hs?|horas?)?\b/) ||
       text.match(/\b(\d{1,2})\s*(?:hs|horas)\b/)
