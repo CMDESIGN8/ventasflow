@@ -10,7 +10,7 @@ const datePart = d => new Date(d).toLocaleDateString('es-AR',{weekday:'short',da
 const blankService = {name:'',description:'',duration_minutes:60,buffer_minutes:0,price:'',currency:'ARS',requires_party_size:false};
 const blankResource = {name:'',resource_type:'general'};
 
-export default function Reservations({business,supabase,notify}) {
+export default function Reservations({business,businessCategory='other',supabase,notify}) {
  const [section,setSection]=useState('agenda');
  const [services,setServices]=useState([]);
  const [resources,setResources]=useState([]);
@@ -24,8 +24,8 @@ export default function Reservations({business,supabase,notify}) {
  const [booking,setBooking]=useState({service_id:'',resource_id:'',guest_name:'',guest_phone:'',guest_email:'',party_size:2,date:localDate(new Date()),time:'10:00',notes:''});
  const [hourResource,setHourResource]=useState('');
  const [hourService,setHourService]=useState('');
- const [templateType,setTemplateType]=useState(businessCategory==='hair'?'hair':businessCategory==='appointments'?'appointments':'restaurant');
- const categoryTemplate=businessCategory==='hair'?'hair':businessCategory==='appointments'?'appointments':'restaurant';
+ const [templateType,setTemplateType]=useState(businessCategory==='restaurant'?'restaurant':businessCategory==='hair'?'hair':'appointments');
+ const categoryTemplate=businessCategory==='restaurant'?'restaurant':businessCategory==='hair'?'hair':'appointments';
  useEffect(()=>{setTemplateType(categoryTemplate)},[categoryTemplate]);
  const [exceptionDraft,setExceptionDraft]=useState({service_id:'',resource_id:'',exception_date:localDate(new Date()),is_closed:true,opens_at:'09:00',closes_at:'18:00',note:''});
  const [filterDate,setFilterDate]=useState(localDate(new Date()));
