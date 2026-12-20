@@ -170,6 +170,12 @@ export async function handlePublicBooking(input: {
   if(!date)return '¿Para qué día querés reservar '+selectedService.name+'? Podés decirme, por ejemplo, mañana o el viernes.'
   if(date<=today)return 'Para reservar necesito una fecha futura. ¿Qué otro día te queda bien?'
 
+  // Ask for the party size before checking availability. Restaurants need this
+  // detail to continue the booking flow, and missing data must not look like a
+  // fully booked day.
+  const partySize=selectedService.requires_party_size?extractPartySize(messages):1
+  if(selectedService.requires_party_size&&!partySize)return '¿Para cuántas personas sería la reserva?'
+
   const weekday=weekdayOf(date)
   const ids=eligible.map(x=>x.id)
   const [{data:hourRows,error:hourError},{data:exceptionRows,error:exceptionError}]=await Promise.all([
@@ -244,8 +250,6 @@ export async function handlePublicBooking(input: {
       .slice(0,5)
     return 'A las '+requestedTime+' no tengo disponibilidad para '+selectedService.name+'. Los horarios más cercanos disponibles son: '+nearestTimes.join(', ')+'. ¿Cuál te sirve?'
   }
-  const partySize=selectedService.requires_party_size?extractPartySize(messages):1
-  if(selectedService.requires_party_size&&!partySize)return 'Ese horario está disponible. ¿Para cuántas personas sería la reserva?'
   const guestName=extractGuestName(messages,contact)
   const lastAssistant=normalize([...messages].reverse().find(x=>x.direction==='outbound')?.body||'')
   if(!guestName){
