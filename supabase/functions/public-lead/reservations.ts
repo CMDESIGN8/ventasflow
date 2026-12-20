@@ -3,8 +3,8 @@ import { normalize } from './engine.ts'
 type ChatMessage = { direction?: string; body?: string }
 type Service = { id: string; name: string; duration_minutes: number; buffer_minutes: number; is_active: boolean }
 type Resource = { id: string; name: string; is_active: boolean }
-type Hour = { resource_id: string; weekday: number; opens_at: string; closes_at: string }
-type Exception = { resource_id: string; is_closed: boolean; opens_at: string | null; closes_at: string | null }
+type Hour = { service_id: string | null; resource_id: string; weekday: number; opens_at: string; closes_at: string }
+type Exception = { service_id: string | null; resource_id: string; is_closed: boolean; opens_at: string | null; closes_at: string | null }
 type Contact = { name?: string | null; phone?: string | null; email?: string | null }
 
 const weekdays: Record<string, number> = {
@@ -164,8 +164,8 @@ export async function handlePublicBooking(input: {
   const weekday=weekdayOf(date)
   const ids=eligible.map(x=>x.id)
   const [{data:hourRows,error:hourError},{data:exceptionRows,error:exceptionError}]=await Promise.all([
-    supabase.from('business_booking_hours').select('resource_id,weekday,opens_at,closes_at').eq('business_id',businessId).in('resource_id',ids).eq('weekday',weekday),
-    supabase.from('business_booking_exceptions').select('resource_id,is_closed,opens_at,closes_at').eq('business_id',businessId).in('resource_id',ids).eq('exception_date',date),
+    supabase.from('business_booking_hours').select('service_id,resource_id,weekday,opens_at,closes_at').eq('business_id',businessId).in('resource_id',ids).eq('weekday',weekday),
+    supabase.from('business_booking_exceptions').select('service_id,resource_id,is_closed,opens_at,closes_at').eq('business_id',businessId).in('resource_id',ids).eq('exception_date',date),
   ])
   if(hourError||exceptionError){console.error('Booking schedule lookup failed:',hourError?.message||exceptionError?.message);return 'No pude consultar los horarios disponibles. ¿Intentamos nuevamente?'}
   const hours=hourRows as Hour[]
@@ -181,11 +181,16 @@ export async function handlePublicBooking(input: {
   const options:Array<{time:string;resource:Resource;start:number;end:number}>=[]
   const windowTimes = new Map<string, Set<string>>()
   for(const resource of eligible){
-    const exception=exceptions.find(x=>x.resource_id===resource.id)
+    const serviceException=exceptions.find(x=>x.resource_id===resource.id&&x.service_id===selectedService.id)
+    const legacyException=exceptions.find(x=>x.resource_id===resource.id&&x.service_id===null)
+    const exception=serviceException||legacyException
     if(exception?.is_closed)continue
+    const serviceHours=hours.filter(x=>x.resource_id===resource.id&&x.service_id===selectedService.id)
+    const legacyHours=hours.filter(x=>x.resource_id===resource.id&&x.service_id===null)
+    const applicableHours=serviceHours.length?serviceHours:legacyHours
     const windows=exception
       ? [{opens_at:exception.opens_at!,closes_at:exception.closes_at!}]
-      : hours.filter(x=>x.resource_id===resource.id).map(x=>({opens_at:x.opens_at,closes_at:x.closes_at}))
+      : applicableHours.map(x=>({opens_at:x.opens_at,closes_at:x.closes_at}))
     for(const window of windows){
       const open=minutes(window.opens_at),close=minutes(window.closes_at)
       for(let start=open;start+duration<=close;start+=30){
