@@ -227,8 +227,22 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   }
   const done = (reply: string, pending: Array<{ category: string }> = []) => ({ reply: reply.slice(0, 1800), pending, slots })
 
-  const lastAssistantMessage = [...history].slice(0, -1).reverse().find((item) => item.direction === 'outbound')?.body || ''
-  const awaitingRestockConfirmation = /quer[eé]s que consultemos|quer[eé]s que te avisemos|consultemos si podemos conseguirlo|te avisamos cuando (?:tengamos novedades|ingrese|ingresen|haya)/i.test(lastAssistantMessage)
+  // The assistant may save one answer as multiple outbound bubbles (answer + contact invitation).
+  // Check every assistant message in the immediately preceding customer turn, not only the
+  // last bubble: messages can share the same received_at timestamp and arrive in either order.
+  const previousTurn = history.slice(0, -1)
+  let previousInboundIndex = -1
+  for (let index = previousTurn.length - 1; index >= 0; index--) {
+    if (previousTurn[index].direction === 'inbound') {
+      previousInboundIndex = index
+      break
+    }
+  }
+  const previousTurnAssistantMessages = previousTurn.slice(previousInboundIndex + 1)
+    .filter((item) => item.direction === 'outbound')
+  const awaitingRestockConfirmation = previousTurnAssistantMessages.some((item) =>
+    /quer[eé]s que consultemos|quer[eé]s que te avisemos|consultemos si podemos conseguirlo|te avisamos cuando (?:tengamos novedades|ingrese|ingresen|haya)/i.test(item.body || '')
+  )
   // El comprador puede aceptar el aviso con una frase completa y negativa
   // respecto de las alternativas ("No, avisame cuando ingrese el rojo").
   // En ese contexto, "no" rechaza ver alternativas, no recibir la notificación.
