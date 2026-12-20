@@ -1,0 +1,188 @@
+import { normalize } from './engine.ts'
+
+type ChatMessage = { direction?: string; body?: string }
+type Service = { id: string; name: string; duration_minutes: number; buffer_minutes: number; is_active: boolean }
+type Resource = { id: string; name: string; is_active: boolean }
+type Hour = { resource_id: string; weekday: number; opens_at: string; closes_at: string }
+type Exception = { resource_id: string; is_closed: boolean; opens_at: string | null; closes_at: string | null }
+type Contact = { name?: string | null; phone?: string | null; email?: string | null }
+
+const weekdays: Record<string, number> = {
+  domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6,
+}
+const pad = (n: number) => String(n).padStart(2, '0')
+const dateKey = (y: number, m: number, d: number) => y + '-' + pad(m) + '-' + pad(d)
+const plusDays = (date: string, amount: number) => {
+  const [y,m,d] = date.split('-').map(Number)
+  const x = new Date(Date.UTC(y,m-1,d+amount,12))
+  return dateKey(x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate())
+}
+const weekdayOf = (date: string) => {
+  const [y,m,d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y,m-1,d,12)).getUTCDay()
+}
+const minutes = (time: string) => {
+  const [h,m] = time.slice(0,5).split(':').map(Number)
+  return h*60+m
+}
+const clock = (n: number) => pad(Math.floor(n/60))+':'+pad(n%60)
+const localIso = (date: string, time: string) => new Date(date+'T'+time+':00-03:00').toISOString()
+const overlaps = (a: number,b: number,c: number,d: number) => a < d && c < b
+
+function extractDate(messages: ChatMessage[], today: string) {
+  const inbound = messages.filter(x=>x.direction==='inbound').map(x=>({raw:x.body||'',text:normalize(x.body||'')}))
+  let result: string | null = null
+  for (const item of inbound) {
+    const {raw,text}=item
+    if (/\bpasado manana\b/.test(text)) result=plusDays(today,2)
+    else if (/\bmanana\b/.test(text)) result=plusDays(today,1)
+    else if (/\bhoy\b/.test(text)) result=today
+    const numeric=text.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/)
+    if(numeric){
+      let year=numeric[3]?Number(numeric[3]):Number(today.slice(0,4))
+      if(year<100)year+=2000
+      const candidate=dateKey(year,Number(numeric[2]),Number(numeric[1]))
+      const check=new Date(Date.UTC(year,Number(numeric[2])-1,Number(numeric[1]),12))
+      if(check.getUTCFullYear()===year&&check.getUTCMonth()+1===Number(numeric[2])&&check.getUTCDate()===Number(numeric[1])){
+        result=candidate
+        if(!numeric[3]&&result<today)result=dateKey(year+1,Number(numeric[2]),Number(numeric[1]))
+      }
+    }
+    for(const [name,day] of Object.entries(weekdays)){
+      if(new RegExp('\\b(?:el )?'+name+'\\b').test(text)){
+        let delta=(day-weekdayOf(today)+7)%7
+        if(delta===0)delta=7
+        if(/\b(proximo|que viene)\b/.test(text)&&delta<7)delta+=7
+        result=plusDays(today,delta)
+      }
+    }
+  }
+  return result
+}
+function extractTime(messages: ChatMessage[]) {
+  let result: string | null = null
+  for(const item of messages.filter(x=>x.direction==='inbound')){
+    const text=item.body||''
+    const match=text.match(/\b(?:a las?\s*)?(\d{1,2})(?::|\.)(\d{2})\s*(?:hs?|horas?)?\b/) ||
+      text.match(/\b(?:a las?\s*)(\d{1,2})\s*(?:hs?|horas?)?\b/) ||
+      text.match(/\b(\d{1,2})\s*(?:hs|horas)\b/)
+    if(match){
+      const h=Number(match[1]),m=Number(match[2]||0)
+      if(h>=0&&h<=23&&m>=0&&m<=59)result=pad(h)+':'+pad(m)
+    }
+  }
+  return result
+}
+function hasBookingIntent(message: string, messages: ChatMessage[]) {
+  const text=normalize(message)
+  if(/\b(reserv(ar|a|as|o|ame|ame)|turno(s)?|agendar|agenda(r|me)|sacar turno|pedir turno|hacer una reserva|reservame|reserven|alquilar|alquiler de (cancha|sala))\b/.test(text))return true
+  const lastAssistant=[...messages].reverse().find(x=>x.direction==='outbound')?.body||''
+  if(/reserva.{0,50}confirmada|quedo confirmada/i.test(normalize(lastAssistant)))return false
+  return /reserva|turno|disponibilidad|horario disponible|a nombre de quien|que dia|que fecha|que horario|consultar otra fecha/i.test(lastAssistant)
+}
+function extractService(messages: ChatMessage[], services: Service[]) {
+  const text=' '+normalize(messages.filter(x=>x.direction==='inbound').map(x=>x.body||'').join(' '))+' '
+  return services.find(s=>text.includes(' '+normalize(s.name)+' '))||null
+}
+
+export async function handlePublicBooking(input: {
+  supabase: any; businessId: string; messages: ChatMessage[]; message: string; contact: Contact; today: string
+}): Promise<string | null> {
+  const {supabase,businessId,messages,message,contact,today}=input
+  if(!hasBookingIntent(message,messages))return null
+
+  const {data:serviceRows,error:serviceError}=await supabase.from('business_services')
+    .select('id,name,duration_minutes,buffer_minutes,is_active').eq('business_id',businessId).eq('is_active',true).order('name')
+  if(serviceError){console.error('Booking services lookup failed:',serviceError.message);return 'En este momento no puedo consultar las reservas. ¿Podés intentar nuevamente más tarde?'}
+  const services=(serviceRows||[]) as Service[]
+  if(!services.length)return 'Todavía no tenemos servicios o actividades habilitados para reservar. Si querés, puedo tomar tu consulta para que el comercio te responda.'
+
+  const lastAssistantText=normalize([...messages].reverse().find(x=>x.direction==='outbound')?.body||'')
+  if(/consultar otra fecha/.test(lastAssistantText)&&/^(si|dale|claro|por supuesto)$/.test(normalize(message)))return 'Dale. ¿Qué otra fecha te queda bien?'
+  const selectedService=extractService(messages,services)||(services.length===1?services[0]:null)
+  if(!selectedService){
+    return '¡Claro! ¿Qué servicio o actividad querés reservar? Tenemos: '+services.map(x=>x.name).join(', ')+'.'
+  }
+
+  const {data:resourceRows,error:resourceError}=await supabase.from('business_booking_resources')
+    .select('id,name,is_active').eq('business_id',businessId).eq('is_active',true).order('name')
+  if(resourceError){console.error('Booking resources lookup failed:',resourceError.message);return 'No pude consultar los recursos disponibles en este momento. ¿Probamos nuevamente?'}
+  const resources=(resourceRows||[]) as Resource[]
+  if(!resources.length)return 'Todavía no hay profesionales, espacios o recursos habilitados para tomar reservas. El comercio tiene que configurarlos primero.'
+
+  const {data:mappings,error:mappingError}=await supabase.from('business_service_resources')
+    .select('resource_id').eq('business_id',businessId).eq('service_id',selectedService.id)
+  if(mappingError){console.error('Booking service mapping lookup failed:',mappingError.message);return 'No pude consultar la disponibilidad en este momento.'}
+  const allowedIds=(mappings||[]).length?(mappings||[]).map((x:any)=>x.resource_id):resources.map(x=>x.id)
+  const eligible=resources.filter(x=>allowedIds.includes(x.id))
+  if(!eligible.length)return 'No hay recursos habilitados para ese servicio. El comercio tiene que revisar su configuración.'
+
+  const date=extractDate(messages,today)
+  if(!date)return '¿Para qué día querés reservar '+selectedService.name+'? Podés decirme, por ejemplo, mañana o el viernes.'
+  if(date<=today)return 'Para reservar necesito una fecha futura. ¿Qué otro día te queda bien?'
+
+  const weekday=weekdayOf(date)
+  const ids=eligible.map(x=>x.id)
+  const [{data:hourRows,error:hourError},{data:exceptionRows,error:exceptionError}]=await Promise.all([
+    supabase.from('business_booking_hours').select('resource_id,weekday,opens_at,closes_at').eq('business_id',businessId).in('resource_id',ids).eq('weekday',weekday),
+    supabase.from('business_booking_exceptions').select('resource_id,is_closed,opens_at,closes_at').eq('business_id',businessId).in('resource_id',ids).eq('exception_date',date),
+  ])
+  if(hourError||exceptionError){console.error('Booking schedule lookup failed:',hourError?.message||exceptionError?.message);return 'No pude consultar los horarios disponibles. ¿Intentamos nuevamente?'}
+  const hours=hourRows as Hour[]
+  const exceptions=exceptionRows as Exception[]
+  const dateStart=localIso(date,'00:00')
+  const dateEnd=localIso(plusDays(date,1),'00:00')
+  const {data:busyRows,error:busyError}=await supabase.from('business_reservations')
+    .select('resource_id,starts_at,ends_at,status').eq('business_id',businessId).in('resource_id',ids)
+    .in('status',['pending','confirmed']).lt('starts_at',dateEnd).gt('ends_at',dateStart)
+  if(busyError){console.error('Booking occupancy lookup failed:',busyError.message);return 'No pude verificar los turnos ocupados. ¿Probamos nuevamente?'}
+  const occupied=(busyRows||[]) as Array<{resource_id:string;starts_at:string;ends_at:string}>
+  const duration=Number(selectedService.duration_minutes)+Number(selectedService.buffer_minutes||0)
+  const options:Array<{time:string;resource:Resource;start:number;end:number}>=[]
+  for(const resource of eligible){
+    const exception=exceptions.find(x=>x.resource_id===resource.id)
+    if(exception?.is_closed)continue
+    const windows=exception
+      ? [{opens_at:exception.opens_at!,closes_at:exception.closes_at!}]
+      : hours.filter(x=>x.resource_id===resource.id).map(x=>({opens_at:x.opens_at,closes_at:x.closes_at}))
+    for(const window of windows){
+      const open=minutes(window.opens_at),close=minutes(window.closes_at)
+      for(let start=open;start+duration<=close;start+=30){
+        const end=start+duration
+        const collision=occupied.some(x=>x.resource_id===resource.id&&overlaps(start,end,minutes(new Date(x.starts_at).toLocaleTimeString('en-GB',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})),minutes(new Date(x.ends_at).toLocaleTimeString('en-GB',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}))))
+        if(!collision)options.push({time:clock(start),resource,start,end})
+      }
+    }
+  }
+  options.sort((a,b)=>a.start-b.start||a.resource.name.localeCompare(b.resource.name,'es'))
+  const uniqueTimes=[...new Set(options.map(x=>x.time))]
+  if(!uniqueTimes.length)return 'Para '+date+' no tenemos horarios disponibles para '+selectedService.name+'. ¿Querés consultar otra fecha?'
+
+  const requestedTime=extractTime(messages)
+  if(!requestedTime){
+    return 'Para '+selectedService.name+' el '+date+' tengo estos horarios disponibles: '+uniqueTimes.slice(0,6).join(', ')+'. ¿Cuál preferís?'
+  }
+  const chosen=options.find(x=>x.time===requestedTime)
+  if(!chosen){
+    return 'A las '+requestedTime+' no tengo disponibilidad para '+selectedService.name+'. Los horarios libres son: '+uniqueTimes.slice(0,6).join(', ')+'. ¿Cuál te sirve?'
+  }
+  const guestName=contact.name?.trim()
+  if(!guestName){
+    const lastAssistant=[...messages].reverse().find(x=>x.direction==='outbound')?.body||''
+    if(!/nombre|a nombre/i.test(normalize(lastAssistant)))return 'Ese horario está disponible. ¿A nombre de quién registro la reserva?'
+    return 'Perfecto. Para confirmar la reserva, ¿me decís tu nombre y apellido?'
+  }
+  const startAt=localIso(date,requestedTime)
+  const endAt=localIso(date,clock(chosen.end))
+  const {error:insertError}=await supabase.from('business_reservations').insert({
+    business_id:businessId,service_id:selectedService.id,resource_id:chosen.resource.id,
+    guest_name:guestName,guest_phone:contact.phone||null,guest_email:contact.email||null,
+    starts_at:startAt,ends_at:endAt,status:'confirmed',source:'web',
+  })
+  if(insertError){
+    if(insertError.code==='23P01')return 'Ese horario acaba de ocuparse. Los horarios que siguen disponibles son: '+uniqueTimes.filter(x=>x!==requestedTime).slice(0,6).join(', ')+'. ¿Cuál preferís?'
+    console.error('Public booking insert failed:',insertError.message)
+    return 'No pude confirmar la reserva en este momento. ¿Querés que lo intentemos nuevamente?'
+  }
+  return '¡Listo, '+guestName+'! Tu reserva de '+selectedService.name+' quedó confirmada para el '+date+' a las '+requestedTime+'.'
+}

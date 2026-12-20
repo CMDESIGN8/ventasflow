@@ -1,6 +1,7 @@
 // FLOWY · Public web chat with conversation context and confirmed business memory.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
 import { decide, intentsOf, isQuestion, normalize, type Config } from './engine.ts'
+import { handlePublicBooking } from './reservations.ts'
 
 const corsHeaders = {
   'access-control-allow-origin': '*',
@@ -83,7 +84,7 @@ function extractContact(value: string, priorMessages: Array<{direction?: string;
   else if (explicit) name = explicit[1].trim()
   else if (nameBeforePhrase) name = nameBeforePhrase[1].trim()
   const lastAssistant = [...priorMessages].reverse().find((item) => item.direction === 'outbound')?.body || ''
-  const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre|con quien tengo el gusto/i.test(normalize(lastAssistant))
+  const waitingForName = /dec[ií]s tu nombre|me dec[ií]s tu nombre|c[oó]mo te llam[aá]s|tu nombre|con quien tengo el gusto|a nombre de quien|nombre y apellido/i.test(normalize(lastAssistant))
   if (!name && waitingForName && !email && !phone) {
     const candidate = value.trim()
     const normalizedCandidate = normalize(candidate)
@@ -290,7 +291,21 @@ Deno.serve(async (req) => {
     .eq('business_id', context.business_id)
     .limit(2000)
   if (inventoryError) console.error('Inventory lookup failed:', inventoryError.message)
-  const result = await decide({
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
+  const bookingReply = await handlePublicBooking({
+    supabase,
+    businessId: context.business_id,
+    messages: Array.isArray(context.messages) ? context.messages : [],
+    message,
+    contact,
+    today,
+  })
+  let result: Awaited<ReturnType<typeof decide>>
+  if (bookingReply !== null) {
+    result = { reply: bookingReply, pending: [], slots: {} }
+  } else {
+    result = await decide({
+
     message,
     messages: Array.isArray(context.messages) ? context.messages : [],
     facts: Array.isArray(context.knowledge) ? context.knowledge : [],
@@ -306,7 +321,8 @@ Deno.serve(async (req) => {
       // La tabla solo admite algunas categorías; el resto se guarda como "general".
       return (data || []).map((row: { category?: string }) => ({ ...row, category: row.category === 'general' ? category : row.category }))
     },
-  })
+    })
+  }
   // When the buyer accepts a no-stock follow-up, enrich the profile with the
   // product context recovered from the conversation (the latest message may be only "Sí").
   // This records demand signals only; it never changes inventory or stock quantities.
@@ -352,7 +368,7 @@ Deno.serve(async (req) => {
 
   let reply = result.reply
   // Los datos de contacto nunca pisan la respuesta a una pregunta.
-  const onlyContact = Boolean(contact.name || contact.email || contact.phone) && !isQuestion(message) && !intentsOf(message).length
+  const onlyContact = !bookingReply && Boolean(contact.name || contact.email || contact.phone) && !isQuestion(message) && !intentsOf(message).length
   if (ingested?.identity_conflict) {
     reply = 'El teléfono y el email parecen de registros distintos. ¿Cuál querés que usemos?'
   } else if (contact.invalidEmail && !ingested?.has_contact) {
@@ -364,7 +380,7 @@ Deno.serve(async (req) => {
   } else {
     const shouldInviteContact = !ingested?.has_contact && contactPromptDue &&
       (result.pending.some((item) => item.category === 'product' || item.category === 'brands') || customerMessageCount % 2 === 0)
-    if (shouldInviteContact && !contact.name && !contact.email && !contact.phone) {
+    if (!bookingReply && shouldInviteContact && !contact.name && !contact.email && !contact.phone) {
       const invitation = !ingested?.has_name
         ? 'Si querés, decime tu nombre y te avisamos cuando tengamos novedades.'
         : 'Si querés, dejame un teléfono o email y te avisamos cuando ingrese.'
