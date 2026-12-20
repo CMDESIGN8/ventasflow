@@ -249,7 +249,11 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const acceptsRestockNotice = /^(?:(?:no[, ]*)?(?:por ahora no|ninguna|ninguno|no gracias)?[, ]*)?(?:pero[, ]*)?(?:si[, ]*)?(?:avisame|av[ií]same|avisenme|avis[aá]me|quiero que me avisen|quiero que me avises|me pueden avisar|pod[eé]s avisarme|pueden avisarme)(?:\s+(?:cuando|si)\b.*)?$/.test(text) ||
     /^(?:si[, ]*)?(?:por favor[, ]*)?(?:avisame|av[ií]same|avisenme|avis[aá]me)(?:\s+(?:cuando|si)\b.*)?$/.test(text) ||
     /^(?:si|si por favor|si quiero|si avisame|si por favor avisame|dale|dale por favor|dale avisame|dale por favor avisame|ok|oka|por favor|me interesa|claro|obvio|avisame|consultalo|consultalo por favor)$/.test(text)
-  if (awaitingRestockConfirmation && acceptsRestockNotice) {
+  // An explicit request to be notified when the exact missing variant returns is
+  // sufficient on its own; do not depend on chat-history ordering to infer consent.
+  const explicitRestockRequest = /\b(avisame|avisenme|avis[aá]me|quiero que me avisen|quiero que me avises|me pueden avisar|pod[eé]s avisarme|pueden avisarme)\b.*\b(cuando|si)\b.*\b(ingrese|ingresen|haya|tengan|vuelva|vuelvan|entre|entren|llegue|lleguen)\b/.test(text) ||
+    /\b(cuando|si)\b.*\b(ingrese|ingresen|haya|tengan|vuelva|vuelvan|entre|entren|llegue|lleguen)\b.*\b(avisame|avisenme|avis[aá]me)\b/.test(text)
+  if ((awaitingRestockConfirmation || explicitRestockRequest) && acceptsRestockNotice) {
     const requested = slots.colores?.length ? slots.colores.join(', ') : slots.color || ''
     return done(say('¡Perfecto! Vamos a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', requested ? 'color ' + requested : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
   }
