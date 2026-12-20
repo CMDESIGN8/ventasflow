@@ -76,6 +76,15 @@ function extractTime(messages: ChatMessage[]) {
 function hasBookingIntent(message: string, messages: ChatMessage[]) {
   const text=normalize(message)
   if(/\b(reserv(ar|a|as|o|ame|ame)|turno(s)?|agendar|agenda(r|me)|sacar turno|pedir turno|hacer una reserva|reservame|reserven|alquilar|alquiler de (cancha|sala))\b/.test(text))return true
+  // Recognize natural availability questions even when the visitor does not
+  // explicitly say "reservar": e.g. "¿tenés disponible para 3 personas...?"
+  // or "¿hay mesa disponible?". Requiring a party size or a table reference
+  // avoids hijacking ordinary product availability questions.
+  const asksAvailability = /\b(disponible|disponibilidad|hay lugar|tenes lugar|tienen lugar|queda lugar)\b/.test(text)
+  const mentionsPartySize = /\b\d{1,2}\s*(personas?|comensales?|cubiertos?)\b/.test(text) ||
+    /\b(somos|seremos|mesa para)\s*\d{1,2}\b/.test(text)
+  const mentionsTable = /\b(mesa|mesas)\b/.test(text)
+  if (asksAvailability && (mentionsPartySize || mentionsTable)) return true
   const lastAssistant=[...messages].reverse().find(x=>x.direction==='outbound')?.body||''
   const lastAssistantNormalized = normalize(lastAssistant)
   if(/reserva.{0,50}confirmada|quedo confirmada/i.test(lastAssistantNormalized))return false
