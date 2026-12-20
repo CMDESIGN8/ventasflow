@@ -1,7 +1,7 @@
 import { normalize } from './engine.ts'
 
 type ChatMessage = { direction?: string; body?: string }
-type Service = { id: string; name: string; duration_minutes: number; buffer_minutes: number; is_active: boolean }
+type Service = { id: string; name: string; duration_minutes: number; buffer_minutes: number; is_active: boolean; requires_party_size: boolean }
 type Resource = { id: string; name: string; is_active: boolean }
 type Hour = { service_id: string | null; resource_id: string; weekday: number; opens_at: string; closes_at: string }
 type Exception = { service_id: string | null; resource_id: string; is_closed: boolean; opens_at: string | null; closes_at: string | null }
@@ -132,7 +132,7 @@ export async function handlePublicBooking(input: {
   if(!hasBookingIntent(message,messages))return null
 
   const {data:serviceRows,error:serviceError}=await supabase.from('business_services')
-    .select('id,name,duration_minutes,buffer_minutes,is_active').eq('business_id',businessId).eq('is_active',true).order('name')
+    .select('id,name,duration_minutes,buffer_minutes,is_active,requires_party_size').eq('business_id',businessId).eq('is_active',true).order('name')
   if(serviceError){console.error('Booking services lookup failed:',serviceError.message);return 'En este momento no puedo consultar las reservas. ¿Podés intentar nuevamente más tarde?'}
   const services=(serviceRows||[]) as Service[]
   if(!services.length)return 'Todavía no tenemos servicios o actividades habilitados para reservar. Si querés, puedo tomar tu consulta para que el comercio te responda.'
@@ -223,8 +223,8 @@ export async function handlePublicBooking(input: {
   if(!chosen){
     return 'A las '+requestedTime+' no tengo disponibilidad para '+selectedService.name+'. Los horarios libres son: '+suggestedText+'. ¿Cuál te sirve?'
   }
-  const partySize=extractPartySize(messages)
-  if(!partySize)return 'Ese horario está disponible. ¿Para cuántas personas sería la reserva?'
+  const partySize=selectedService.requires_party_size?extractPartySize(messages):1
+  if(selectedService.requires_party_size&&!partySize)return 'Ese horario está disponible. ¿Para cuántas personas sería la reserva?'
   const guestName=extractGuestName(messages,contact)
   const lastAssistant=normalize([...messages].reverse().find(x=>x.direction==='outbound')?.body||'')
   if(!guestName){
