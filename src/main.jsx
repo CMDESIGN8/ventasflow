@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createClient } from '@supabase/supabase-js';
-import { LayoutDashboard, KanbanSquare, Users, CalendarClock, Settings, Plus, Search, MessageCircle, TrendingUp, CircleDollarSign, ClipboardList, X, ChevronDown, ExternalLink, Menu, ArrowUpRight, Check, Clock3, Filter, Sparkles, Store, Link as LinkIcon, Radio, Instagram, Globe, QrCode, Copy, ShieldCheck, Webhook, BookOpen, Package } from 'lucide-react';
+import { LayoutDashboard, KanbanSquare, Users, CalendarClock, CalendarDays, Settings, Plus, Search, MessageCircle, TrendingUp, CircleDollarSign, ClipboardList, X, ChevronDown, ExternalLink, Menu, ArrowUpRight, Check, Clock3, Filter, Sparkles, Store, Link as LinkIcon, Radio, Instagram, Globe, QrCode, Copy, ShieldCheck, Webhook, BookOpen, Package } from 'lucide-react';
 import Reservations from './Reservations.jsx';
 import './style.css';
 
