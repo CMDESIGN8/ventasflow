@@ -519,3 +519,24 @@ body{overflow-x:clip}
  .calendar-day-detail .panel-head{align-items:stretch;flex-direction:column}
  .calendar-day-detail .reservation-date-filter{max-width:none}
 }
+
+
+/* FLOWY reservations · active weekly agenda */
+.week-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.week-day{display:flex;min-width:0;min-height:112px;flex-direction:column;align-items:center;gap:8px;padding:12px 5px;border:1px solid #e8edf2;border-radius:11px;background:#fff;color:#40516a;cursor:pointer}
+.week-day:hover{border-color:#8bd5c8;background:#f7fcfb}
+.week-day.selected{border-color:#28a992;background:#eef9f6;box-shadow:inset 0 0 0 1px #28a992}
+.week-day.today .week-day-number{background:#33445b;color:white}
+.week-day-name{text-transform:capitalize;color:#8491a2;font-size:10px;font-weight:700}
+.week-day-number{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;font-size:16px}
+.week-day-count{font-size:9px;color:#627187;text-align:center;overflow-wrap:anywhere}
+.week-day .calendar-dots{margin-top:auto}
+@media(max-width:560px){
+ .week-calendar{gap:4px}
+ .week-day{min-height:88px;padding:8px 2px;gap:6px;border-radius:8px}
+ .week-day-name{font-size:9px}
+ .week-day-number{width:29px;height:29px;font-size:13px}
+ .week-day-count{font-size:8px}
+ .calendar-toolbar h3{font-size:11px}
+ .calendar-toolbar .calendar-today{font-size:9px;padding:4px 6px}
+}
