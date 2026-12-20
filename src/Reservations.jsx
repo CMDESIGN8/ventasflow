@@ -62,7 +62,7 @@ export default function Reservations({business,supabase,notify}) {
  const bookingsForDate=date=>reservations.filter(x=>localDate(x.starts_at)===date);
  const currentWeekStart=useMemo(()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(0,0,0,0);return d},[]);
  const previousWeekStart=new Date(currentWeekStart);previousWeekStart.setDate(previousWeekStart.getDate()-7);
- const shiftWeek=amount=>setWeekStart(prev=>{const next=new Date(prev);next.setDate(next.getDate()+amount*7);if(next<previousWeekStart)return previousWeekStart;return next});
+ const shiftWeek=amount=>setWeekStart(prev=>{const next=new Date(prev);next.setDate(next.getDate()+amount*7);const target=next<previousWeekStart?previousWeekStart:next;setFilterDate(localDate(target));return target});
  const goToCurrentWeek=()=>{setWeekStart(new Date(currentWeekStart));setFilterDate(localDate(new Date()))};
 
  const saveService=async e=>{
