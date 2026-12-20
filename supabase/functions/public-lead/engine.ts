@@ -197,7 +197,7 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
   const exact = slots.color ? bySize.filter(row => norm(row.color) === norm(slots.color)) : bySize;
   if (slots.color && !exact.length) {
     const alternatives = bySize.filter(row => row.color && norm(row.color) !== norm(slots.color));
-    if (alternatives.length) return 'En ' + slots.color + ' no tenemos ' + slots.producto + (slots.talle ? ' talle ' + slots.talle : '') + ', pero sí tenemos estas alternativas: ' + alternatives.slice(0, 3).map(render).join('; ') + '. ¿Querés que te muestre alguna?';
+    if (alternatives.length) return 'En ' + slots.color + ' no tenemos ' + slots.producto + (slots.talle ? ' talle ' + slots.talle : '') + ', pero sí tenemos estas alternativas: ' + alternatives.map(render).join('; ') + '. ¿Querés que te muestre alguna?';
     return '';
   }
   const available = exact.length ? exact : bySize;
