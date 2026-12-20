@@ -251,33 +251,132 @@ function CRMApp({business,user}){
      <section className="panel inventory-table-panel"><div className="panel-head"><div><h2>Stock cargado</h2><p>Disponibilidad confirmada del comercio.</p></div><button className="outline-btn" onClick={loadInventory} disabled={inventoryLoading}>{inventoryLoading?'Actualizando…':'Actualizar'}</button></div>{inventoryLoading?<div className="inbox-empty">Cargando inventario…</div>:inventoryRows.length?<div className="table-wrap"><table><thead><tr><th>PRODUCTO</th><th>MARCA / MODELO</th><th>COLOR</th><th>TALLE</th><th>PRECIO</th><th>STOCK</th><th></th></tr></thead><tbody>{inventoryRows.map(row=><tr key={row.id}><td><b>{row.product_name}</b><small className="inventory-category">{row.category}</small><small className="inventory-category">{row.source==='knowledge'?'Aprendido por FLOWY':'Carga manual'}</small></td><td>{[row.brand,row.model].filter(Boolean).join(' · ')||'—'}</td><td>{row.color||'—'}</td><td>{row.size||'—'}</td><td>{row.price==null?'—':money(row.price)}</td><td><div className="inventory-quantity-control"><button type="button" aria-label="Restar una unidad" disabled={Number(row.quantity)<=0} onClick={()=>changeInventoryQuantity(row,-1)}>−</button><span className={Number(row.quantity)>0?'inventory-stock':'inventory-stock empty'}>{row.quantity}</span><button type="button" aria-label="Sumar una unidad" onClick={()=>changeInventoryQuantity(row,1)}>+</button></div></td><td><div className="inventory-row-actions"><button type="button" className="outline-btn" onClick={()=>editInventoryItem(row)}>Editar</button><button type="button" className="icon-btn" title="Quitar variante" onClick={()=>deleteInventoryItem(row.id)}><X size={15}/></button></div></td></tr>)}</tbody></table></div>:<div className="knowledge-empty-state"><b>Todavía no cargaste productos</b><p>Agregá la primera variante. FLOWY podrá consultar este inventario cuando un cliente pregunte por disponibilidad.</p></div>}</section></div>
      <section className="panel inventory-template-panel"><b>Rubros incluidos en la plantilla inicial</b><div className="inventory-category-chips">{inventoryCategories.map(x=><span key={x}>{x}</span>)}</div><small>En indumentaria y calzado, usá talle y color. En tecnología, perfumería y hogar, esos campos pueden representar capacidad, presentación, fragancia, tamaño u otra variante.</small></section></>}
     {tab==='Configuración'&&<>
-     <div className="page-heading"><div><div className="eyebrow">TU ESPACIO</div><h1>Configuración</h1><p>Administrá la identidad, la atención y los datos de tu comercio desde un solo lugar.</p></div></div>
-     <div className="settings-layout">
-      <section className="panel settings-card settings-business-card">
-       <div className="settings-section-heading"><div className="settings-icon"><Store/></div><div><h2>Identidad del comercio</h2><p>Estos datos identifican tu negocio dentro de FLOWY.</p></div></div>
-       <div className="settings-fields">
-        <form onSubmit={saveBusinessName} className="settings-field-group"><label>Nombre del comercio<input required minLength="2" maxLength="100" value={businessNameDraft} onChange={e=>setBusinessNameDraft(e.target.value)} placeholder="Nombre de tu negocio"/></label><button className="primary-btn" disabled={businessNameSaving||businessNameDraft.trim().length<2||businessNameDraft.trim()===business?.name}>{businessNameSaving?'Guardando…':'Guardar nombre'}</button></form>
-        <div className="settings-field-group"><label>Rubro del negocio<select value={businessCategory} onChange={e=>setBusinessCategory(e.target.value)}><option value="retail">Comercio / tienda</option><option value="restaurant">Restaurante / gastronomía</option><option value="hair">Peluquería / barbería</option><option value="appointments">Citas / consultas</option><option value="services">Servicios profesionales</option><option value="other">Otro</option></select></label><button type="button" className="primary-btn" onClick={saveBusinessCategory} disabled={businessCategorySaving}>{businessCategorySaving?'Guardando…':'Guardar rubro'}</button></div>
-       </div>
-       <small className="help-text">Cambiar el rubro no elimina clientes, conversaciones, oportunidades ni reservas. En Reservas podés aplicar la plantilla correspondiente al nuevo rubro.</small>
-      </section>
-      <section className="panel settings-card settings-assistant-card">
-       <div className="settings-section-heading"><div className="settings-icon"><Sparkles/></div><div><h2>Experiencia de atención</h2><p>Definí cómo se comunica el asistente con tus clientes.</p></div></div>
-       <div className="settings-field-group"><label>Estilo de conversación<select value={chatTone} onChange={e=>updateChatTone(e.target.value)}><option value="cercano">Cercano y cálido</option><option value="formal">Formal y profesional</option><option value="directo">Directo y breve</option></select></label><small className="help-text">FLOWY mantiene visible que es un asistente virtual y adapta el tono a tu comercio.</small></div>
-       <div className="settings-field-group"><label>Enlace público del comercio</label><div className="copy-field"><span>{publicFormUrl||'Enlace no disponible'}</span></div><small className="help-text">Compartí este enlace para recibir consultas desde tu web.</small></div>
-      </section>
-      <section className="panel settings-card settings-connection-card">
-       <div className="settings-section-heading"><div className="settings-icon"><ShieldCheck/></div><div><h2>Conexión y datos</h2><p>Estado de la conexión de tu espacio.</p></div></div>
-       <div className="connection-status"><span/> Sesión autenticada · datos guardados en Supabase</div>
-       <small className="help-text">Clientes, oportunidades, conversaciones y reservas pertenecen exclusivamente a este comercio.</small>
-      </section>
-      <section className="panel settings-card danger-zone settings-danger-card">
-       <div className="settings-section-heading"><div className="settings-icon"><X/></div><div><h2>Zona de riesgo</h2><p>Acciones que afectan permanentemente a tu comercio.</p></div></div>
-       <div className="danger-zone-content"><div><b>Eliminar comercio</b><p>Se eliminarán el comercio y sus datos asociados. Esta acción no se puede deshacer.</p></div><div className="danger-zone-action"><label>Para confirmar, escribí exactamente: <b>{business?.name}</b><input value={deleteBusinessConfirmation} onChange={e=>setDeleteBusinessConfirmation(e.target.value)} placeholder="Nombre exacto del comercio"/></label><button type="button" className="danger-btn full" disabled={businessDeleting||deleteBusinessConfirmation.trim()!==business?.name} onClick={deleteBusiness}>{businessDeleting?'Eliminando…':'Eliminar definitivamente'}</button></div></div>
-       <small className="help-text">Solo puede hacerlo una persona autenticada que pertenezca a este comercio.</small>
-      </section>
-     </div>
-    </>}
+      <div className="page-heading"><div><div className="eyebrow">TU ESPACIO</div><h1>Configuración</h1><p>Administrá la identidad, la atención y los datos de tu comercio desde un solo lugar.</p></div></div>
+      <div className="settings-layout">
+       <section className="panel settings-card settings-business-card">
+        <div className="settings-section-heading"><div className="settings-icon"><Store/></div><div><h2>Identidad del comercio</h2><p>Estos datos identifican tu negocio dentro de FLOWY.</p></div></div>
+        <div className="settings-fields">
+         <form onSubmit={saveBusinessName} className="settings-field-group"><label>Nombre del comercio<input required minLength="2" maxLength="100" value={businessNameDraft} onChange={e=>setBusinessNameDraft(e.target.value)} placeholder="Nombre de tu negocio"/></label><button className="primary-btn" disabled={businessNameSaving||businessNameDraft.trim().length<2||businessNameDraft.trim()===business?.name}>{businessNameSaving?'Guardando…':'Guardar nombre'}</button></form>
+         <div className="settings-field-group"><label>Rubro del negocio<select value={businessCategory} onChange={e=>setBusinessCategory(e.target.value)}><option value="retail">Comercio / tienda</option><option value="restaurant">Restaurante / gastronomía</option><option value="hair">Peluquería / barbería</option><option value="appointments">Citas / consultas</option><option value="services">Servicios profesionales</option><option value="other">Otro</option></select></label><button type="button" className="primary-btn" onClick={saveBusinessCategory} disabled={businessCategorySaving}>{businessCategorySaving?'Guardando…':'Guardar rubro'}</button></div>
+        </div>
+        <small className="help-text">Cambiar el rubro no elimina clientes, conversaciones, oportunidades ni reservas. En Reservas podés aplicar la plantilla correspondiente al nuevo rubro.</small>
+       </section>
+       <section className="panel settings-card settings-assistant-card">
+        <div className="settings-section-heading"><div className="settings-icon"><Sparkles/></div><div><h2>Experiencia de atención</h2><p>Definí cómo se comunica el asistente con tus clientes.</p></div></div>
+        <div className="settings-field-group"><label>Estilo de conversación<select value={chatTone} onChange={e=>updateChatTone(e.target.value)}><option value="cercano">Cercano y cálido</option><option value="formal">Formal y profesional</option><option value="directo">Directo y breve</option></select></label><small className="help-text">FLOWY mantiene visible que es un asistente virtual y adapta el tono a tu comercio.</small></div>
+        <div className="settings-field-group"><label>Enlace público del comercio</label><div className="copy-field"><span>{publicFormUrl||'Enlace no disponible'}</span></div><small className="help-text">Compartí este enlace para recibir consultas desde tu web.</small></div>
+       </section>
+       <section className="panel settings-card settings-connection-card">
+        <div className="settings-section-heading"><div className="settings-icon"><ShieldCheck/></div><div><h2>Conexión y datos</h2><p>Estado de la conexión de tu espacio.</p></div></div>
+        <div className="connection-status"><span/> Sesión autenticada · datos guardados en Supabase</div>
+        <small className="help-text">Clientes, oportunidades, conversaciones y reservas pertenecen exclusivamente a este comercio.</small>
+       </section>
+       <section className="panel settings-card danger-zone settings-danger-card">
+        <div className="settings-section-heading"><div className="settings-icon"><X/></div><div><h2>Zona de riesgo</h2><p>Acciones que afectan permanentemente a tu comercio.</p></div></div>
+        <div className="danger-zone-content"><div><b>Eliminar comercio</b><p>Se eliminarán el comercio y sus datos asociados. Esta acción no se puede deshacer.</p></div><div className="danger-zone-action"><label>Para confirmar, escribí exactamente: <b>{business?.name}</b><input value={deleteBusinessConfirmation} onChange={e=>setDeleteBusinessConfirmation(e.target.value)} placeholder="Nombre exacto del comercio"/></label><button type="button" className="danger-btn full" disabled={businessDeleting||deleteBusinessConfirmation.trim()!==business?.name} onClick={deleteBusiness}>{businessDeleting?'Eliminando…':'Eliminar definitivamente'}</button></div></div>
+        <small className="help-text">Solo puede hacerlo una persona autenticada que pertenezca a este comercio.</small>
+       </section>
+      </div>
+     </>}
+   </div>
+   <footer className="app-footer">FLOWY <span>·</span> Espacio privado <span>·</span> Datos protegidos por Supabase</footer>
+  </main>
+  {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(false)}}><form className="modal" onSubmit={save}><div className="modal-head"><div><div className="eyebrow">GESTIÓN COMERCIAL</div><h2>{editing?'Editar oportunidad':'Nueva consulta'}</h2></div><button type="button" className="icon-btn" onClick={()=>setModal(false)}><X/></button></div><div className="form-grid"><label>Nombre del cliente *<input required value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Ej. Ana Pérez"/></label><label>WhatsApp<input value={form.phone||''} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="54911..."/></label><label>Email<input type="email" value={form.email||''} onChange={e=>setForm({...form,email:e.target.value})} placeholder="cliente@correo.com"/></label><label className="span-2">Producto o servicio *<input required value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="¿Qué está buscando?"/></label><label>Importe estimado<input type="number" min="0" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="0"/></label><label>Origen<select value={form.source} onChange={e=>setForm({...form,source:e.target.value})}>{['WhatsApp','Instagram','Local','Formulario web','Otro'].map(x=><option key={x}>{x}</option>)}</select></label><label>Próximo contacto<input type="date" value={form.next||''} onChange={e=>setForm({...form,next:e.target.value})}/></label><label>Etapa<select value={form.status||'new'} onChange={e=>setForm({...form,status:e.target.value})}>{stages.map(x=><option value={x.id} key={x.id}>{x.label}</option>)}</select></label><label className="span-2">Notas<textarea rows="3" value={form.notes||''} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="Detalles importantes de la consulta..."/></label></div>{editing&&Object.entries(form.buyer_profile||{}).some(([,values])=>Array.isArray(values)&&values.length)&&<div className="buyer-profile-panel span-2"><div className="eyebrow">PERFIL DE COMPRA · DETECTADO EN LA CONVERSACIÓN</div><div className="buyer-profile-grid">{Object.entries(form.buyer_profile||{}).filter(([,values])=>Array.isArray(values)&&values.length).map(([key,values])=><div key={key}><small>{{products:'Productos',brands:'Marcas',models:'Modelos',sports:'Deportes',colors:'Colores',sizes:'Talles',categories:'Categorías',budgets:'Presupuesto mencionado',purchase_intents:'Intención de compra',quantities:'Cantidad buscada'}[key]||key}</small><b>{values.join(' · ')}</b></div>)}</div></div>}<div className="modal-foot"><button type="button" className="outline-btn" onClick={()=>setModal(false)}>Cancelar</button><button className="primary-btn" type="submit"><Check size={16}/> {editing?'Guardar cambios':'Crear oportunidad'}</button></div></form></div>}
+  {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
+ </div>
+}
+function Stat({icon:Icon,label,value,hint}){return <div className="stat-card"><div className="stat-top"><span>{label}</span><div className="stat-icon"><Icon size={18}/></div></div><strong>{value}</strong><small>{hint}</small></div>}
+function Stage({status}){const s=stages.find(x=>x.id===status)||stages[0];return <span className="stage-pill"><i style={{background:s.color}}/>{s.label}</span>}
+function initials(n=''){return n.split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase()}
+function formatDate(d){return new Date(d+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'short'})}
+function PublicForm({slug}) {
+ const [businessName,setBusinessName]=useState('');
+ const [assistantName,setAssistantName]=useState('FLOWY');
+ const [assistantWelcome,setAssistantWelcome]=useState('');
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [sentMessages,setSentMessages]=useState([]);
+ const [error,setError]=useState('');
+ const [draft,setDraft]=useState('');
+ const [sessionId]=useState(()=>{
+  const key=`ventasflow:public-chat:${slug}:session`;
+  try{
+   const saved=window.localStorage.getItem(key);
+   if(saved&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved))return saved;
+   const created=crypto.randomUUID();
+   window.localStorage.setItem(key,created);
+   return created;
+  }catch{return crypto.randomUUID()}
+ });
+ const [conversationStarted,setConversationStarted]=useState(false);
+ const [humanTakeover,setHumanTakeover]=useState(false);
+ const scrollRef=React.useRef(null);
+ useEffect(()=>{
+  let active=true;
+  (async()=>{
+   if(!supabaseUrl||!supabaseKey){if(active){setError('El canal de consultas no está configurado.');setLoading(false)}return}
+   try{
+    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
+    if(active){setBusinessName(data.businessName||'');setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setHumanTakeover(Boolean(data.humanTakeover));setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
+   }catch(err){if(active)setError(err.message||'No pudimos cargar el comercio.')}
+   finally{if(active)setLoading(false)}
+  })();
+  return()=>{active=false};
+ },[slug]);
+ useEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight},[sentMessages]);
+ useEffect(()=>{
+  if(!conversationStarted)return;
+  let active=true;
+  const refresh=async()=>{
+   try{
+    const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
+    if(!response.ok)return;
+    const data=await response.json().catch(()=>({}));
+    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setHumanTakeover(Boolean(data.humanTakeover))}
+   }catch{}
+  };
+  const timer=window.setInterval(refresh,4000);
+  return()=>{active=false;window.clearInterval(timer)};
+ },[conversationStarted,slug,sessionId]);
+ const sendMessage=async(value=draft)=>{
+  const message=value.trim();
+  if(!message||busy)return;
+  setBusy(true);setError('');
+  try{
+   const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead`,{
+    method:'POST',headers:{'content-type':'application/json',apikey:supabaseKey},
+    body:JSON.stringify({slug,sessionId,message,website:''})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||'No pudimos guardar tu mensaje. Intentá nuevamente.');
+   setHumanTakeover(Boolean(data.humanTakeover));
+   await new Promise(resolve=>window.setTimeout(resolve,450));
+   const time=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+   setSentMessages(prev=>[
+    ...prev,
+    {text:message,time,direction:'visitor'},
+    ...(Array.isArray(data.replyParts)?data.replyParts.map(part=>({text:part,time,direction:'merchant',author:'bot'})):data.reply?[{text:data.reply,time,direction:'merchant',author:'bot'}]:[])
+   ]);
+   setDraft('');
+   if(!conversationStarted)setConversationStarted(true);
+  }catch(err){setError(err.message||'No pudimos enviar tu mensaje.')}
+  finally{setBusy(false)}
+ };
+ if(loading)return <div className="public-page"><div className="public-brand"><div className="brand-mark">F</div><b>FLOWY</b></div><div className="public-card">Conectando con {businessName||'el comercio'}…</div></div>;
+ return <div className="public-chat-page">
+  <div className="public-chat-shell">
+   <header className="public-chat-header">
+    <div className="public-chat-avatar">{(assistantName||'F').slice(0,1).toUpperCase()}</div>
+    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> {assistantName||'FLOWY'}{humanTakeover?' · Atención humana activa':''} · Canal de consultas</span></div>
+    <span className="public-chat-brand">FLOWY</span>
+   </header>
+   <div className="public-chat-thread" ref={scrollRef}>
+    <div className="chat-day-label">HOY</div>
+    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>{assistantWelcome?.trim()||`¡Hola! 👋 Soy ${assistantName||'FLOWY'}, el asistente virtual de ${businessName||'este comercio'}. ¿En qué puedo ayudarte hoy?`}</p><small>Ahora · {assistantName||'FLOWY'}</small></div></div>
+    {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':` · ${assistantName||'FLOWY'}`}</small></div></div>)}
+    {busy&&<div className="public-chat-row"><div className="public-chat-bubble merchant typing-indicator"><p>{humanTakeover?'El comercio está atendiendo tu consulta…':`${assistantName||'FLOWY'} está escribiendo…`}</p></div></div>}
    </div>
    {error&&<div className="public-chat-error" role="alert">{error}</div>}
    <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
