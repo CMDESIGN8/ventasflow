@@ -85,7 +85,7 @@ export default function Reservations({business,supabase,notify}) {
  const [hoursDraft,setHoursDraft]=useState({});
  useEffect(()=>{const next={};for(let d=0;d<7;d++){const rows=hours.filter(x=>x.resource_id===hourResource&&x.weekday===d);next[d]={enabled:rows.length>0,intervals:rows.length?rows.map(row=>({opens_at:row.opens_at.slice(0,5),closes_at:row.closes_at.slice(0,5)})):[{opens_at:'09:00',closes_at:'18:00'}]}}setHoursDraft(next)},[hours,hourResource]);
  const updateDay=(weekday,index,field,value)=>setHoursDraft(prev=>({...prev,[weekday]:{...prev[weekday],intervals:prev[weekday].intervals.map((item,i)=>i===index?{...item,[field]:value}:item)}}));
- const addInterval=weekday=>setHoursDraft(prev=>({...prev,[weekday]:{...prev[weekday],enabled:true,intervals:[...prev[weekday].intervals,{opens_at:'20:00',closes_at:'23:00'}]}}));
+ const addInterval=weekday=>setHoursDraft(prev=>({...prev,[weekday]:{...prev[weekday],enabled:true,intervals:[...prev[weekday].intervals,{opens_at:'20:00',closes_at:'23:59'}]}}));
  const removeInterval=(weekday,index)=>setHoursDraft(prev=>({...prev,[weekday]:{...prev[weekday],intervals:prev[weekday].intervals.filter((_,i)=>i!==index)}}));
  const persistHours=async e=>{
   e.preventDefault();if(!hourResource)return;
