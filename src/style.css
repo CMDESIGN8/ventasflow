@@ -540,3 +540,11 @@ body{overflow-x:clip}
  .calendar-toolbar h3{font-size:11px}
  .calendar-toolbar .calendar-today{font-size:9px;padding:4px 6px}
 }
+
+/* FLOWY business settings · destructive actions */
+.danger-zone{border-color:#f0d5d5;background:#fffafa}
+.danger-zone .settings-icon{background:#fff0f0;color:#bd4b4b}
+.danger-btn{border:1px solid #c84d4d;border-radius:9px;background:#c84d4d;color:#fff;font-weight:700;padding:11px 14px;cursor:pointer}
+.danger-btn:hover:not(:disabled){background:#a93636}
+.danger-btn:disabled{opacity:.45;cursor:not-allowed}
+.business-settings-form{display:grid;gap:10px}
