@@ -75,7 +75,7 @@ function extractTime(messages: ChatMessage[]) {
 }
 function hasBookingIntent(message: string, messages: ChatMessage[]) {
   const text=normalize(message)
-  if(/\b(reserv(ar|a|as|o|ame|ame)|turno(s)?|agendar|agenda(r|me)|sacar turno|pedir turno|hacer una reserva|reservame|reserven|alquilar|alquiler de (cancha|sala))\b/.test(text))return true
+  if(/\b(reserv(ar|a|as|o|ame)|turno(s)?|citas?|agendar|agenda(r|me)|sacar turno|pedir turno|hacer una reserva|reservame|reserven|alquilar|alquiler de (cancha|sala)|cortarme el pelo|cortar el pelo|cortarme la barba|arreglo de barba|teñirme)\b/.test(text))return true
   // Recognize natural availability questions even when the visitor does not
   // explicitly say "reservar": e.g. "¿tenés disponible para 3 personas...?"
   // or "¿hay mesa disponible?". Requiring a party size or a table reference
@@ -95,7 +95,9 @@ function hasBookingIntent(message: string, messages: ChatMessage[]) {
   const hasEarlierBookingStep = messages.some(x => x.direction === 'outbound' &&
     /a nombre de quien|nombre y apellido|horario esta disponible|confirmar la reserva/.test(normalize(x.body || '')))
   if (askingForBookingContact && hasEarlierBookingStep) return true
-  return /reserva|turno|disponibilidad|horario disponible|a nombre de quien|que dia|que fecha|que horario|consultar otra fecha/i.test(lastAssistantNormalized)
+  const askingForService = /que servicio|servicio o actividad|cual servicio|que queres reservar|que queres agendar/.test(lastAssistantNormalized)
+  if (askingForService) return true
+  return /reserva|turno|cita|disponibilidad|horario disponible|a nombre de quien|que dia|que fecha|que horario|consultar otra fecha/i.test(lastAssistantNormalized)
 }
 function extractPartySize(messages: ChatMessage[]): number | null {
   const inbound = messages.filter(x => x.direction === 'inbound')
@@ -131,7 +133,22 @@ function extractGuestName(messages: ChatMessage[], contact: Contact) {
 }
 function extractService(messages: ChatMessage[], services: Service[]) {
   const text=' '+normalize(messages.filter(x=>x.direction==='inbound').map(x=>x.body||'').join(' '))+' '
-  return services.find(s=>text.includes(' '+normalize(s.name)+' '))||null
+  const direct=services.find(s=>text.includes(normalize(s.name)))
+  if(direct)return direct
+
+  // Common ways customers describe a service without using its configured name.
+  const aliases:Array<{service:RegExp;phrases:RegExp}>=[
+    {service:/corte|peluqueria/,phrases:/\b(cortarme el pelo|cortar el pelo|corte de cabello|peluqueria)\b/},
+    {service:/barba/,phrases:/\b(cortarme la barba|arreglarme la barba|arreglo de barba|afeitarme)\b/},
+    {service:/coloracion|color/,phrases:/\b(teñirme|tintura|teñir el pelo|coloracion)\b/},
+  ]
+  for(const alias of aliases){
+    if(alias.phrases.test(text)){
+      const match=services.find(s=>alias.service.test(normalize(s.name)))
+      if(match)return match
+    }
+  }
+  return null
 }
 
 export async function handlePublicBooking(input: {
