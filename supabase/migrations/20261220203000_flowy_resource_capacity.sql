@@ -5,9 +5,19 @@ alter table public.business_booking_resources
   add column if not exists capacity integer not null default 1
   check (capacity between 1 and 1000);
 
-update public.business_booking_resources
+update public.business_booking_resources r
 set capacity = 40
-where resource_type = 'room' and capacity = 1;
+where r.resource_type = 'room'
+  and r.capacity = 1
+  and exists (
+    select 1
+    from public.business_service_resources sr
+    join public.business_services s
+      on s.id = sr.service_id and s.business_id = sr.business_id
+    where sr.business_id = r.business_id
+      and sr.resource_id = r.id
+      and s.requires_party_size
+  );
 
 -- Replace the one-reservation-per-resource exclusion rule with a serialized
 -- capacity check. The advisory lock prevents concurrent requests from
