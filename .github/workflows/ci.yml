@@ -24,3 +24,7 @@ jobs:
         run: npm ci
       - name: Build production bundle
         run: npm run build
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+      - name: Type-check public reservation flow
+        run: deno check supabase/functions/public-lead/reservations.ts
