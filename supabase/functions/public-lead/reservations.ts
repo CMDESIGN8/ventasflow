@@ -37,7 +37,7 @@ function extractDate(messages: ChatMessage[], today: string) {
     if (/\bpasado manana\b/.test(text)) result=plusDays(today,2)
     else if (/\bmanana\b/.test(text)) result=plusDays(today,1)
     else if (/\bhoy\b/.test(text)) result=today
-    const numeric=text.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/)
+    const numeric=raw.match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/)
     if(numeric){
       let year=numeric[3]?Number(numeric[3]):Number(today.slice(0,4))
       if(year<100)year+=2000
