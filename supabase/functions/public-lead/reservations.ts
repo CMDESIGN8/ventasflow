@@ -221,7 +221,19 @@ export async function handlePublicBooking(input: {
   }
   const chosen=options.find(x=>x.time===requestedTime)
   if(!chosen){
-    return 'A las '+requestedTime+' no tengo disponibilidad para '+selectedService.name+'. Los horarios libres son: '+suggestedText+'. ¿Cuál te sirve?'
+    // When the requested time is unavailable, prioritize the closest actual
+    // slots across all eligible resources instead of showing the first/middle/
+    // last slot of each opening window (which can be far from the requested time).
+    const requestedMinutes=minutes(requestedTime)
+    const nearestTimes=[...new Set(options
+      .map(x=>x.time)
+      .sort((a,b)=>{
+        const distanceA=Math.abs(minutes(a)-requestedMinutes)
+        const distanceB=Math.abs(minutes(b)-requestedMinutes)
+        return distanceA-distanceB||minutes(a)-minutes(b)
+      }))]
+      .slice(0,5)
+    return 'A las '+requestedTime+' no tengo disponibilidad para '+selectedService.name+'. Los horarios más cercanos disponibles son: '+nearestTimes.join(', ')+'. ¿Cuál te sirve?'
   }
   const partySize=selectedService.requires_party_size?extractPartySize(messages):1
   if(selectedService.requires_party_size&&!partySize)return 'Ese horario está disponible. ¿Para cuántas personas sería la reserva?'
