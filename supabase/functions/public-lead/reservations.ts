@@ -140,7 +140,7 @@ function extractService(messages: ChatMessage[], services: Service[]) {
   const aliases:Array<{service:RegExp;phrases:RegExp}>=[
     {service:/corte|peluqueria/,phrases:/\b(cortarme el pelo|cortar el pelo|corte de cabello|peluqueria)\b/},
     {service:/barba/,phrases:/\b(cortarme la barba|arreglarme la barba|arreglo de barba|afeitarme)\b/},
-    {service:/coloracion|color/,phrases:/\b(teñirme|tintura|teñir el pelo|coloracion)\b/},
+    {service:/coloracion|color/,phrases:/\b(tenirme|tintura|tenir el pelo|coloracion)\b/},
   ]
   for(const alias of aliases){
     if(alias.phrases.test(text)){
