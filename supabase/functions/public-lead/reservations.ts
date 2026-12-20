@@ -75,7 +75,8 @@ function hasBookingIntent(message: string, messages: ChatMessage[]) {
   const text=normalize(message)
   if(/\b(reserv(ar|a|as|o|ame|ame)|turno(s)?|agendar|agenda(r|me)|sacar turno|pedir turno|hacer una reserva|reservame|reserven|alquilar|alquiler de (cancha|sala))\b/.test(text))return true
   const lastAssistant=[...messages].reverse().find(x=>x.direction==='outbound')?.body||''
-  return /reserva|turno|disponibilidad|horario disponible|a nombre de quien|que dia|que fecha|que horario/i.test(lastAssistant)
+  if(/reserva.{0,50}confirmada|quedo confirmada/i.test(normalize(lastAssistant)))return false
+  return /reserva|turno|disponibilidad|horario disponible|a nombre de quien|que dia|que fecha|que horario|consultar otra fecha/i.test(lastAssistant)
 }
 function extractService(messages: ChatMessage[], services: Service[]) {
   const text=' '+normalize(messages.filter(x=>x.direction==='inbound').map(x=>x.body||'').join(' '))+' '
