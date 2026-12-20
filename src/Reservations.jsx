@@ -24,7 +24,9 @@ export default function Reservations({business,supabase,notify}) {
  const [booking,setBooking]=useState({service_id:'',resource_id:'',guest_name:'',guest_phone:'',guest_email:'',party_size:2,date:localDate(new Date()),time:'10:00',notes:''});
  const [hourResource,setHourResource]=useState('');
  const [hourService,setHourService]=useState('');
- const [templateType,setTemplateType]=useState('restaurant');
+ const [templateType,setTemplateType]=useState(businessCategory==='hair'?'hair':businessCategory==='appointments'?'appointments':'restaurant');
+ const categoryTemplate=businessCategory==='hair'?'hair':businessCategory==='appointments'?'appointments':'restaurant';
+ useEffect(()=>{setTemplateType(categoryTemplate)},[categoryTemplate]);
  const [exceptionDraft,setExceptionDraft]=useState({service_id:'',resource_id:'',exception_date:localDate(new Date()),is_closed:true,opens_at:'09:00',closes_at:'18:00',note:''});
  const [filterDate,setFilterDate]=useState(localDate(new Date()));
  const [weekStart,setWeekStart]=useState(()=>{const d=new Date();const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);d.setHours(0,0,0,0);return d});
@@ -91,21 +93,51 @@ export default function Reservations({business,supabase,notify}) {
   if(error){notify('No se pudo actualizar el recurso: '+error.message);return}load();
  };
  const applyTemplate=async()=>{
-  if(services.length||resources.length){notify('La plantilla inicial solo se aplica cuando todavía no hay servicios ni recursos.');return}
   const templates={
    restaurant:{resource:{name:'Salón principal',resource_type:'room'},services:[{name:'Reserva de mesa',description:'Reserva de mesa en el salón.',duration_minutes:90,buffer_minutes:0,requires_party_size:true}]},
-   hair:{resource:{name:'Profesional 1',resource_type:'person'},services:[{name:'Corte de pelo',description:'Servicio de corte.',duration_minutes:30,buffer_minutes:0},{name:'Barba',description:'Arreglo de barba.',duration_minutes:30,buffer_minutes:0},{name:'Coloración',description:'Servicio de coloración.',duration_minutes:90,buffer_minutes:0}]},
-   appointments:{resource:{name:'Profesional 1',resource_type:'person'},services:[{name:'Cita / consulta',description:'Turno de consulta o atención.',duration_minutes:30,buffer_minutes:0}]}
+   hair:{resource:{name:'Profesional 1',resource_type:'person'},services:[{name:'Corte de pelo',description:'Servicio de corte.',duration_minutes:30,buffer_minutes:0,requires_party_size:false},{name:'Barba',description:'Arreglo de barba.',duration_minutes:30,buffer_minutes:0,requires_party_size:false},{name:'Coloración',description:'Servicio de coloración.',duration_minutes:90,buffer_minutes:0,requires_party_size:false}]},
+   appointments:{resource:{name:'Profesional 1',resource_type:'person'},services:[{name:'Cita / consulta',description:'Turno de consulta o atención.',duration_minutes:30,buffer_minutes:0,requires_party_size:false}]}
   };
-  const t=templates[templateType];setBusy(true);
-  const {data:resource,error:resourceError}=await supabase.from('business_booking_resources').insert({business_id:business.id,...t.resource}).select('id').single();
-  if(resourceError){setBusy(false);notify('No se pudo crear el recurso: '+resourceError.message);return}
-  const {data:created,error:serviceError}=await supabase.from('business_services').insert(t.services.map(x=>({...x,business_id:business.id}))).select('id');
-  if(serviceError){setBusy(false);notify('Se creó el recurso, pero fallaron los servicios: '+serviceError.message);load();return}
-  const mappings=(created||[]).map(x=>({business_id:business.id,service_id:x.id,resource_id:resource.id}));
-  const {error:mappingError}=await supabase.from('business_service_resources').insert(mappings);
-  setBusy(false);if(mappingError){notify('Se crearon los servicios, pero no se pudieron vincular al recurso: '+mappingError.message);load();return}
-  setHourResource(resource.id);setHourService(created?.[0]?.id||'');notify('Plantilla creada. Ahora configurá los horarios de cada servicio.');setSection('hours');load();
+  const selected=templates[templateType];if(!selected)return;
+  setBusy(true);
+  try{
+   let resource=resources.find(x=>x.name.toLocaleLowerCase('es')===selected.resource.name.toLocaleLowerCase('es'));
+   if(resource){
+    const {error}=await supabase.from('business_booking_resources').update({...selected.resource,is_active:true,updated_at:new Date().toISOString()}).eq('business_id',business.id).eq('id',resource.id);
+    if(error)throw error;
+   }else{
+    const {data,error}=await supabase.from('business_booking_resources').insert({business_id:business.id,...selected.resource}).select('*').single();
+    if(error)throw error;resource=data;
+   }
+   const desiredNames=selected.services.map(x=>x.name.toLocaleLowerCase('es'));
+   const allTemplateNames=['reserva de mesa','corte de pelo','barba','coloración','cita / consulta'];
+   const obsolete=services.filter(x=>allTemplateNames.includes((x.name||'').toLocaleLowerCase('es'))&&!desiredNames.includes((x.name||'').toLocaleLowerCase('es'))&&x.is_active);
+   for(const old of obsolete){
+    const {error}=await supabase.from('business_services').update({is_active:false,updated_at:new Date().toISOString()}).eq('business_id',business.id).eq('id',old.id);
+    if(error)throw error;
+   }
+   const saved=[];
+   for(const item of selected.services){
+    const existing=services.find(x=>(x.name||'').toLocaleLowerCase('es')===item.name.toLocaleLowerCase('es'));
+    let row;
+    if(existing){
+     const {data,error}=await supabase.from('business_services').update({...item,is_active:true,updated_at:new Date().toISOString()}).eq('business_id',business.id).eq('id',existing.id).select('*').single();
+     if(error)throw error;row=data;
+    }else{
+     const {data,error}=await supabase.from('business_services').insert({business_id:business.id,...item}).select('*').single();
+     if(error)throw error;row=data;
+    }
+    saved.push(row);
+   }
+   const {data:existingMappings,error:mappingReadError}=await supabase.from('business_service_resources').select('service_id,resource_id').eq('business_id',business.id);
+   if(mappingReadError)throw mappingReadError;
+   const missing=saved.filter(service=>!(existingMappings||[]).some(x=>x.service_id===service.id&&x.resource_id===resource.id)).map(service=>({business_id:business.id,service_id:service.id,resource_id:resource.id}));
+   if(missing.length){const {error}=await supabase.from('business_service_resources').insert(missing);if(error)throw error}
+   setHourResource(resource.id);setHourService(saved[0]?.id||'');
+   notify('Plantilla actualizada. Se conservaron tus reservas y servicios personalizados; revisá los horarios.');
+   setSection('hours');await load();
+  }catch(err){notify('No se pudo actualizar la plantilla: '+err.message);await load()}
+  finally{setBusy(false)}
  };
  const saveHours=async e=>{
   e.preventDefault();if(!hourResource||!hourService)return;setBusy(true);
@@ -159,7 +191,7 @@ export default function Reservations({business,supabase,notify}) {
  const tabs=[['agenda','Agenda'],['services','Servicios'],['resources','Recursos'],['hours','Horarios'],['exceptions','Excepciones']];
  return <div className="reservations-page">
   <div className="page-heading"><div><div className="eyebrow">GESTIÓN DE TURNOS Y DISPONIBILIDAD</div><h1>Reservas</h1><p>Configurá servicios, recursos y horarios para administrar reservas de tu comercio.</p></div><button className="outline-btn" onClick={load}><RefreshCw size={14}/> Actualizar</button></div>
-  {!services.length&&!resources.length&&<section className="panel settings-card reservation-template"><div className="settings-icon"><BriefcaseBusiness/></div><h2>Configuración inicial por rubro</h2><p>Creá una base editable de servicios y recursos para empezar a recibir reservas.</p><div className="reservation-two"><label>Tipo de negocio<select value={templateType} onChange={e=>setTemplateType(e.target.value)}><option value="restaurant">Restaurante</option><option value="hair">Peluquería</option><option value="appointments">Citas</option></select></label><button className="primary-btn" type="button" disabled={busy} onClick={applyTemplate}>Crear configuración inicial</button></div><small className="help-text">No se cargan horarios automáticamente: vas a definir la disponibilidad real de cada servicio.</small></section>}
+  <section className="panel settings-card reservation-template"><div className="settings-section-heading"><div className="settings-icon"><BriefcaseBusiness/></div><div><h2>Plantillas por rubro</h2><p>Elegí una base de servicios y recursos. Podés volver a aplicarla cuando cambies el rubro.</p></div></div><div className="reservation-template-controls"><label>Plantilla<select value={templateType} onChange={e=>setTemplateType(e.target.value)}><option value="restaurant">Restaurante</option><option value="hair">Peluquería</option><option value="appointments">Citas / consultas</option></select></label><button className="primary-btn" type="button" disabled={busy||loading} onClick={applyTemplate}>{busy?'Actualizando…':services.length||resources.length?'Aplicar / actualizar plantilla':'Crear configuración inicial'}</button></div><small className="help-text">Al cambiar de plantilla, FLOWY actualiza los servicios estándar, desactiva los estándar que ya no correspondan y conserva servicios personalizados, reservas e historial. Después revisá los horarios.</small></section>
   <div className="reservation-tabs">{tabs.map(([id,label])=><button key={id} className={section===id?'active':''} onClick={()=>setSection(id)}>{label}</button>)}</div>
   {error&&<div className="reservation-error">{error}</div>}
   {loading&&<div className="inbox-empty">Cargando configuración de reservas…</div>}
