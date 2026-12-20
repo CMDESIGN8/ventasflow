@@ -2,7 +2,7 @@ import { normalize } from './engine.ts'
 
 type ChatMessage = { direction?: string; body?: string }
 type Service = { id: string; name: string; duration_minutes: number; buffer_minutes: number; is_active: boolean; requires_party_size: boolean }
-type Resource = { id: string; name: string; is_active: boolean }
+type Resource = { id: string; name: string; is_active: boolean; capacity: number }
 type Hour = { service_id: string | null; resource_id: string; weekday: number; opens_at: string; closes_at: string }
 type Exception = { service_id: string | null; resource_id: string; is_closed: boolean; opens_at: string | null; closes_at: string | null }
 type Contact = { name?: string | null; phone?: string | null; email?: string | null }
@@ -154,7 +154,7 @@ export async function handlePublicBooking(input: {
   }
 
   const {data:resourceRows,error:resourceError}=await supabase.from('business_booking_resources')
-    .select('id,name,is_active').eq('business_id',businessId).eq('is_active',true).order('name')
+    .select('id,name,is_active,capacity').eq('business_id',businessId).eq('is_active',true).order('name')
   if(resourceError){console.error('Booking resources lookup failed:',resourceError.message);return 'No pude consultar los recursos disponibles en este momento. ¿Probamos nuevamente?'}
   const resources=(resourceRows||[]) as Resource[]
   if(!resources.length)return 'Todavía no hay profesionales, espacios o recursos habilitados para tomar reservas. El comercio tiene que configurarlos primero.'
@@ -188,10 +188,10 @@ export async function handlePublicBooking(input: {
   const dateStart=localIso(date,'00:00')
   const dateEnd=localIso(plusDays(date,1),'00:00')
   const {data:busyRows,error:busyError}=await supabase.from('business_reservations')
-    .select('resource_id,starts_at,ends_at,status').eq('business_id',businessId).in('resource_id',ids)
+    .select('resource_id,starts_at,ends_at,status,party_size').eq('business_id',businessId).in('resource_id',ids)
     .in('status',['pending','confirmed']).lt('starts_at',dateEnd).gt('ends_at',dateStart)
   if(busyError){console.error('Booking occupancy lookup failed:',busyError.message);return 'No pude verificar los turnos ocupados. ¿Probamos nuevamente?'}
-  const occupied=(busyRows||[]) as Array<{resource_id:string;starts_at:string;ends_at:string}>
+  const occupied=(busyRows||[]) as Array<{resource_id:string;starts_at:string;ends_at:string;party_size:number}>
   const duration=Number(selectedService.duration_minutes)+Number(selectedService.buffer_minutes||0)
   const options:Array<{time:string;resource:Resource;start:number;end:number}>=[]
   const windowTimes = new Map<string, Set<string>>()
@@ -210,8 +210,9 @@ export async function handlePublicBooking(input: {
       const open=minutes(window.opens_at),close=minutes(window.closes_at)
       for(let start=open;start+duration<=close;start+=30){
         const end=start+duration
-        const collision=occupied.some(x=>x.resource_id===resource.id&&overlaps(start,end,minutes(new Date(x.starts_at).toLocaleTimeString('en-GB',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})),minutes(new Date(x.ends_at).toLocaleTimeString('en-GB',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}))))
-        if(!collision){
+        const occupiedCapacity=occupied.filter(x=>x.resource_id===resource.id&&overlaps(start,end,minutes(new Date(x.starts_at).toLocaleTimeString('en-GB',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})),minutes(new Date(x.ends_at).toLocaleTimeString('en-GB',{timeZone:'America/Argentina/Buenos_Aires',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})))).reduce((sum,x)=>sum+(Number(x.party_size)||1),0)
+        const requestedCapacity=selectedService.requires_party_size?(partySize||1):1
+        if(occupiedCapacity+requestedCapacity<=(Number(resource.capacity)||1)){
           options.push({time:clock(start),resource,start,end})
           const key=clock(open)+'–'+clock(close)
           if(!windowTimes.has(key))windowTimes.set(key,new Set())
