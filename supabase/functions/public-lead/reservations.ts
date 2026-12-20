@@ -77,8 +77,16 @@ function hasBookingIntent(message: string, messages: ChatMessage[]) {
   const text=normalize(message)
   if(/\b(reserv(ar|a|as|o|ame|ame)|turno(s)?|agendar|agenda(r|me)|sacar turno|pedir turno|hacer una reserva|reservame|reserven|alquilar|alquiler de (cancha|sala))\b/.test(text))return true
   const lastAssistant=[...messages].reverse().find(x=>x.direction==='outbound')?.body||''
-  if(/reserva.{0,50}confirmada|quedo confirmada/i.test(normalize(lastAssistant)))return false
-  return /reserva|turno|disponibilidad|horario disponible|a nombre de quien|que dia|que fecha|que horario|consultar otra fecha/i.test(lastAssistant)
+  const lastAssistantNormalized = normalize(lastAssistant)
+  if(/reserva.{0,50}confirmada|quedo confirmada/i.test(lastAssistantNormalized))return false
+  // Keep the booking flow active when the visitor answers the optional contact
+  // question. Without this, a phone/email reply falls through to generic contact
+  // handling and the reservation is never inserted.
+  const askingForBookingContact = /telefono o email|dato de contacto|contacto.*opcional|sin contacto/.test(lastAssistantNormalized)
+  const hasEarlierBookingStep = messages.some(x => x.direction === 'outbound' &&
+    /a nombre de quien|nombre y apellido|horario esta disponible|confirmar la reserva/.test(normalize(x.body || '')))
+  if (askingForBookingContact && hasEarlierBookingStep) return true
+  return /reserva|turno|disponibilidad|horario disponible|a nombre de quien|que dia|que fecha|que horario|consultar otra fecha/i.test(lastAssistantNormalized)
 }
 function extractPartySize(messages: ChatMessage[]): number | null {
   const inbound = messages.filter(x => x.direction === 'inbound')
