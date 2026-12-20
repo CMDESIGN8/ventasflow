@@ -548,3 +548,33 @@ body{overflow-x:clip}
 .danger-btn:hover:not(:disabled){background:#a93636}
 .danger-btn:disabled{opacity:.45;cursor:not-allowed}
 .business-settings-form{display:grid;gap:10px}
+
+/* FLOWY settings clarity refresh */
+.settings-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.settings-layout>.settings-card{padding:24px;min-width:0}
+.settings-layout>.settings-business-card,.settings-layout>.settings-danger-card{grid-column:1/-1}
+.settings-section-heading{display:flex;align-items:flex-start;gap:13px;margin-bottom:20px}
+.settings-section-heading .settings-icon{flex:0 0 42px;width:42px;height:42px;margin:0;border-radius:12px}
+.settings-section-heading h2{font:750 15px Manrope;color:#233148;margin:2px 0 5px}
+.settings-section-heading p{font-size:11px;line-height:1.55;color:#8b98a8;margin:0}
+.settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.settings-field-group{min-width:0}
+.settings-field-group label,.settings-card .settings-field-group label{display:block;font-size:10px;font-weight:750;color:#53647b;margin:0 0 8px}
+.settings-field-group input,.settings-field-group select{width:100%;min-height:42px;border:1px solid #dfe6ed;border-radius:8px;padding:10px 12px;background:#fff;color:#344257;font-size:12px}
+.settings-field-group input:focus,.settings-field-group select:focus{outline:0;border-color:#31ad98;box-shadow:0 0 0 3px #31ad9818}
+.settings-field-group .primary-btn{margin-top:10px;min-height:38px}
+.settings-layout .help-text{font-size:10px;margin:13px 0 0;line-height:1.6}
+.settings-connection-card .connection-status{margin-top:6px}
+.settings-danger-card{border-color:#f0dddd}
+.settings-danger-card .settings-icon{background:#fff0ef;color:#c75e59}
+.danger-zone-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);gap:24px;align-items:start}
+.danger-zone-content>b,.danger-zone-content>div>b{font-size:12px;color:#344257}
+.danger-zone-content p{font-size:11px;color:#8b98a8;line-height:1.6;margin:6px 0}
+.danger-zone-action label{display:block;font-size:10px;color:#617087;margin:0 0 10px}
+.danger-zone-action input{display:block;width:100%;margin-top:8px;border:1px solid #e1e7ee;border-radius:7px;padding:10px 11px;font-size:11px}
+.reservation-template{margin-bottom:18px}
+.reservation-template-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end}
+.reservation-template-controls label{display:block;font-size:10px;font-weight:750;color:#53647b}
+.reservation-template-controls select{display:block;width:100%;margin-top:7px;min-height:42px;border:1px solid #dfe6ed;border-radius:8px;padding:9px 12px;background:#fff;color:#344257;font-size:12px}
+.reservation-template-controls .primary-btn{min-height:42px;white-space:nowrap}
+@media(max-width:720px){.settings-layout{grid-template-columns:minmax(0,1fr)}.settings-layout>.settings-business-card,.settings-layout>.settings-danger-card{grid-column:auto}.settings-fields{grid-template-columns:minmax(0,1fr)}.danger-zone-content{grid-template-columns:minmax(0,1fr)}.reservation-template-controls{grid-template-columns:minmax(0,1fr)}.reservation-template-controls .primary-btn{width:100%;white-space:normal}}
