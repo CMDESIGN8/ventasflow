@@ -228,9 +228,16 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const done = (reply: string, pending: Array<{ category: string }> = []) => ({ reply: reply.slice(0, 1800), pending, slots })
 
   const lastAssistantMessage = [...history].slice(0, -1).reverse().find((item) => item.direction === 'outbound')?.body || ''
-  const awaitingRestockConfirmation = /quer[eé]s que consultemos|quer[eé]s que te avisemos|consultemos si podemos conseguirlo/i.test(lastAssistantMessage)
-  if (awaitingRestockConfirmation && /^(si|si por favor|si quiero|si avisame|si por favor avisame|dale|dale por favor|dale avisame|dale por favor avisame|ok|oka|por favor|me interesa|claro|obvio|avisame|consultalo|consultalo por favor)$/.test(text)) {
-    return done(say('¡Perfecto! Voy a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', slots.colores?.length ? 'colores ' + slots.colores.join(', ') : slots.color ? 'color ' + slots.color : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
+  const awaitingRestockConfirmation = /quer[eé]s que consultemos|quer[eé]s que te avisemos|consultemos si podemos conseguirlo|te avisamos cuando (?:tengamos novedades|ingrese|ingresen|haya)/i.test(lastAssistantMessage)
+  // El comprador puede aceptar el aviso con una frase completa y negativa
+  // respecto de las alternativas ("No, avisame cuando ingrese el rojo").
+  // En ese contexto, "no" rechaza ver alternativas, no recibir la notificación.
+  const acceptsRestockNotice = /^(?:(?:no[, ]*)?(?:por ahora no|ninguna|ninguno|no gracias)?[, ]*)?(?:pero[, ]*)?(?:si[, ]*)?(?:avisame|av[ií]same|avisenme|avis[aá]me|quiero que me avisen|quiero que me avises|me pueden avisar|pod[eé]s avisarme|pueden avisarme)(?:\s+(?:cuando|si)\b.*)?$/.test(text) ||
+    /^(?:si[, ]*)?(?:por favor[, ]*)?(?:avisame|av[ií]same|avisenme|avis[aá]me)(?:\s+(?:cuando|si)\b.*)?$/.test(text) ||
+    /^(?:si|si por favor|si quiero|si avisame|si por favor avisame|dale|dale por favor|dale avisame|dale por favor avisame|ok|oka|por favor|me interesa|claro|obvio|avisame|consultalo|consultalo por favor)$/.test(text)
+  if (awaitingRestockConfirmation && acceptsRestockNotice) {
+    const requested = slots.colores?.length ? slots.colores.join(', ') : slots.color || ''
+    return done(say('¡Perfecto! Vamos a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', requested ? 'color ' + requested : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
   }
   if (awaitingRestockConfirmation && /^(no|no gracias|mejor no)$/.test(text)) {
     return done(say('¡No hay problema! Si más adelante lo necesitás, escribime.', 'De acuerdo. Quedamos a su disposición.'))
