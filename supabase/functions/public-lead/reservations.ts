@@ -101,10 +101,14 @@ function extractPartySize(messages: ChatMessage[]): number | null {
 }
 function extractGuestName(messages: ChatMessage[], contact: Contact) {
   if (contact.name?.trim()) return contact.name.trim()
-  const promptIndex = messages.map(x => normalize(x.body || '')).lastIndexOf('a nombre de quien registro la reserva?')
+  let promptIndex = -1
+  for (let i = 0; i < messages.length; i++) {
+    const item = messages[i]
+    if (item.direction === 'outbound' && /a nombre de quien|nombre y apellido/.test(normalize(item.body || ''))) promptIndex = i
+  }
   if (promptIndex >= 0) {
-    const answer = messages.slice(promptIndex + 1).find(x => x.direction === 'inbound' && x.body?.trim())
-    if (answer && !/@/.test(answer.body || '') && !/\d{7,}/.test(answer.body || '')) return answer.body!.trim()
+    const answer = messages.slice(promptIndex + 1).find(x => x.direction === 'inbound' && x.body?.trim() && !/@/.test(x.body || '') && !/\d{7,}/.test(x.body || '') && !/^(sin contacto|no gracias|prefiero no)$/i.test(normalize(x.body || '')))
+    if (answer) return answer.body!.trim()
   }
   return null
 }
