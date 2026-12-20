@@ -42,7 +42,8 @@ function extractDate(messages: ChatMessage[], today: string) {
       let year=numeric[3]?Number(numeric[3]):Number(today.slice(0,4))
       if(year<100)year+=2000
       const candidate=dateKey(year,Number(numeric[2]),Number(numeric[1]))
-      if(Number.isFinite(Date.parse(candidate+'T12:00:00Z')) && candidate.slice(5,7)===pad(Number(numeric[2])) && candidate.slice(8,10)===pad(Number(numeric[1]))){
+      const check=new Date(Date.UTC(year,Number(numeric[2])-1,Number(numeric[1]),12))
+      if(check.getUTCFullYear()===year&&check.getUTCMonth()+1===Number(numeric[2])&&check.getUTCDate()===Number(numeric[1])){
         result=candidate
         if(!numeric[3]&&result<today)result=dateKey(year+1,Number(numeric[2]),Number(numeric[1]))
       }
@@ -96,6 +97,8 @@ export async function handlePublicBooking(input: {
   const services=(serviceRows||[]) as Service[]
   if(!services.length)return 'Todavía no tenemos servicios o actividades habilitados para reservar. Si querés, puedo tomar tu consulta para que el comercio te responda.'
 
+  const lastAssistantText=normalize([...messages].reverse().find(x=>x.direction==='outbound')?.body||'')
+  if(/consultar otra fecha/.test(lastAssistantText)&&/^(si|dale|claro|por supuesto)$/.test(normalize(message)))return 'Dale. ¿Qué otra fecha te queda bien?'
   const selectedService=extractService(messages,services)||(services.length===1?services[0]:null)
   if(!selectedService){
     return '¡Claro! ¿Qué servicio o actividad querés reservar? Tenemos: '+services.map(x=>x.name).join(', ')+'.'
