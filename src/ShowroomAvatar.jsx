@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Footprints, Shirt, Sparkles, Package, MessageCircle } from 'lucide-react';
 
 const colorMap = {
@@ -16,7 +16,8 @@ const itemColor = value => {
 const slotFor = item => {
   const text = normalize([item.category,item.product_name,item.model].join(' '));
   if (/calzado|botin|zapatilla|zapat|shoe|boot/.test(text)) return 'boots';
-  if (/short|pantalon|jogger|calza/.test(text)) return 'bottom';
+  if (/short|pantalon|jogger|calza|bermuda/.test(text)) return 'bottom';
+  if (/camiseta|remera|jersey|camisa|buzo|campera|top|indumentaria/.test(text)) return 'top';
   return 'top';
 };
 const slotMeta = {
@@ -78,8 +79,12 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
     inventory.filter(item => Number(item.quantity) > 0).forEach(item => result[slotFor(item)].push(item));
     return result;
   },[inventory]);
-  const [activeSlot,setActiveSlot] = useState('top');
+  const firstAvailableSlot = ['top','bottom','boots'].find(slot => grouped[slot].length) || 'top';
+  const [activeSlot,setActiveSlot] = useState(firstAvailableSlot);
   const [equipped,setEquipped] = useState({});
+  useEffect(() => {
+    if (!grouped[activeSlot]?.length && grouped[firstAvailableSlot]?.length) setActiveSlot(firstAvailableSlot);
+  }, [activeSlot, firstAvailableSlot, grouped]);
   const activeItems = grouped[activeSlot] || [];
   const outfit = useMemo(() => ({
     top:equipped.top || grouped.top[0] || null,
