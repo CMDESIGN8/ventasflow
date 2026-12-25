@@ -296,6 +296,7 @@ function PublicForm({slug}) {
  const [assistantName,setAssistantName]=useState('FLOWY');
  const [assistantWelcome,setAssistantWelcome]=useState('');
  const [experience,setExperience]=useState(null);
+ const [activeShowroomZone,setActiveShowroomZone]=useState('');
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [sentMessages,setSentMessages]=useState([]);
@@ -371,6 +372,8 @@ function PublicForm({slug}) {
  const immersive=experience?.enabled!==false && Boolean(experience);
   const template=experience?.template||'hybrid';
   const categories=(experience?.categories||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const showroomZones=categories.length?categories:['Botines de futsal','Entrenamiento','Indumentaria deportiva'];
+  const selectedShowroomZone=showroomZones.includes(activeShowroomZone)?activeShowroomZone:showroomZones[0];
   const askAbout=(category)=>sendMessage(`Quiero conocer más sobre ${category}. ¿Qué opciones tienen disponibles?`);
   const sceneStyle=experience?.sceneImageUrl?{backgroundImage:template==='showroom'?`linear-gradient(90deg,rgba(5,10,28,.48),rgba(5,10,28,.12) 58%,rgba(5,10,28,.34)),url("${experience.sceneImageUrl}")`:`linear-gradient(90deg,rgba(5,10,28,.94),rgba(5,10,28,.58)),url("${experience.sceneImageUrl}")`}:{};
   const expStyle=immersive?{'--exp-primary':experience.primaryColor||'#09BCEB','--exp-secondary':experience.secondaryColor||'#90FF46','--exp-bg':experience.backgroundColor||'#0A0420'}:{};
@@ -378,7 +381,7 @@ function PublicForm({slug}) {
    {immersive&&<section className="immersive-showroom">
     <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
     <div className="immersive-hero" style={sceneStyle}><div className="immersive-glow"/>{template==="showroom"&&<><div className="showroom-light showroom-light-a"/><div className="showroom-light showroom-light-b"/><div className="showroom-floor-grid"/><div className="showroom-haze"/><div className="showroom-particles" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} className="showroom-particle"/>)}</div><div className="showroom-scene-label"><span>AURA XP · FUTSAL LAB</span><b>01 / EXPLORE</b></div></>}<span className="immersive-eyebrow">{template==='lobby'?'ELEGÍ POR DÓNDE EMPEZAR':template==='showroom'?'EXPLORÁ LA COLECCIÓN':`BIENVENIDO A ${businessName?.toUpperCase()||'TU COMERCIO'}`}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>
-     {template==='lobby'?<div className="immersive-zone-grid">{categories.map((x,i)=><button key={x} className={`immersive-zone zone-${i%4}`} onClick={()=>askAbout(x)}><span>0{i+1}</span><b>{x}</b><small>EXPLORAR ZONA ↗</small></button>)}</div>:<div className={`immersive-categories ${template==='showroom'?'showroom-categories':''}`}>{categories.map(x=><button key={x} onClick={()=>askAbout(x)}>{x}<span>↗</span></button>)}</div>}
+     {template==='lobby'?<div className="immersive-zone-grid">{categories.map((x,i)=><button key={x} className={`immersive-zone zone-${i%4}`} onClick={()=>askAbout(x)}><span>0{i+1}</span><b>{x}</b><small>EXPLORAR ZONA ↗</small></button>)}</div>:template==='showroom'?<><div className="showroom-zone-selector" aria-label="Zonas de la tienda">{showroomZones.map((zone,i)=><button type="button" key={zone} className={`showroom-zone-card ${selectedShowroomZone===zone?'is-active':''}`} onClick={()=>setActiveShowroomZone(zone)}><span className="showroom-zone-index">0{i+1}</span><b>{zone}</b><small>{selectedShowroomZone===zone?'ZONA SELECCIONADA':'EXPLORAR ZONA'}</small><i>↗</i></button>)}</div><div className="showroom-zone-detail" aria-live="polite"><div><span>ESTÁS EN</span><b>{selectedShowroomZone}</b><p>Explorá esta sección y preguntanos por modelos, talles, colores y disponibilidad.</p></div><button type="button" onClick={()=>askAbout(selectedShowroomZone)}>HABLAR CON EL ASESOR <span>↗</span></button></div></>:<div className="immersive-categories">{categories.map(x=><button key={x} onClick={()=>askAbout(x)}>{x}<span>↗</span></button>)}</div>}
     </div>
     {template==='hybrid'&&<div className="immersive-assistant-card"><div className="immersive-assistant-orb">✦</div><div><small>ATENCIÓN PERSONALIZADA</small><b>{experience.assistantLabel||assistantName||'Asesor virtual'}</b><p>{experience.assistantWelcome||assistantWelcome||'Estoy acá para ayudarte a encontrar lo que buscás.'}</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>HABLAR ↗</button></div>}
     {template==='showroom'&&<div className="immersive-showroom-note"><span>✦</span><div><b>¿Buscás algo en particular?</b><p>{experience.assistantLabel||assistantName||'Nuestro asesor'} te ayuda a encontrarlo.</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>CONSULTAR AL ASESOR ↗</button></div>}
