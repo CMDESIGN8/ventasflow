@@ -814,7 +814,9 @@ body{overflow-x:clip}
 }
 .aura-showroom-home .aura-locker{background:rgba(5,15,31,.78)}
 .aura-showroom-home .aura-advisor-panel{
- background:linear-gradient(160deg,rgba(14,31,53,.84),rgba(5,14,28,.9));
+ background:
+  linear-gradient(160deg,rgba(5,14,28,.84),rgba(5,14,28,.94)),
+  url('/assets/asesor.jpeg') center 38% / cover no-repeat;
  border-color:rgba(69,195,229,.42);box-shadow:0 28px 90px #0008,inset 0 1px #ffffff12;
 }
 .aura-showroom-home .aura-advisor-header{
