@@ -725,3 +725,58 @@ body{overflow-x:clip}
 @media(max-width:820px){.aura-equip-room{padding:20px 15px;margin-top:24px}.aura-equip-layout{grid-template-columns:1fr}.aura-avatar-stage{min-height:480px}.aura-avatar-art{max-height:430px}.aura-locker-items{max-height:300px}}
 @media(max-width:480px){.aura-equip-room{border-radius:15px;padding:17px 11px}.aura-equip-heading{align-items:center}.aura-equip-heading p{max-width:230px;line-height:1.5}.aura-item-count{font-size:8px;padding:7px}.aura-avatar-stage{min-height:420px}.aura-avatar-art{max-height:385px}.aura-locker-tabs button{gap:4px;padding:12px 4px;font-size:9px}.aura-locker-title{align-items:flex-start;flex-direction:column;gap:5px}.aura-locker-footer{align-items:flex-start;flex-direction:column}.aura-locker-footer button{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.aura-locker-item{transition:none}}
+
+
+/* AURA XP · first screen welcome layout */
+.aura-showroom-home{width:min(1500px,100%);min-height:100vh;margin:0 auto;padding:clamp(18px,3vw,42px) clamp(14px,3vw,44px) 20px;background:radial-gradient(ellipse at 18% 30%,rgba(9,188,235,.12),transparent 42%),radial-gradient(ellipse at 90% 70%,rgba(144,255,70,.055),transparent 36%),#070d1c;color:#f4f8ff;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.aura-welcome-header{position:relative;z-index:2;margin:0 auto 22px;width:min(1400px,100%);text-align:left}
+.aura-welcome-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--exp-primary,#09BCEB);font-size:9px;font-weight:900;letter-spacing:2px}
+.aura-welcome-kicker:before{content:"";width:20px;height:1px;background:currentColor}
+.aura-welcome-header h1{margin:8px 0 5px;color:#fff;font:800 clamp(26px,3.4vw,43px)/1.08 Manrope,sans-serif;letter-spacing:-1.5px}
+.aura-welcome-header h1 strong{color:var(--exp-primary,#09BCEB);font-weight:850}
+.aura-welcome-header p{margin:0;color:#9eacc1;font-size:12px}
+.aura-welcome-columns{position:relative;z-index:2;width:min(1400px,100%);margin:0 auto;display:grid;grid-template-columns:minmax(0,1.28fr) minmax(320px,.72fr);gap:18px;align-items:stretch}
+.aura-welcome-player{min-width:0;display:flex;align-items:stretch}
+.aura-showroom-home .aura-equip-room{width:100%;max-width:none;margin:0;padding:20px;border-color:#20344d;border-radius:18px;background:linear-gradient(145deg,rgba(10,23,43,.96),rgba(5,11,25,.98));display:flex;flex-direction:column;justify-content:center}
+.aura-showroom-home .aura-equip-heading{margin-bottom:12px}
+.aura-showroom-home .aura-equip-heading h2{font-size:20px}
+.aura-showroom-home .aura-equip-heading p{font-size:10px}
+.aura-showroom-home .aura-equip-layout{grid-template-columns:minmax(0,1fr) minmax(210px,.78fr);gap:12px}
+.aura-showroom-home .aura-avatar-stage{min-height:470px}
+.aura-showroom-home .aura-avatar-art{max-height:435px}
+.aura-showroom-home .aura-locker-title{padding:13px 12px 8px}
+.aura-showroom-home .aura-locker-items{max-height:330px}
+.aura-showroom-home .aura-locker-footer{padding:11px}
+.aura-showroom-home .aura-inventory-empty{font-size:9px}
+.aura-advisor-panel{min-width:0;min-height:560px;display:flex;flex-direction:column;border:1px solid rgba(9,188,235,.25);border-radius:18px;overflow:hidden;background:linear-gradient(165deg,#111f35,#0a1324 62%,#080f1e);box-shadow:0 24px 70px #0005}
+.aura-advisor-header{display:flex;align-items:center;gap:12px;padding:18px 19px;border-bottom:1px solid #263950;background:linear-gradient(90deg,#09bceb13,transparent)}
+.aura-advisor-avatar{width:47px;height:47px;flex:0 0 47px;display:grid;place-items:center;border:1px solid #09bceb70;border-radius:50%;background:radial-gradient(circle,#174b65,#0b1b30 70%);color:#90ff46;font-size:25px;overflow:hidden;box-shadow:0 0 22px #09bceb24}
+.aura-advisor-avatar img{width:100%;height:100%;object-fit:cover}
+.aura-advisor-header>div:nth-child(2){min-width:0;display:flex;flex-direction:column;gap:4px}
+.aura-advisor-header small{font-size:8px;letter-spacing:1.5px;font-weight:800;color:#6f89a7}
+.aura-advisor-header b{font-size:14px;color:#fff}
+.aura-advisor-header span:not(.aura-advisor-powered){display:flex;align-items:center;gap:6px;font-size:9px;color:#8fa5bc}
+.aura-advisor-header span i{width:6px;height:6px;border-radius:50%;background:#90ff46;box-shadow:0 0 8px #90ff46}
+.aura-advisor-header .aura-advisor-powered{margin-left:auto;font-size:8px;letter-spacing:1.5px;color:#7890aa;font-weight:900}
+.aura-advisor-conversation{flex:1;min-height:260px;max-height:430px;overflow-y:auto;padding:22px 18px;display:flex;flex-direction:column;gap:14px}
+.aura-advisor-time{align-self:center;color:#60748e;font-size:8px;letter-spacing:1.4px;font-weight:800}
+.aura-advisor-message{width:fit-content;max-width:92%;padding:14px 15px;border:1px solid #29415a;border-radius:4px 14px 14px 14px;background:#14253b;color:#eaf2fb;box-shadow:0 8px 22px #0002}
+.aura-advisor-message p{margin:0;font-size:12px;line-height:1.65;white-space:pre-wrap}
+.aura-advisor-message small{display:block;margin-top:9px;color:#7f97b1;font-size:8px}
+.aura-advisor-message-row{display:flex;width:100%}
+.aura-advisor-message-row.visitor{justify-content:flex-end}
+.aura-advisor-message.visitor{border-color:#17627b;background:#0d3447;border-radius:14px 4px 14px 14px}
+.aura-advisor-message.visitor small{text-align:right;color:#83c8df}
+.aura-advisor-error{padding:8px 16px;color:#ff9c9c;font-size:10px}
+.aura-advisor-composer{display:flex;align-items:center;gap:9px;margin:0 14px;padding:8px 9px 8px 14px;border:1px solid #30445d;border-radius:12px;background:#081323}
+.aura-advisor-composer input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:#f5f8fc;font:inherit;font-size:11px}
+.aura-advisor-composer input::placeholder{color:#71849c}
+.aura-advisor-composer button{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border:0;border-radius:9px;background:var(--exp-primary,#09BCEB);color:#061321}
+.aura-advisor-composer button:disabled{opacity:.4;cursor:not-allowed}
+.aura-advisor-footnote{padding:12px 16px 15px;text-align:center;color:#71849a;font-size:8px}
+.aura-welcome-bottom{width:min(1400px,100%);margin:14px auto 0;display:flex;justify-content:space-between;gap:10px;color:#60758e;font-size:8px;letter-spacing:1.4px;font-weight:800}
+.aura-welcome-bottom b{color:#70849c}
+@media(max-width:1050px){.aura-welcome-columns{grid-template-columns:minmax(0,1fr) minmax(290px,.8fr)}.aura-showroom-home .aura-equip-layout{grid-template-columns:1fr}.aura-showroom-home .aura-avatar-stage{min-height:390px}.aura-showroom-home .aura-avatar-art{max-height:360px}.aura-showroom-home .aura-locker-items{max-height:190px}.aura-advisor-panel{min-height:520px}}
+@media(max-width:760px){.aura-showroom-home{min-height:100vh;padding:20px 12px}.aura-welcome-header{margin-bottom:17px}.aura-welcome-columns{grid-template-columns:1fr;gap:13px}.aura-showroom-home .aura-equip-room{padding:14px}.aura-showroom-home .aura-equip-layout{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}.aura-showroom-home .aura-avatar-stage{min-height:390px}.aura-showroom-home .aura-avatar-art{max-height:350px}.aura-showroom-home .aura-locker-items{max-height:290px}.aura-advisor-panel{min-height:460px}.aura-advisor-conversation{max-height:360px}}
+@media(max-width:500px){.aura-welcome-header h1{font-size:27px}.aura-welcome-header p{max-width:330px;line-height:1.5}.aura-showroom-home .aura-equip-layout{grid-template-columns:1fr}.aura-showroom-home .aura-avatar-stage{min-height:380px}.aura-showroom-home .aura-avatar-art{max-height:350px}.aura-showroom-home .aura-locker-items{max-height:250px}.aura-advisor-panel{min-height:430px}.aura-advisor-header{padding:14px}.aura-welcome-bottom{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.aura-showroom-home *{scroll-behavior:auto}}

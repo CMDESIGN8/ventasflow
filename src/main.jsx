@@ -379,15 +379,71 @@ function PublicForm({slug}) {
   const sceneStyle=experience?.sceneImageUrl?{backgroundImage:template==='showroom'?`linear-gradient(90deg,rgba(5,10,28,.48),rgba(5,10,28,.12) 58%,rgba(5,10,28,.34)),url("${experience.sceneImageUrl}")`:`linear-gradient(90deg,rgba(5,10,28,.94),rgba(5,10,28,.58)),url("${experience.sceneImageUrl}")`}:{};
   const expStyle=immersive?{'--exp-primary':experience.primaryColor||'#09BCEB','--exp-secondary':experience.secondaryColor||'#90FF46','--exp-bg':experience.backgroundColor||'#0A0420'}:{};
   return <div className={`public-chat-page ${immersive?'immersive-experience':''} ${immersive?`template-${template}`:''}`} style={expStyle}>
-   {immersive&&<section className="immersive-showroom">
-    <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
-    <div className="immersive-hero" style={sceneStyle}><div className="immersive-glow"/>{template==="showroom"&&<><div className="showroom-light showroom-light-a"/><div className="showroom-light showroom-light-b"/><div className="showroom-floor-grid"/><div className="showroom-haze"/><div className="showroom-particles" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} className="showroom-particle"/>)}</div><div className="showroom-scene-label"><span>AURA XP · FUTSAL LAB</span><b>01 / EXPLORE</b></div></>}<span className="immersive-eyebrow">{template==='lobby'?'ELEGÍ POR DÓNDE EMPEZAR':template==='showroom'?'EXPLORÁ LA COLECCIÓN':`BIENVENIDO A ${businessName?.toUpperCase()||'TU COMERCIO'}`}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>
-     {template==='lobby'?<div className="immersive-zone-grid">{categories.map((x,i)=><button key={x} className={`immersive-zone zone-${i%4}`} onClick={()=>askAbout(x)}><span>0{i+1}</span><b>{x}</b><small>EXPLORAR ZONA ↗</small></button>)}</div>:template==='showroom'?<><div className="showroom-zone-selector" aria-label="Zonas de la tienda">{showroomZones.map((zone,i)=><button type="button" key={zone} className={`showroom-zone-card ${selectedShowroomZone===zone?'is-active':''}`} onClick={()=>setActiveShowroomZone(zone)}><span className="showroom-zone-index">0{i+1}</span><b>{zone}</b><small>{selectedShowroomZone===zone?'ZONA SELECCIONADA':'EXPLORAR ZONA'}</small><i>↗</i></button>)}</div><div className="showroom-zone-detail" aria-live="polite"><div><span>ESTÁS EN</span><b>{selectedShowroomZone}</b><p>Explorá esta sección y preguntanos por modelos, talles, colores y disponibilidad.</p></div><button type="button" onClick={()=>askAbout(selectedShowroomZone)}>HABLAR CON EL ASESOR <span>↗</span></button></div><ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/></>:<div className="immersive-categories">{categories.map(x=><button key={x} onClick={()=>askAbout(x)}>{x}<span>↗</span></button>)}</div>}
-    </div>
-    {template==='hybrid'&&<div className="immersive-assistant-card"><div className="immersive-assistant-orb">✦</div><div><small>ATENCIÓN PERSONALIZADA</small><b>{experience.assistantLabel||assistantName||'Asesor virtual'}</b><p>{experience.assistantWelcome||assistantWelcome||'Estoy acá para ayudarte a encontrar lo que buscás.'}</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>HABLAR ↗</button></div>}
-    {template==='showroom'&&<div className="immersive-showroom-note"><span>✦</span><div><b>¿Buscás algo en particular?</b><p>{experience.assistantLabel||assistantName||'Nuestro asesor'} te ayuda a encontrarlo.</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>CONSULTAR AL ASESOR ↗</button></div>}
-    <div className="immersive-footnote">UN ESPACIO DIGITAL DISEÑADO PARA VOS <span>POWERED BY FLOWY</span></div>
+   {immersive&&<section className={`immersive-showroom ${template==='showroom'?'aura-showroom-home':''}`}>
+    {template==='showroom'?<>
+     <div className="aura-welcome-header">
+      <span className="aura-welcome-kicker">AURA XP · FUTSAL LAB</span>
+      <h1>Bienvenido a <strong>{businessName||'nuestro negocio'}</strong></h1>
+      <p>Explorá el equipamiento, armá tu outfit y consultá con nuestro asesor.</p>
+     </div>
+     <div className="aura-welcome-columns">
+      <div className="aura-welcome-player">
+       <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/>
+      </div>
+      <aside className="aura-advisor-panel" aria-label="Asesor virtual">
+       <header className="aura-advisor-header">
+        <div className="aura-advisor-avatar">{experience?.logoUrl?<img src={experience.logoUrl} alt=""/>:<span>✦</span>}</div>
+        <div><small>ASESOR PERSONAL</small><b>{experience?.assistantLabel||assistantName||'FLOWY'}</b><span><i/> En línea para ayudarte</span></div>
+        <span className="aura-advisor-powered">FLOWY</span>
+       </header>
+       <div className="aura-advisor-conversation" ref={scrollRef}>
+        <div className="aura-advisor-time">AHORA</div>
+        <div className="aura-advisor-message">
+         <p>{experience?.assistantWelcome||assistantWelcome?.trim()||`¡Hola! 👋 Bienvenido a ${businessName||'nuestro negocio'}. Soy ${assistantName||'FLOWY'} y estoy acá para ayudarte a encontrar el equipamiento ideal. ¿Qué estás buscando hoy?`}</p>
+         <small>{experience?.assistantLabel||assistantName||'FLOWY'} · Asesor</small>
+        </div>
+        {sentMessages.map((m,i)=><div className={`aura-advisor-message-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`aura-advisor-message ${m.direction==='visitor'?'visitor':''}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':` · ${assistantName||'FLOWY'}`}</small></div></div>)}
+        {busy&&<div className="aura-advisor-message"><p>{humanTakeover?'El comercio está atendiendo tu consulta…':`${assistantName||'FLOWY'} está escribiendo…`}</p></div>}
+       </div>
+       {error&&<div className="aura-advisor-error" role="alert">{error}</div>}
+       <form className="aura-advisor-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
+        <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Preguntale al asesor…" aria-label="Preguntale al asesor" maxLength="1800" disabled={busy}/>
+        <button type="submit" aria-label="Enviar mensaje" disabled={!draft.trim()||busy}>{busy?'…':<ArrowUpRight size={18}/>}</button>
+       </form>
+       <div className="aura-advisor-footnote">Consultá por productos, talles, colores y disponibilidad.</div>
+      </aside>
+     </div>
+     <div className="aura-welcome-bottom"><span>EXPLORÁ · EQUIPATE · JUGÁ</span><b>POWERED BY FLOWY</b></div>
+    </>:<>
+     <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
+     <div className="immersive-hero" style={sceneStyle}><div className="immersive-glow"/><span className="immersive-eyebrow">{template==='lobby'?'ELEGÍ POR DÓNDE EMPEZAR':`BIENVENIDO A ${businessName?.toUpperCase()||'TU COMERCIO'}`}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>
+      {template==='lobby'?<div className="immersive-zone-grid">{categories.map((x,i)=><button key={x} className={`immersive-zone zone-${i%4}`} onClick={()=>askAbout(x)}><span>0{i+1}</span><b>{x}</b><small>EXPLORAR ZONA ↗</small></button>)}</div>:<div className="immersive-categories">{categories.map(x=><button key={x} onClick={()=>askAbout(x)}>{x}<span>↗</span></button>)}</div>}
+     </div>
+     {template==='hybrid'&&<div className="immersive-assistant-card"><div className="immersive-assistant-orb">✦</div><div><small>ATENCIÓN PERSONALIZADA</small><b>{experience.assistantLabel||assistantName||'Asesor virtual'}</b><p>{experience.assistantWelcome||assistantWelcome||'Estoy acá para ayudarte a encontrar lo que buscás.'}</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>HABLAR ↗</button></div>}
+     <div className="immersive-footnote">UN ESPACIO DIGITAL DISEÑADO PARA VOS <span>POWERED BY FLOWY</span></div>
+    </>}
    </section>}
+   {template!=='showroom'&&<div className={`public-chat-shell ${template==='showroom'?'chat-showroom':''}`}>
+    <header className="public-chat-header">
+     {immersive&&<span className="immersive-chat-context">HABLÁ CON EL EQUIPO</span>}
+     <div className="public-chat-avatar">{experience?.logoUrl?<img src={experience.logoUrl} alt=""/>:(assistantName||'F').slice(0,1).toUpperCase()}</div>
+     <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> {experience?.assistantLabel||assistantName||'FLOWY'}{humanTakeover?' · Atención humana activa':''} · {template==='showroom'?'Asesor de productos':'Atención personalizada'}</span></div>
+     <span className="public-chat-brand">FLOWY</span>
+    </header>
+    <div className="public-chat-thread" ref={scrollRef}>
+     <div className="chat-day-label">HOY</div>
+     <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>{experience?.assistantWelcome||assistantWelcome?.trim()||`¡Hola! 👋 Soy ${assistantName||'FLOWY'}, el asistente virtual de ${businessName||'este comercio'}. ¿En qué puedo ayudarte hoy?`}</p><small>Ahora · {assistantName||'FLOWY'}</small></div></div>
+     {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':` · ${assistantName||'FLOWY'}`}</small></div></div>)}
+     {busy&&<div className="public-chat-row"><div className="public-chat-bubble merchant typing-indicator"><p>{humanTakeover?'El comercio está atendiendo tu consulta…':`${assistantName||'FLOWY'} está escribiendo…`}</p></div></div>}
+    </div>
+    {error&&<div className="public-chat-error" role="alert">{error}</div>}
+    <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
+     <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Escribí tu mensaje…" aria-label="Escribí tu mensaje" maxLength="1800" disabled={busy}/>
+     <button className="public-chat-send" type="submit" disabled={!draft.trim()||busy}>{busy?'…':<ArrowUpRight size={18}/>}</button>
+    </form>
+    <div className="public-chat-privacy">Tus mensajes se guardan para que {businessName||'el comercio'} pueda atender tu consulta.</div>
+   </div>}
+   {template!=='showroom'&&<div className="public-chat-footer">Una conversación de <b>{businessName||'tu comercio'}</b> · Organizado con <b>FLOWY</b></div>}
 
   <div className={`public-chat-shell ${template==='showroom'?'chat-showroom':''}`}>
    <header className="public-chat-header">
