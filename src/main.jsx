@@ -303,6 +303,7 @@ function PublicForm({slug}) {
  const [sentMessages,setSentMessages]=useState([]);
  const [error,setError]=useState('');
  const [draft,setDraft]=useState('');
+ const [advisorOpen,setAdvisorOpen]=useState(false);
  const [sessionId]=useState(()=>{
   const key=`ventasflow:public-chat:${slug}:session`;
   try{
@@ -382,11 +383,14 @@ function PublicForm({slug}) {
    {immersive&&<section className={`immersive-showroom ${template==='showroom'?'aura-showroom-home':''}`} style={template==='showroom'?sceneStyle:{}}>
     {template==='showroom'?<>
      
-     <div className="aura-welcome-columns">
+     <div className="aura-welcome-columns aura-full-showroom">
       <div className="aura-welcome-player">
        <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/>
       </div>
-      <aside className="aura-advisor-panel" aria-label="Asesor virtual">
+     </div>
+     <div className="aura-advisor-widget">
+      {advisorOpen&&<aside className="aura-advisor-panel aura-advisor-popover" aria-label="Asesor virtual">
+       <button type="button" className="aura-advisor-close" onClick={()=>setAdvisorOpen(false)} aria-label="Cerrar asesor">×</button>
        <header className="aura-advisor-header">
         <div className="aura-advisor-avatar"><img src="/assets/avatarflowytr.png" alt="FLOWY, tu asesor virtual" /></div>
         <div><small>ASESOR PERSONAL</small><b>{experience?.assistantLabel||assistantName||'FLOWY'}</b><span><i/> En línea para ayudarte</span></div>
@@ -407,7 +411,12 @@ function PublicForm({slug}) {
         <button type="submit" aria-label="Enviar mensaje" disabled={!draft.trim()||busy}>{busy?'…':<ArrowUpRight size={18}/>}</button>
        </form>
        <div className="aura-advisor-footnote">Consultá por productos, talles, colores y disponibilidad.</div>
-      </aside>
+      </aside>}
+      <button type="button" className={`aura-advisor-launcher ${advisorOpen?'is-open':''}`} onClick={()=>setAdvisorOpen(open=>!open)} aria-label={advisorOpen?'Cerrar asesor':'Abrir asesor FLOWY'} aria-expanded={advisorOpen}>
+       <span className="aura-advisor-launcher-avatar"><img src="/assets/avatarflowytr.png" alt=""/></span>
+       {!advisorOpen&&<span className="aura-advisor-launcher-copy"><b>{experience?.assistantLabel||assistantName||'FLOWY'}</b><small>¿Te ayudo a elegir?</small></span>}
+       <span className="aura-advisor-launcher-status"/>
+      </button>
      </div>
      <div className="aura-welcome-bottom"><span>EXPLORÁ · EQUIPATE · JUGÁ</span><b>POWERED BY FLOWY</b></div>
     </>:<>
