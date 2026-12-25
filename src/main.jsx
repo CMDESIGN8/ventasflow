@@ -369,22 +369,27 @@ function PublicForm({slug}) {
  };
  if(loading)return <div className="public-page"><div className="public-brand"><div className="brand-mark">F</div><b>FLOWY</b></div><div className="public-card">Conectando con {businessName||'el comercio'}…</div></div>;
  const immersive=experience?.enabled!==false && Boolean(experience);
- const expStyle=immersive?{'--exp-primary':experience.primaryColor||'#09BCEB','--exp-secondary':experience.secondaryColor||'#90FF46','--exp-bg':experience.backgroundColor||'#0A0420'}:{};
- return <div className={`public-chat-page ${immersive?'immersive-experience':''} ${experience?.template==='lobby'?'experience-lobby':''}`} style={expStyle}>
-  {immersive&&<section className="immersive-showroom">
-   <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
-   <div className="immersive-hero"><div className="immersive-glow"/><span className="immersive-eyebrow">BIENVENIDO A {businessName?.toUpperCase()||'TU COMERCIO'}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>
-    <div className="immersive-categories">{(experience.categories||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=><span key={x}>{x}</span>)}</div>
-   </div>
-   <div className="immersive-assistant-card"><div className="immersive-assistant-orb">✦</div><div><small>ATENCIÓN PERSONALIZADA</small><b>{experience.assistantLabel||assistantName||'Asesor virtual'}</b><p>{experience.assistantWelcome||assistantWelcome||'Estoy acá para ayudarte a encontrar lo que buscás.'}</p></div></div>
-   <div className="immersive-footnote">UN ESPACIO DIGITAL DISEÑADO PARA VOS <span>POWERED BY FLOWY</span></div>
-  </section>}
+  const template=experience?.template||'hybrid';
+  const categories=(experience?.categories||'').split(',').map(x=>x.trim()).filter(Boolean);
+  const askAbout=(category)=>sendMessage(`Quiero conocer más sobre ${category}. ¿Qué opciones tienen disponibles?`);
+  const sceneStyle=experience?.sceneImageUrl?{backgroundImage:`linear-gradient(90deg,rgba(5,10,28,.94),rgba(5,10,28,.58)),url("${experience.sceneImageUrl}")`}:{};
+  const expStyle=immersive?{'--exp-primary':experience.primaryColor||'#09BCEB','--exp-secondary':experience.secondaryColor||'#90FF46','--exp-bg':experience.backgroundColor||'#0A0420'}:{};
+  return <div className={`public-chat-page ${immersive?'immersive-experience':''} ${immersive?`template-${template}`:''}`} style={expStyle}>
+   {immersive&&<section className="immersive-showroom">
+    <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
+    <div className="immersive-hero" style={sceneStyle}><div className="immersive-glow"/><span className="immersive-eyebrow">{template==='lobby'?'ELEGÍ POR DÓNDE EMPEZAR':template==='showroom'?'EXPLORÁ LA COLECCIÓN':`BIENVENIDO A ${businessName?.toUpperCase()||'TU COMERCIO'}`}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>
+     {template==='lobby'?<div className="immersive-zone-grid">{categories.map((x,i)=><button key={x} className={`immersive-zone zone-${i%4}`} onClick={()=>askAbout(x)}><span>0{i+1}</span><b>{x}</b><small>EXPLORAR ZONA ↗</small></button>)}</div>:<div className={`immersive-categories ${template==='showroom'?'showroom-categories':''}`}>{categories.map(x=><button key={x} onClick={()=>askAbout(x)}>{x}<span>↗</span></button>)}</div>}
+    </div>
+    {template==='hybrid'&&<div className="immersive-assistant-card"><div className="immersive-assistant-orb">✦</div><div><small>ATENCIÓN PERSONALIZADA</small><b>{experience.assistantLabel||assistantName||'Asesor virtual'}</b><p>{experience.assistantWelcome||assistantWelcome||'Estoy acá para ayudarte a encontrar lo que buscás.'}</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>HABLAR ↗</button></div>}
+    {template==='showroom'&&<div className="immersive-showroom-note"><span>✦</span><div><b>¿Buscás algo en particular?</b><p>{experience.assistantLabel||assistantName||'Nuestro asesor'} te ayuda a encontrarlo.</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>CONSULTAR AL ASESOR ↗</button></div>}
+    <div className="immersive-footnote">UN ESPACIO DIGITAL DISEÑADO PARA VOS <span>POWERED BY FLOWY</span></div>
+   </section>}
 
-  <div className="public-chat-shell">
+  <div className={`public-chat-shell ${template==='showroom'?'chat-showroom':''}`}>
    <header className="public-chat-header">
     {immersive&&<span className="immersive-chat-context">HABLÁ CON EL EQUIPO</span>}
     <div className="public-chat-avatar">{experience?.logoUrl?<img src={experience.logoUrl} alt=""/>:(assistantName||'F').slice(0,1).toUpperCase()}</div>
-    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> {assistantName||'FLOWY'}{humanTakeover?' · Atención humana activa':''} · Canal de consultas</span></div>
+    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> {experience?.assistantLabel||assistantName||'FLOWY'}{humanTakeover?' · Atención humana activa':''} · {template==='showroom'?'Asesor de productos':'Atención personalizada'}</span></div>
     <span className="public-chat-brand">FLOWY</span>
    </header>
    <div className="public-chat-thread" ref={scrollRef}>
