@@ -374,7 +374,7 @@ function PublicForm({slug}) {
   {immersive&&<section className="immersive-showroom">
    <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
    <div className="immersive-hero"><div className="immersive-glow"/><span className="immersive-eyebrow">BIENVENIDO A {businessName?.toUpperCase()||'TU COMERCIO'}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>
-    <div className="immersive-categories"><span>BOTINES</span><span>TRAINING</span><span>STREETWEAR</span></div>
+    <div className="immersive-categories">{(experience.categories||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=><span key={x}>{x}</span>)}</div>
    </div>
    <div className="immersive-assistant-card"><div className="immersive-assistant-orb">✦</div><div><small>ATENCIÓN PERSONALIZADA</small><b>{experience.assistantLabel||assistantName||'Asesor virtual'}</b><p>{experience.assistantWelcome||assistantWelcome||'Estoy acá para ayudarte a encontrar lo que buscás.'}</p></div></div>
    <div className="immersive-footnote">UN ESPACIO DIGITAL DISEÑADO PARA VOS <span>POWERED BY FLOWY</span></div>
