@@ -223,3 +223,90 @@
   box-shadow:none!important;
   background:transparent!important;
 }
+
+
+/* AURA XP · final showroom polish: full canvas + product-first inventory */
+.aura-showroom-home{
+  position:relative;
+  isolation:isolate;
+  min-height:100vh;
+  width:100%;
+  overflow:hidden;
+  background-color:#050b18;
+  background-image:
+    radial-gradient(ellipse at 50% 0%,rgba(9,188,235,.16),transparent 44%),
+    linear-gradient(180deg,rgba(3,8,20,.22),rgba(3,8,20,.62)),
+    url('/assets/aura-xp-showroom-bg.svg') !important;
+  background-position:center,center,center;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+.aura-showroom-home .aura-welcome-columns.aura-full-showroom{
+  width:100%;
+  max-width:none;
+  margin:0;
+}
+.aura-showroom-home .aura-welcome-player{width:100%;padding:0;margin:0}
+.aura-showroom-home .aura-equip-room{
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:clamp(14px,1.8vw,26px);
+}
+.aura-showroom-home .aura-equip-layout{
+  width:100%;
+  grid-template-columns:minmax(300px,.78fr) minmax(0,1.22fr);
+  gap:clamp(12px,1.5vw,22px);
+}
+.aura-showroom-home .aura-store-display,
+.aura-showroom-home .aura-store-rack{
+  min-width:0;
+  min-height: min(700px,calc(100vh - 36px));
+}
+.aura-showroom-home .aura-store-rack{
+  background:linear-gradient(180deg,rgba(5,15,31,.38),rgba(5,15,31,.58))!important;
+  border-color:rgba(86,205,237,.26);
+  box-shadow:0 18px 55px rgba(0,0,0,.18);
+  backdrop-filter:blur(3px);
+}
+.aura-showroom-home .aura-locker-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.aura-showroom-home .aura-locker-tabs button{min-width:0;gap:6px;padding-inline:8px}
+.aura-showroom-home .aura-locker-items{
+  width:100%;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  padding:clamp(12px,1.5vw,22px);
+  align-content:start;
+}
+.aura-showroom-home .aura-locker-item{
+  width:100%;
+  min-width:0;
+  min-height:132px;
+  grid-template-columns:clamp(64px,6vw,88px) minmax(0,1fr);
+  gap:10px;
+  padding:12px;
+}
+.aura-showroom-home .aura-store-product-art{
+  width:100%!important;
+  max-width:88px;
+  height:96px!important;
+}
+.aura-showroom-home .aura-item-info{overflow:hidden}
+.aura-showroom-home .aura-item-info b{white-space:normal}
+.aura-showroom-home .aura-equip-state{grid-column:2}
+@media(max-width:1050px){
+ .aura-showroom-home .aura-equip-layout{grid-template-columns:minmax(260px,.72fr) minmax(0,1.28fr)}
+ .aura-showroom-home .aura-locker-items{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+ .aura-showroom-home .aura-equip-room{padding:10px}
+ .aura-showroom-home .aura-equip-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .aura-showroom-home .aura-store-display{min-height:510px}
+ .aura-showroom-home .aura-store-rack{min-height:540px}
+ .aura-showroom-home .aura-locker-tabs{grid-template-columns:repeat(4,minmax(0,1fr));padding:9px 6px}
+ .aura-showroom-home .aura-locker-tabs button{flex-direction:column;min-height:54px;font-size:8px}
+ .aura-showroom-home .aura-locker-tabs button span{font-size:8px}
+ .aura-showroom-home .aura-locker-items{grid-template-columns:1fr;max-height:440px}
+ .aura-showroom-home .aura-locker-item{grid-template-columns:72px minmax(0,1fr);min-height:108px}
+ .aura-showroom-home .aura-store-product-art{width:72px!important;height:80px!important}
+}
