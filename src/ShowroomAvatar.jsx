@@ -101,16 +101,23 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
   };
   return <section className="aura-equip-room" aria-label="Probador virtual AURA XP">
     <div className="aura-equip-heading aura-store-heading"><div><span className="aura-store-kicker"><Zap size={13}/> AURA XP / SPORT STORE</span><h2>Encontrá tu próximo outfit</h2><p>Explorá la colección, probá tus prendas y armá tu equipo.</p></div><div className="aura-item-count"><ShoppingBag size={15}/>{totalItems} productos</div></div>
+    <div className="aura-world-topbar"><div className="aura-world-brand"><span className="aura-world-mark">A</span><span><b>AURA XP</b><small>DIGITAL FLAGSHIP / FUTSAL & STREETWEAR</small></span></div><div className="aura-world-live"><i/> SHOWROOM INTERACTIVO <span>●</span></div></div>
+    <div className="aura-world-path"><span className="is-current"><i>01</i> EXPLORÁ</span><b/><span><i>02</i> EQUIPATE</span><b/><span><i>03</i> CONSULTÁ</span></div>
     <div className="aura-equip-layout">
       <div className="aura-avatar-stage aura-store-display">
+        <div className="aura-stage-grid"/>
+        <div className="aura-stage-scanline"/>
+        <div className="aura-stage-topline"><span>LIVE FITTING ROOM</span><b>PLAYER / 001 <i>ONLINE</i></b></div>
         <div className="aura-avatar-halo"/><div className="aura-avatar-grid"/>
-        <div className="aura-avatar-caption"><span>VESTUARIO / PROBADOR</span><b>AURA XP / PLAYER 001</b></div>
+        <div className="aura-avatar-caption"><span>VESTUARIO / PROBADOR</span><b>ARMÁ TU EQUIPAMIENTO</b></div>
+        <div className="aura-avatar-pedestal"><i/><b>AURA / FIT STATION</b></div>
         <EquippedAvatar outfit={outfit}/>
         <div className="aura-equipped-labels">{Object.entries(outfit).filter(([,item])=>item).map(([slot,item])=><span key={slot}>{slotMeta[slot].label}: {item.brand || item.product_name}</span>)}</div>
+        <div className="aura-stage-footnote"><Sparkles size={13}/> TU OUTFIT SE ACTUALIZA AL PROBAR CADA PRENDA</div>
       </div>
       <div className="aura-locker aura-store-rack">
         <div className="aura-locker-tabs">{Object.entries(slotMeta).map(([slot,meta])=>{const Icon=meta.icon;return <button type="button" key={slot} className={activeSlot===slot?'active':''} onClick={()=>setActiveSlot(slot)}><Icon size={15}/><span>{meta.label}</span><i>{grouped[slot].length}</i></button>})}</div>
-        <div className="aura-locker-title aura-store-section-title"><div><span>COLECCIÓN AURA XP</span><b>{slotMeta[activeSlot].label.toUpperCase()}</b></div><small>Elegí un producto para probarlo</small></div>
+        <div className="aura-locker-title aura-store-section-title"><div><span>01 / INVENTARIO EN VIVO</span><b>{slotMeta[activeSlot].label.toUpperCase()}</b></div><small>Seleccioná una pieza para equipar tu avatar ↗</small></div>
         <div className="aura-locker-items">
           {activeItems.length ? activeItems.map(item=>{const selected=outfit[activeSlot]?.id===item.id;return <button type="button" key={item.id} className={`aura-locker-item ${selected?'equipped':''}`} onClick={()=>setEquipped(current=>({...current,[activeSlot]:item}))}>
             <span className="aura-item-swatch aura-store-product-art" style={{'--item-color':itemColor(item.color)}}><span className="aura-product-art-shine"/>{activeSlot==='boots'?<Footprints size={27}/>:activeSlot==='top'?<Shirt size={27}/>:<Package size={25}/>}<i>AURA</i></span>
@@ -118,7 +125,7 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
             <span className="aura-equip-state">{selected?'EN TU OUTFIT':<><Tag size={12}/> PROBAR</>}</span>
           </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{slotMeta[activeSlot].empty}</b><p>Esta sección se completa desde el inventario real del comercio.</p></div>}
         </div>
-        <div className="aura-locker-footer aura-store-footer"><span><i/> DISPONIBILIDAD EN TIENDA</span><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR ESTE OUTFIT</button></div>
+        <div className="aura-locker-footer aura-store-footer"><span><i/> STOCK REAL DEL COMERCIO</span><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR ESTE OUTFIT</button></div>
       </div>
     </div>
     {!totalItems&&<div className="aura-inventory-empty">Todavía no hay variantes con stock para probar. Cargá productos en Inventario para activar el probador.</div>}
