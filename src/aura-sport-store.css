@@ -349,3 +349,41 @@
     grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;
   }
 }
+
+
+/* AURA XP · restore individual showroom panel atmosphere + keep advisor above chat launcher */
+.aura-showroom-home .aura-store-display{
+  border:1px solid rgba(80,205,239,.42)!important;
+  border-radius:22px!important;
+  box-shadow:inset 0 0 100px rgba(2,10,22,.34),0 30px 80px rgba(0,0,0,.4),0 0 36px rgba(9,188,235,.1)!important;
+  background:linear-gradient(180deg,rgba(3,12,25,.08),rgba(3,12,25,.2) 46%,rgba(3,12,25,.76)),url('/assets/fondomaniki.jpeg') center 38% / cover no-repeat!important;
+}
+.aura-showroom-home .aura-store-display:before{
+  content:""!important;display:block!important;position:absolute;z-index:0;inset:0;border:0;border-radius:inherit;
+  background:linear-gradient(90deg,rgba(4,12,27,.35),transparent 28%,transparent 72%,rgba(4,12,27,.32));
+}
+.aura-showroom-home .aura-store-display:after{
+  content:"AURA XP / IMMERSIVE FITTING LAB"!important;display:block!important;position:absolute;z-index:3;top:22px;right:22px;
+  color:rgba(229,246,255,.56);font-size:8px;font-weight:900;letter-spacing:.22em;
+}
+.aura-showroom-home .aura-store-rack{
+  border:1px solid rgba(86,205,237,.42)!important;border-radius:22px!important;
+  background:linear-gradient(180deg,rgba(5,15,31,.76),rgba(5,15,31,.94)),url('/assets/items.jpg') center / cover no-repeat!important;
+  box-shadow:0 30px 80px rgba(0,0,0,.38),inset 0 0 70px rgba(9,188,235,.08)!important;backdrop-filter:blur(12px)!important;
+}
+.aura-showroom-home .aura-store-rack:before{
+  content:""!important;display:block!important;position:absolute;z-index:0;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(120deg,rgba(9,188,235,.09),transparent 36%,transparent 68%,rgba(144,255,70,.06));
+}
+.aura-showroom-home .aura-store-display>*,
+.aura-showroom-home .aura-store-rack>*{position:relative;z-index:1}
+.aura-advisor-widget{
+  z-index:2147483000!important;isolation:isolate;
+  bottom:calc(clamp(14px,2.2vw,30px) + 88px)!important;
+}
+@media(max-width:700px){
+  .aura-showroom-home .aura-store-display{border-radius:18px!important;background-position:center 42%!important}
+  .aura-showroom-home .aura-store-rack{border-radius:18px!important}
+  .aura-showroom-home .aura-store-display:after{top:14px;right:14px;font-size:7px}
+  .aura-advisor-widget{right:12px!important;bottom:88px!important}
+}
