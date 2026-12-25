@@ -380,11 +380,11 @@ function PublicForm({slug}) {
    <div className="immersive-footnote">UN ESPACIO DIGITAL DISEÑADO PARA VOS <span>POWERED BY FLOWY</span></div>
   </section>}
 
-  <div className="public-chat-shell">
+  <div className={`public-chat-shell ${template==='showroom'?'chat-showroom':''}`}>
    <header className="public-chat-header">
     {immersive&&<span className="immersive-chat-context">HABLÁ CON EL EQUIPO</span>}
     <div className="public-chat-avatar">{experience?.logoUrl?<img src={experience.logoUrl} alt=""/>:(assistantName||'F').slice(0,1).toUpperCase()}</div>
-    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> {assistantName||'FLOWY'}{humanTakeover?' · Atención humana activa':''} · Canal de consultas</span></div>
+    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> {experience?.assistantLabel||assistantName||'FLOWY'}{humanTakeover?' · Atención humana activa':''} · {template==='showroom'?'Asesor de productos':'Atención personalizada'}</span></div>
     <span className="public-chat-brand">FLOWY</span>
    </header>
    <div className="public-chat-thread" ref={scrollRef}>
