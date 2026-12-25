@@ -16,7 +16,7 @@ const itemColor = value => {
 };
 const slotFor = item => {
   const text = normalize([item.category,item.product_name,item.model].join(' '));
-  if (/accesorio|media|medias|canillera|guante|vincha|muñequera|muneguera|gorra|protector|tobillera|headband|sock/.test(text)) return 'accessories';
+  if (/accesorio|media|medias|canillera|guante|vincha|munequera|muneguera|gorra|protector|tobillera|headband|sock/.test(text)) return 'accessories';
   if (/calzado|botin|zapatilla|zapat|shoe|boot/.test(text)) return 'boots';
   if (/short|pantalon|jogger|calza|bermuda/.test(text)) return 'bottom';
   if (/camiseta|remera|jersey|camisa|buzo|campera|top|indumentaria/.test(text)) return 'top';
