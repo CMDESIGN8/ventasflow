@@ -339,7 +339,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     if(!response.ok)return;
     const data=await response.json().catch(()=>({}));
-    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setHumanTakeover(Boolean(data.humanTakeover))}
+    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setShowroomInventory(Array.isArray(data.showroomInventory)?data.showroomInventory:[]);setHumanTakeover(Boolean(data.humanTakeover))}
    }catch{}
   };
   const timer=window.setInterval(refresh,4000);
