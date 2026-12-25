@@ -8,6 +8,7 @@ const defaults = {
   secondaryColor: '#90FF46',
   backgroundColor: '#0A0420',
   logoUrl: '',
+  sceneImageUrl: '',
   heroTitle: 'ENTRÁ EN EL UNIVERSO AURA XP',
   heroSubtitle: 'FUTSAL × GAMING × STREETWEAR',
   assistantLabel: 'Asesor AURA',
@@ -39,7 +40,7 @@ export default function ExperienceStudio({ business, supabase, notify }) {
   const update = (key, value) => setSettings(current => ({ ...current, [key]: value }));
   const save = async () => {
     if (!business?.id || saving) return;
-    if (settings.logoUrl && !/^https:\/\//i.test(settings.logoUrl.trim())) { notify('El logo debe tener una URL pública HTTPS.'); return; }
+    if ([settings.logoUrl, settings.sceneImageUrl].some(url => url && !/^https:\/\//i.test(url.trim()))) { notify('El logo y la imagen de ambiente deben tener URL pública HTTPS.'); return; }
     setSaving(true);
     try {
       const { data, error: readError } = await supabase.from('business_lupi_settings')
@@ -70,6 +71,8 @@ export default function ExperienceStudio({ business, supabase, notify }) {
         <label>Plantilla<select value={settings.template} onChange={e=>update('template',e.target.value)}><option value="hybrid">Híbrida · Showroom + conversación</option><option value="showroom">Showroom digital</option><option value="lobby">Lobby interactivo</option></select></label>
         <label>URL del logo<input value={settings.logoUrl} onChange={e=>update('logoUrl',e.target.value)} placeholder="https://…/logo.png"/></label>
         <small className="experience-help">Usá una imagen pública HTTPS. Si lo dejás vacío, se muestra el nombre del comercio.</small>
+        <label>Imagen del local / ambiente<input value={settings.sceneImageUrl} onChange={e=>update('sceneImageUrl',e.target.value)} placeholder="https://…/showroom.jpg"/></label>
+        <small className="experience-help">Una foto panorámica del local o una imagen de ambiente mejora mucho la inmersión.</small>
         <div className="experience-color-grid">
           <label>Color principal<input type="color" value={settings.primaryColor} onChange={e=>update('primaryColor',e.target.value)}/></label>
           <label>Color secundario<input type="color" value={settings.secondaryColor} onChange={e=>update('secondaryColor',e.target.value)}/></label>
@@ -86,7 +89,7 @@ export default function ExperienceStudio({ business, supabase, notify }) {
       </section>
       <section className="experience-preview-column">
         <div className="experience-preview-toolbar"><div><b><Eye size={16}/> Vista previa</b><small>Los cambios se reflejan mientras editás.</small></div><div><button className={previewDevice==='desktop'?'selected':''} onClick={()=>setPreviewDevice('desktop')}>Desktop</button><button className={previewDevice==='mobile'?'selected':''} onClick={()=>setPreviewDevice('mobile')}>Móvil</button></div></div>
-        <div className={`experience-preview-frame ${previewDevice}`} style={{'--exp-primary':settings.primaryColor,'--exp-secondary':settings.secondaryColor,'--exp-bg':settings.backgroundColor}}>
+        <div className={`experience-preview-frame ${previewDevice} template-${settings.template}`} style={{'--exp-primary':settings.primaryColor,'--exp-secondary':settings.secondaryColor,'--exp-bg':settings.backgroundColor,'--exp-scene':settings.sceneImageUrl ? `url("${settings.sceneImageUrl}")` : 'none'}}>
           <div className="experience-preview-top"><span>{settings.logoUrl ? <img src={settings.logoUrl} alt="Logo del comercio"/> : business?.name || 'AURA XP'}</span><small>● ONLINE</small></div>
           <div className="experience-preview-hero"><div className="experience-orbit orbit-one"/><div className="experience-orbit orbit-two"/><span className="experience-kicker">WELCOME TO THE EXPERIENCE</span><h2>{settings.heroTitle}</h2><p>{settings.heroSubtitle}</p><div className="experience-preview-tags">{(settings.categories||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=><span key={x}>{x}</span>)}</div></div>
           <div className="experience-preview-bottom"><div className="experience-preview-avatar">✦</div><div><b>{settings.assistantLabel}</b><p>{settings.assistantWelcome}</p></div><span>↗</span></div>
