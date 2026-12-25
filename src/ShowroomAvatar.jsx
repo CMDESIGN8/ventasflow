@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Footprints, Shirt, Sparkles, Package, MessageCircle } from 'lucide-react';
+import { Footprints, Shirt, Sparkles, Package, MessageCircle, ShoppingBag, Tag, Zap } from 'lucide-react';
+import './aura-sport-store.css';
 
 const colorMap = {
   negro:'#171923', black:'#171923', azul:'#1676d2', blue:'#1676d2', celeste:'#32b9e8',
@@ -99,26 +100,25 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
     onAsk?.(selected.length ? 'Estoy armando este conjunto: '+selected.join(' / ')+'. ¿Me pueden asesorar sobre talles, colores y disponibilidad?' : 'Quiero que me asesoren para armar un conjunto de futsal.');
   };
   return <section className="aura-equip-room" aria-label="Probador virtual AURA XP">
-    <div className="aura-equip-heading"><div><span>Bienvenido a Aura XP
-</span><h2>Armá tu outfit</h2><p>Elegí ítems del inventario y equipalos en el maniquí.</p></div><div className="aura-item-count"><Sparkles size={15}/>{totalItems} ítems</div></div>
+    <div className="aura-equip-heading aura-store-heading"><div><span className="aura-store-kicker"><Zap size={13}/> AURA XP / SPORT STORE</span><h2>Encontrá tu próximo outfit</h2><p>Explorá la colección, probá tus prendas y armá tu equipo.</p></div><div className="aura-item-count"><ShoppingBag size={15}/>{totalItems} productos</div></div>
     <div className="aura-equip-layout">
-      <div className="aura-avatar-stage">
+      <div className="aura-avatar-stage aura-store-display">
         <div className="aura-avatar-halo"/><div className="aura-avatar-grid"/>
-        <div className="aura-avatar-caption"><span>PLAYER LOADOUT</span><b>AURA XP / 001</b></div>
+        <div className="aura-avatar-caption"><span>VESTUARIO / PROBADOR</span><b>AURA XP / PLAYER 001</b></div>
         <EquippedAvatar outfit={outfit}/>
         <div className="aura-equipped-labels">{Object.entries(outfit).filter(([,item])=>item).map(([slot,item])=><span key={slot}>{slotMeta[slot].label}: {item.brand || item.product_name}</span>)}</div>
       </div>
-      <div className="aura-locker">
+      <div className="aura-locker aura-store-rack">
         <div className="aura-locker-tabs">{Object.entries(slotMeta).map(([slot,meta])=>{const Icon=meta.icon;return <button type="button" key={slot} className={activeSlot===slot?'active':''} onClick={()=>setActiveSlot(slot)}><Icon size={15}/><span>{meta.label}</span><i>{grouped[slot].length}</i></button>})}</div>
-        <div className="aura-locker-title"><b>LOCKER / {slotMeta[activeSlot].label.toUpperCase()}</b><small>Seleccioná un ítem para equipar</small></div>
+        <div className="aura-locker-title aura-store-section-title"><div><span>COLECCIÓN AURA XP</span><b>{slotMeta[activeSlot].label.toUpperCase()}</b></div><small>Elegí un producto para probarlo</small></div>
         <div className="aura-locker-items">
           {activeItems.length ? activeItems.map(item=>{const selected=outfit[activeSlot]?.id===item.id;return <button type="button" key={item.id} className={`aura-locker-item ${selected?'equipped':''}`} onClick={()=>setEquipped(current=>({...current,[activeSlot]:item}))}>
-            <span className="aura-item-swatch" style={{'--item-color':itemColor(item.color)}}><Package size={19}/></span>
-            <span className="aura-item-info"><b>{[item.brand,item.product_name,item.model].filter(Boolean).join(' ')}</b><small>{[item.color,item.size].filter(Boolean).join(' · ') || 'Variante registrada'} · Stock {item.quantity}</small><em>{money(item.price)}</em></span>
-            <span className="aura-equip-state">{selected?'EQUIPADO':'EQUIPAR'}</span>
+            <span className="aura-item-swatch aura-store-product-art" style={{'--item-color':itemColor(item.color)}}><span className="aura-product-art-shine"/>{activeSlot==='boots'?<Footprints size={27}/>:activeSlot==='top'?<Shirt size={27}/>:<Package size={25}/>}<i>AURA</i></span>
+            <span className="aura-item-info"><small className="aura-product-brand">{item.brand || 'AURA XP'} / {item.model || 'SPORT'}</small><b>{item.product_name}</b><small>{[item.color,item.size].filter(Boolean).join(' · ') || 'Variante registrada'} · Stock {item.quantity}</small><em>{money(item.price) || 'Consultar precio'}</em></span>
+            <span className="aura-equip-state">{selected?'EN TU OUTFIT':<><Tag size={12}/> PROBAR</>}</span>
           </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{slotMeta[activeSlot].empty}</b><p>Esta sección se completa desde el inventario real del comercio.</p></div>}
         </div>
-        <div className="aura-locker-footer"><span><i/> STOCK DISPONIBLE SIN RESERVA</span><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR ESTE OUTFIT</button></div>
+        <div className="aura-locker-footer aura-store-footer"><span><i/> DISPONIBILIDAD EN TIENDA</span><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR ESTE OUTFIT</button></div>
       </div>
     </div>
     {!totalItems&&<div className="aura-inventory-empty">Todavía no hay variantes con stock para probar. Cargá productos en Inventario para activar el probador.</div>}
