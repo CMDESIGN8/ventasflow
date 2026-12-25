@@ -8,8 +8,14 @@ declare
   v_business_id uuid;
   v_matches integer;
 begin
-  select count(*), min(id) into v_matches, v_business_id
+  select count(*) into v_matches
   from public.businesses where slug = 'aura-xp-c45d5122';
+
+  if v_matches = 1 then
+    select id into v_business_id
+    from public.businesses
+    where slug = 'aura-xp-c45d5122';
+  end if;
 
   if v_matches <> 1 or v_business_id is null then
     raise exception 'Se esperaba exactamente un comercio con slug aura-xp-c45d5122; encontrados: %', v_matches;
