@@ -1,0 +1,120 @@
+import React, { useMemo, useState } from 'react';
+import { Footprints, Shirt, Sparkles, Package, MessageCircle } from 'lucide-react';
+
+const colorMap = {
+  negro:'#171923', black:'#171923', azul:'#1676d2', blue:'#1676d2', celeste:'#32b9e8',
+  rojo:'#df3d4b', red:'#df3d4b', blanco:'#f1f2f4', white:'#f1f2f4',
+  verde:'#3aa875', gris:'#9299a7', gray:'#9299a7', amarillo:'#e6c94c',
+  naranja:'#e98a39', violeta:'#8761c5', rosa:'#e78ba8', bordo:'#87364a',
+};
+const normalize = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const itemColor = value => {
+  const key = normalize(value);
+  const match = Object.keys(colorMap).find(name => key.includes(name));
+  return match ? colorMap[match] : '#09BCEB';
+};
+const slotFor = item => {
+  const text = normalize([item.category,item.product_name,item.model].join(' '));
+  if (/calzado|botin|zapatilla|zapat|shoe|boot/.test(text)) return 'boots';
+  if (/short|pantalon|jogger|calza/.test(text)) return 'bottom';
+  return 'top';
+};
+const slotMeta = {
+  top:{label:'Camisetas',icon:Shirt,empty:'Elegí una camiseta del inventario'},
+  bottom:{label:'Shorts',icon:Package,empty:'Elegí un short o pantalón del inventario'},
+  boots:{label:'Botines',icon:Footprints,empty:'Elegí un par de botines del inventario'}
+};
+const money = value => value == null ? '' : new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(Number(value)||0);
+
+function EquippedAvatar({ outfit }) {
+  const top = itemColor(outfit.top?.color);
+  const bottom = itemColor(outfit.bottom?.color);
+  const boots = itemColor(outfit.boots?.color);
+  return <svg className="aura-avatar-art" viewBox="0 0 360 540" role="img" aria-label="Maniquí AURA XP con prendas equipadas">
+    <defs>
+      <linearGradient id="mannequinSkin" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#e7c6a9"/><stop offset="1" stopColor="#9d7868"/></linearGradient>
+      <linearGradient id="avatarShadow" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#17243c" stopOpacity=".08"/><stop offset="1" stopColor="#020611" stopOpacity=".65"/></linearGradient>
+      <filter id="avatarGlow"><feGaussianBlur stdDeviation="10"/></filter>
+    </defs>
+    <ellipse cx="180" cy="505" rx="105" ry="17" fill="#09BCEB" opacity=".18" filter="url(#avatarGlow)"/>
+    <ellipse cx="180" cy="508" rx="91" ry="12" fill="#020611" opacity=".6"/>
+    <g stroke="#7f665b" strokeWidth="1.4" strokeLinejoin="round">
+      <circle cx="180" cy="62" r="34" fill="url(#mannequinSkin)"/>
+      <path d="M165 93 L195 93 L198 119 L162 119 Z" fill="url(#mannequinSkin)"/>
+      <path d="M160 111 Q180 102 200 111 L224 137 L213 258 L147 258 L136 137 Z" fill="#b18d79"/>
+      <path d="M143 130 Q124 135 116 164 L91 260 Q88 274 102 279 Q116 282 122 266 L154 190 Z" fill="url(#mannequinSkin)"/>
+      <path d="M217 130 Q236 135 244 164 L269 260 Q272 274 258 279 Q244 282 238 266 L206 190 Z" fill="url(#mannequinSkin)"/>
+      <path d="M158 248 L202 248 L207 364 L194 456 L166 456 L153 364 Z" fill="#b18d79"/>
+      <path d="M166 444 L194 444 L193 490 L165 490 Z" fill="url(#mannequinSkin)"/>
+      <path d="M150 255 L210 255 L207 351 L153 351 Z" fill="var(--aura-avatar-base, #25334a)"/>
+      <path d="M153 350 L207 350 L199 445 L181 453 L180 390 L173 453 L160 445 Z" fill="var(--aura-avatar-base, #25334a)"/>
+      <path d="M160 488 Q176 482 193 488 L207 502 Q209 510 198 513 L154 513 Q146 509 151 502 Z" fill="#141d2e"/>
+      <path d="M169 488 Q180 483 191 488 L200 500 L158 500 Z" fill="#26384d"/>
+    </g>
+    {outfit.top&&<g stroke="#061225" strokeWidth="2" strokeLinejoin="round">
+      <path d="M143 126 L160 111 L180 124 L200 111 L217 126 L233 167 L213 180 L204 155 L208 255 L152 255 L156 155 L147 180 L127 167 Z" fill={top}/>
+      <path d="M160 112 L180 130 L200 112 L194 145 L166 145 Z" fill="#ffffff" opacity=".2"/>
+      <path d="M180 146 L180 238" stroke="#fff" opacity=".18" strokeWidth="2"/>
+      <path d="M165 183 L195 183" stroke="#90FF46" strokeWidth="3" opacity=".9"/>
+    </g>}
+    {outfit.bottom&&<g stroke="#061225" strokeWidth="2" strokeLinejoin="round">
+      <path d="M150 251 L210 251 L207 352 L181 360 L180 310 L173 360 L153 352 Z" fill={bottom}/>
+      <path d="M180 260 L180 345" stroke="#fff" opacity=".22"/>
+      <path d="M154 350 L181 354 L179 363 L150 358 Z" fill="#ffffff" opacity=".14"/>
+    </g>}
+    {outfit.boots&&<g stroke="#061225" strokeWidth="2" strokeLinejoin="round">
+      <path d="M158 451 L180 451 L179 486 L164 496 L146 498 Q137 497 141 488 L155 469 Z" fill={boots}/>
+      <path d="M181 451 L202 451 L210 471 L225 488 Q230 498 218 500 L184 498 L180 486 Z" fill={boots}/>
+      <path d="M144 489 L178 489 M184 489 L224 491" stroke="#90FF46" strokeWidth="3"/>
+    </g>}
+    <g fill="#90FF46"><circle cx="180" cy="24" r="3"/><path d="M180 9 L182 17 L190 19 L182 21 L180 29 L178 21 L170 19 L178 17 Z"/></g>
+    <path d="M95 520 Q180 530 265 520" fill="none" stroke="#09BCEB" strokeOpacity=".5"/>
+  </svg>;
+}
+
+export default function ShowroomAvatar({ inventory = [], onAsk }) {
+  const grouped = useMemo(() => {
+    const result = {top:[],bottom:[],boots:[]};
+    inventory.filter(item => Number(item.quantity) > 0).forEach(item => result[slotFor(item)].push(item));
+    return result;
+  },[inventory]);
+  const [activeSlot,setActiveSlot] = useState('top');
+  const [equipped,setEquipped] = useState({});
+  const activeItems = grouped[activeSlot] || [];
+  const outfit = useMemo(() => ({
+    top:equipped.top || grouped.top[0] || null,
+    bottom:equipped.bottom || grouped.bottom[0] || null,
+    boots:equipped.boots || grouped.boots[0] || null
+  }),[equipped,grouped]);
+  const totalItems = Object.values(grouped).reduce((sum,rows)=>sum+rows.length,0);
+  const askAdvisor = () => {
+    const selected = Object.entries(outfit).filter(([,item])=>item).map(([slot,item])=>
+      [slotMeta[slot].label,item.brand,item.product_name,item.color,item.size].filter(Boolean).join(' ')
+    );
+    onAsk?.(selected.length ? 'Estoy armando este conjunto: '+selected.join(' / ')+'. ¿Me pueden asesorar sobre talles, colores y disponibilidad?' : 'Quiero que me asesoren para armar un conjunto de futsal.');
+  };
+  return <section className="aura-equip-room" aria-label="Probador virtual AURA XP">
+    <div className="aura-equip-heading"><div><span>02 / EQUIP YOUR PLAYER</span><h2>Armá tu outfit</h2><p>Elegí ítems del inventario y equipalos en el maniquí.</p></div><div className="aura-item-count"><Sparkles size={15}/>{totalItems} ítems</div></div>
+    <div className="aura-equip-layout">
+      <div className="aura-avatar-stage">
+        <div className="aura-avatar-halo"/><div className="aura-avatar-grid"/>
+        <div className="aura-avatar-caption"><span>PLAYER LOADOUT</span><b>AURA XP / 001</b></div>
+        <EquippedAvatar outfit={outfit}/>
+        <div className="aura-equipped-labels">{Object.entries(outfit).filter(([,item])=>item).map(([slot,item])=><span key={slot}>{slotMeta[slot].label}: {item.brand || item.product_name}</span>)}</div>
+      </div>
+      <div className="aura-locker">
+        <div className="aura-locker-tabs">{Object.entries(slotMeta).map(([slot,meta])=>{const Icon=meta.icon;return <button type="button" key={slot} className={activeSlot===slot?'active':''} onClick={()=>setActiveSlot(slot)}><Icon size={15}/><span>{meta.label}</span><i>{grouped[slot].length}</i></button>})}</div>
+        <div className="aura-locker-title"><b>LOCKER / {slotMeta[activeSlot].label.toUpperCase()}</b><small>Seleccioná un ítem para equipar</small></div>
+        <div className="aura-locker-items">
+          {activeItems.length ? activeItems.map(item=>{const selected=outfit[activeSlot]?.id===item.id;return <button type="button" key={item.id} className={`aura-locker-item ${selected?'equipped':''}`} onClick={()=>setEquipped(current=>({...current,[activeSlot]:item}))}>
+            <span className="aura-item-swatch" style={{'--item-color':itemColor(item.color)}}><Package size={19}/></span>
+            <span className="aura-item-info"><b>{[item.brand,item.product_name,item.model].filter(Boolean).join(' ')}</b><small>{[item.color,item.size].filter(Boolean).join(' · ') || 'Variante registrada'} · Stock {item.quantity}</small><em>{money(item.price)}</em></span>
+            <span className="aura-equip-state">{selected?'EQUIPADO':'EQUIPAR'}</span>
+          </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{slotMeta[activeSlot].empty}</b><p>Esta sección se completa desde el inventario real del comercio.</p></div>}
+        </div>
+        <div className="aura-locker-footer"><span><i/> STOCK DISPONIBLE SIN RESERVA</span><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR ESTE OUTFIT</button></div>
+      </div>
+    </div>
+    {!totalItems&&<div className="aura-inventory-empty">Todavía no hay variantes con stock para probar. Cargá productos en Inventario para activar el probador.</div>}
+  </section>;
+}
