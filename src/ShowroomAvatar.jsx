@@ -42,8 +42,6 @@ function EquippedAvatar({ outfit }) {
       <linearGradient id="avatarShadow" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#17243c" stopOpacity=".08"/><stop offset="1" stopColor="#020611" stopOpacity=".65"/></linearGradient>
       <filter id="avatarGlow"><feGaussianBlur stdDeviation="10"/></filter>
     </defs>
-    <ellipse cx="180" cy="505" rx="105" ry="17" fill="#09BCEB" opacity=".18" filter="url(#avatarGlow)"/>
-    <ellipse cx="180" cy="508" rx="91" ry="12" fill="#020611" opacity=".6"/>
     <g stroke="#7f665b" strokeWidth="1.4" strokeLinejoin="round">
       <circle cx="180" cy="62" r="34" fill="url(#mannequinSkin)"/>
       <path d="M165 93 L195 93 L198 119 L162 119 Z" fill="url(#mannequinSkin)"/>
@@ -80,7 +78,6 @@ function EquippedAvatar({ outfit }) {
       <path d="M144 489 L178 489 M184 489 L224 491" stroke="#90FF46" strokeWidth="3"/>
     </g>}
     <g fill="#90FF46"><circle cx="180" cy="24" r="3"/><path d="M180 9 L182 17 L190 19 L182 21 L180 29 L178 21 L170 19 L178 17 Z"/></g>
-    <path d="M95 520 Q180 530 265 520" fill="none" stroke="#09BCEB" strokeOpacity=".5"/>
   </svg>;
 }
 
@@ -119,7 +116,6 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
         <div className="aura-stage-topline"><span>LIVE FITTING ROOM</span><b>PLAYER / 001 <i>ONLINE</i></b></div>
         <div className="aura-avatar-halo"/><div className="aura-avatar-grid"/>
         <div className="aura-avatar-caption"><span>VESTUARIO / PROBADOR</span><b>ARMÁ TU EQUIPAMIENTO</b></div>
-        <div className="aura-avatar-pedestal"><i/><b>AURA / FIT STATION</b></div>
         <EquippedAvatar outfit={outfit}/>
         <div className="aura-equipped-labels">{Object.entries(outfit).filter(([,item])=>item).map(([slot,item])=><span key={slot}>{slotMeta[slot].label}: {item.brand || item.product_name}</span>)}</div>
         <div className="aura-stage-footnote"><Sparkles size={13}/> TU OUTFIT SE ACTUALIZA AL PROBAR CADA PRENDA</div>
