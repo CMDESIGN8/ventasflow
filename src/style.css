@@ -842,3 +842,19 @@ body{overflow-x:clip}
  .aura-showroom-home .aura-advisor-header{min-height:94px;padding:14px}
  .aura-showroom-home .aura-advisor-avatar{width:72px;height:72px;flex-basis:72px}
 }
+
+
+/* SHOWROOM mannequin stage: dedicated store backdrop */
+.aura-showroom-home .aura-avatar-stage{
+  background-image:
+    linear-gradient(180deg,rgba(3,12,25,.18) 0%,rgba(3,12,25,.34) 58%,rgba(3,12,25,.72) 100%),
+    url('/assets/fondomaniki.jpeg');
+  background-size:cover;
+  background-position:center center;
+  background-repeat:no-repeat;
+  border-color:rgba(91,203,232,.48);
+  box-shadow:inset 0 0 60px rgba(2,10,22,.35),0 12px 34px rgba(0,0,0,.2);
+}
+@media(max-width:760px){
+  .aura-showroom-home .aura-avatar-stage{background-position:center 42%}
+}
