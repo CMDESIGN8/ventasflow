@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, Save, RotateCcw, Palette, Sparkles, MonitorSmartphone } from 'lucide-react';
 
+const templateSceneImages = { hybrid: '/assets/HYBRID.jpg', showroom: '/assets/SHOWROOM.jpg', lobby: '/assets/LOBBY.jpg' };
+
 const defaults = {
   enabled: true,
   template: 'hybrid',
@@ -17,7 +19,7 @@ const defaults = {
 };
 
 export default function ExperienceStudio({ business, supabase, notify }) {
-  const defaultSceneImage = business?.name?.toLowerCase().includes('aura') ? '/assets/aura-xp-showroom-bg.svg' : '';
+  const defaultSceneImage = templateSceneImages[defaults.template];
   const [settings, setSettings] = useState({ ...defaults, sceneImageUrl: defaultSceneImage });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -32,13 +34,13 @@ export default function ExperienceStudio({ business, supabase, notify }) {
         .select('profile,special_dates').eq('business_id', business.id).maybeSingle();
       if (!alive) return;
       if (error) notify('No se pudo cargar la experiencia: ' + error.message);
-      else { const saved = data?.profile?.experience || {}; setSettings({ ...defaults, ...saved, sceneImageUrl: saved.sceneImageUrl || defaultSceneImage }); }
+      else { const saved = data?.profile?.experience || {}; const savedScene = saved.sceneImageUrl === '/assets/aura-xp-showroom-bg.svg' ? '' : saved.sceneImageUrl; const template = saved.template || defaults.template; setSettings({ ...defaults, ...saved, sceneImageUrl: savedScene || templateSceneImages[template] || defaultSceneImage }); }
       setLoading(false);
     })();
     return () => { alive = false; };
   }, [business?.id]);
 
-  const update = (key, value) => setSettings(current => ({ ...current, [key]: value }));
+  const update = (key, value) => setSettings(current => key === 'template' ? ({ ...current, template: value, sceneImageUrl: templateSceneImages[value] || current.sceneImageUrl }) : ({ ...current, [key]: value }));
   const save = async () => {
     if (!business?.id || saving) return;
     if ([settings.logoUrl, settings.sceneImageUrl].some(url => url && !/^https:\/\//i.test(url.trim()) && !url.startsWith('/assets/'))) { notify('El logo debe tener URL pública HTTPS y el ambiente HTTPS o una ruta local /assets/.'); return; }
@@ -73,7 +75,7 @@ export default function ExperienceStudio({ business, supabase, notify }) {
         <label>URL del logo<input value={settings.logoUrl} onChange={e=>update('logoUrl',e.target.value)} placeholder="https://…/logo.png"/></label>
         <small className="experience-help">Usá una imagen pública HTTPS. Si lo dejás vacío, se muestra el nombre del comercio.</small>
         <label>Imagen del local / ambiente<input value={settings.sceneImageUrl} onChange={e=>update('sceneImageUrl',e.target.value)} placeholder="https://…/showroom.jpg"/></label>
-        <small className="experience-help">Imagen predeterminada AURA XP: /assets/aura-xp-showroom-bg.svg. Podés reemplazarla por una URL HTTPS pública.</small>
+        <small className="experience-help">Fondo automático según plantilla: HYBRID.jpg, SHOWROOM.jpg o LOBBY.jpg. Podés reemplazarlo por una URL HTTPS pública.</small>
         <div className="experience-color-grid">
           <label>Color principal<input type="color" value={settings.primaryColor} onChange={e=>update('primaryColor',e.target.value)}/></label>
           <label>Color secundario<input type="color" value={settings.secondaryColor} onChange={e=>update('secondaryColor',e.target.value)}/></label>
