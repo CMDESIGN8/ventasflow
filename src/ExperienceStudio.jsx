@@ -11,6 +11,7 @@ const defaults = {
   heroTitle: 'ENTRÁ EN EL UNIVERSO AURA XP',
   heroSubtitle: 'FUTSAL × GAMING × STREETWEAR',
   assistantLabel: 'Asesor AURA',
+  categories: 'BOTINES, TRAINING, STREETWEAR',
   assistantWelcome: '¡Buenas! Bienvenido a AURA XP. ¿Qué estás buscando hoy?'
 };
 
@@ -76,6 +77,7 @@ export default function ExperienceStudio({ business, supabase, notify }) {
         <div className="experience-section-title"><Sparkles size={18}/><div><b>Escena de bienvenida</b><small>La primera impresión del cliente.</small></div></div>
         <label>Título principal<input maxLength="70" value={settings.heroTitle} onChange={e=>update('heroTitle',e.target.value)}/></label>
         <label>Subtítulo<input maxLength="100" value={settings.heroSubtitle} onChange={e=>update('heroSubtitle',e.target.value)}/></label>
+        <label>Categorías visibles (separadas por coma)<input maxLength="160" value={settings.categories} onChange={e=>update('categories',e.target.value)}/></label>
         <div className="experience-section-title"><MonitorSmartphone size={18}/><div><b>Asistente del comercio</b><small>Una atención cercana y transparente.</small></div></div>
         <label>Nombre del asesor<input maxLength="40" value={settings.assistantLabel} onChange={e=>update('assistantLabel',e.target.value)}/></label>
         <label>Mensaje de bienvenida<textarea rows="3" maxLength="300" value={settings.assistantWelcome} onChange={e=>update('assistantWelcome',e.target.value)}/></label>
@@ -85,7 +87,7 @@ export default function ExperienceStudio({ business, supabase, notify }) {
         <div className="experience-preview-toolbar"><div><b><Eye size={16}/> Vista previa</b><small>Los cambios se reflejan mientras editás.</small></div><div><button className={previewDevice==='desktop'?'selected':''} onClick={()=>setPreviewDevice('desktop')}>Desktop</button><button className={previewDevice==='mobile'?'selected':''} onClick={()=>setPreviewDevice('mobile')}>Móvil</button></div></div>
         <div className={`experience-preview-frame ${previewDevice}`} style={{'--exp-primary':settings.primaryColor,'--exp-secondary':settings.secondaryColor,'--exp-bg':settings.backgroundColor}}>
           <div className="experience-preview-top"><span>{settings.logoUrl ? <img src={settings.logoUrl} alt="Logo del comercio"/> : business?.name || 'AURA XP'}</span><small>● ONLINE</small></div>
-          <div className="experience-preview-hero"><div className="experience-orbit orbit-one"/><div className="experience-orbit orbit-two"/><span className="experience-kicker">WELCOME TO THE EXPERIENCE</span><h2>{settings.heroTitle}</h2><p>{settings.heroSubtitle}</p><div className="experience-preview-tags"><span>BOTINES</span><span>TRAINING</span><span>STREETWEAR</span></div></div>
+          <div className="experience-preview-hero"><div className="experience-orbit orbit-one"/><div className="experience-orbit orbit-two"/><span className="experience-kicker">WELCOME TO THE EXPERIENCE</span><h2>{settings.heroTitle}</h2><p>{settings.heroSubtitle}</p><div className="experience-preview-tags">{(settings.categories||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=><span key={x}>{x}</span>)}</div></div>
           <div className="experience-preview-bottom"><div className="experience-preview-avatar">✦</div><div><b>{settings.assistantLabel}</b><p>{settings.assistantWelcome}</p></div><span>↗</span></div>
         </div>
         <div className="experience-preview-note">Vista conceptual. El catálogo real y las variantes de stock se conectarán en la siguiente iteración; esta plantilla no inventa productos ni disponibilidad.</div>
