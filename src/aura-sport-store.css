@@ -283,36 +283,15 @@
 }
 
 
-/* AURA XP · header as part of the global immersive background */
-.aura-showroom-home .aura-world-topbar,
-.aura-showroom-home .aura-world-brand,
-.aura-showroom-home .aura-world-brand>span,
-.aura-showroom-home .aura-world-live{
+/* AURA XP · transparentar los contenedores principales sobre el fondo global */
+.aura-showroom-home:before,
+.aura-showroom-home .aura-equip-room,
+.aura-showroom-home .aura-welcome-player,
+.aura-showroom-home .aura-advisor-panel{
   background:transparent!important;
-  border:0!important;
-  outline:0!important;
-  box-shadow:none!important;
-  border-radius:0!important;
-  backdrop-filter:none!important;
+  background-color:transparent!important;
+  background-image:none!important;
 }
-.aura-showroom-home .aura-world-mark{
-  width:auto!important;
-  height:auto!important;
-  min-width:0!important;
-  min-height:0!important;
-  display:inline!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-}
-.aura-showroom-home .aura-world-live{
-  padding:0!important;
-}
-.aura-showroom-home .aura-world-path,
-.aura-showroom-home .aura-world-path>span,
-.aura-showroom-home .aura-world-path i{
-  background:transparent!important;
-  box-shadow:none!important;
+.aura-showroom-home:before{
+  opacity:0!important;
 }
