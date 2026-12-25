@@ -392,7 +392,7 @@ function PublicForm({slug}) {
       </div>
       <aside className="aura-advisor-panel" aria-label="Asesor virtual">
        <header className="aura-advisor-header">
-        <div className="aura-advisor-avatar">{experience?.logoUrl?<img src={experience.logoUrl} alt=""/>:<span>✦</span>}</div>
+        <div className="aura-advisor-avatar"><img src="/assets/avatarflowytr.png" alt="FLOWY, tu asesor virtual" /></div>
         <div><small>ASESOR PERSONAL</small><b>{experience?.assistantLabel||assistantName||'FLOWY'}</b><span><i/> En línea para ayudarte</span></div>
         <span className="aura-advisor-powered">FLOWY</span>
        </header>
@@ -445,28 +445,7 @@ function PublicForm({slug}) {
    </div>}
    {template!=='showroom'&&<div className="public-chat-footer">Una conversación de <b>{businessName||'tu comercio'}</b> · Organizado con <b>FLOWY</b></div>}
 
-  <div className={`public-chat-shell ${template==='showroom'?'chat-showroom':''}`}>
-   <header className="public-chat-header">
-    {immersive&&<span className="immersive-chat-context">HABLÁ CON EL EQUIPO</span>}
-    <div className="public-chat-avatar">{experience?.logoUrl?<img src={experience.logoUrl} alt=""/>:(assistantName||'F').slice(0,1).toUpperCase()}</div>
-    <div className="public-chat-heading"><b>{businessName||'Mi comercio'}</b><span><i/> {experience?.assistantLabel||assistantName||'FLOWY'}{humanTakeover?' · Atención humana activa':''} · {template==='showroom'?'Asesor de productos':'Atención personalizada'}</span></div>
-    <span className="public-chat-brand">FLOWY</span>
-   </header>
-   <div className="public-chat-thread" ref={scrollRef}>
-    <div className="chat-day-label">HOY</div>
-    <div className="public-chat-row"><div className="public-chat-bubble merchant"><p>{experience?.assistantWelcome||assistantWelcome?.trim()||`¡Hola! 👋 Soy ${assistantName||'FLOWY'}, el asistente virtual de ${businessName||'este comercio'}. ¿En qué puedo ayudarte hoy?`}</p><small>Ahora · {assistantName||'FLOWY'}</small></div></div>
-    {sentMessages.map((m,i)=><div className={`public-chat-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`public-chat-bubble ${m.direction==='visitor'?'visitor':'merchant'}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':` · ${assistantName||'FLOWY'}`}</small></div></div>)}
-    {busy&&<div className="public-chat-row"><div className="public-chat-bubble merchant typing-indicator"><p>{humanTakeover?'El comercio está atendiendo tu consulta…':`${assistantName||'FLOWY'} está escribiendo…`}</p></div></div>}
-   </div>
-   {error&&<div className="public-chat-error" role="alert">{error}</div>}
-   <form className="public-chat-composer" onSubmit={e=>{e.preventDefault();sendMessage()}}>
-    <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Escribí tu mensaje…" aria-label="Escribí tu mensaje" maxLength="1800" disabled={busy}/>
-    <button className="public-chat-send" type="submit" disabled={!draft.trim()||busy}>{busy?'…':<ArrowUpRight size={18}/>}</button>
-   </form>
-   <div className="public-chat-privacy">Tus mensajes se guardan para que {businessName||'el comercio'} pueda atender tu consulta.</div>
-  </div>
-  <div className="public-chat-footer">Una conversación de <b>{businessName||'tu comercio'}</b> · Organizado con <b>FLOWY</b></div>
- </div>
+
 }
 
 function App(){
