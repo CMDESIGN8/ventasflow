@@ -233,3 +233,12 @@
  .aura-showroom-home .aura-equipped-labels{top:55px}
 }
 @media(prefers-reduced-motion:reduce){.aura-showroom-home .aura-avatar-art{animation:none}}
+
+
+/* AURA XP · remove the extra outer frame around the showroom */
+.aura-showroom-home .aura-equip-room{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
