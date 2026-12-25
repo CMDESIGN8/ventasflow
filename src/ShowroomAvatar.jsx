@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Footprints, Shirt, Sparkles, Package, MessageCircle, ShoppingBag, Tag, Zap } from 'lucide-react';
+import { Footprints, Shirt, Sparkles, Package, MessageCircle, ShoppingBag, Tag, Zap, WandSparkles } from 'lucide-react';
 import './aura-sport-store.css';
 
 const colorMap = {
@@ -16,6 +16,7 @@ const itemColor = value => {
 };
 const slotFor = item => {
   const text = normalize([item.category,item.product_name,item.model].join(' '));
+  if (/accesorio|media|medias|canillera|guante|vincha|muñequera|muneguera|gorra|protector|tobillera|headband|sock/.test(text)) return 'accessories';
   if (/calzado|botin|zapatilla|zapat|shoe|boot/.test(text)) return 'boots';
   if (/short|pantalon|jogger|calza|bermuda/.test(text)) return 'bottom';
   if (/camiseta|remera|jersey|camisa|buzo|campera|top|indumentaria/.test(text)) return 'top';
@@ -24,7 +25,8 @@ const slotFor = item => {
 const slotMeta = {
   top:{label:'Camisetas',icon:Shirt,empty:'Elegí una camiseta del inventario'},
   bottom:{label:'Shorts',icon:Package,empty:'Elegí un short o pantalón del inventario'},
-  boots:{label:'Botines',icon:Footprints,empty:'Elegí un par de botines del inventario'}
+  boots:{label:'Botines',icon:Footprints,empty:'Elegí un par de botines del inventario'},
+  accessories:{label:'Accesorios',icon:WandSparkles,empty:'Todavía no hay accesorios disponibles'}
 };
 const money = value => value == null ? '' : new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(Number(value)||0);
 
@@ -32,6 +34,8 @@ function EquippedAvatar({ outfit }) {
   const top = itemColor(outfit.top?.color);
   const bottom = itemColor(outfit.bottom?.color);
   const boots = itemColor(outfit.boots?.color);
+  const accessory = itemColor(outfit.accessories?.color);
+  const accessoryName = normalize([outfit.accessories?.category,outfit.accessories?.product_name,outfit.accessories?.model].join(' '));
   return <svg className="aura-avatar-art" viewBox="0 0 360 540" role="img" aria-label="Maniquí AURA XP con prendas equipadas">
     <defs>
       <linearGradient id="mannequinSkin" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#e7c6a9"/><stop offset="1" stopColor="#9d7868"/></linearGradient>
@@ -64,6 +68,12 @@ function EquippedAvatar({ outfit }) {
       <path d="M180 260 L180 345" stroke="#fff" opacity=".22"/>
       <path d="M154 350 L181 354 L179 363 L150 358 Z" fill="#ffffff" opacity=".14"/>
     </g>}
+    {outfit.accessories&&<g stroke="#061225" strokeWidth="2" strokeLinejoin="round">
+      {/media|sock|media deportiva/.test(accessoryName)?<><path d="M157 400 L177 400 L177 469 L160 476 L151 466 Z" fill={accessory}/><path d="M183 400 L203 400 L209 466 L198 476 L183 469 Z" fill={accessory}/><path d="M157 410 L177 410 M184 410 L204 410" stroke="#fff" strokeWidth="3" opacity=".8"/></>:null}
+      {/canillera|protector/.test(accessoryName)?<><path d="M157 365 Q168 357 177 366 L174 420 Q166 427 158 418 Z" fill={accessory}/><path d="M183 366 Q192 357 203 365 L202 418 Q194 427 186 420 Z" fill={accessory}/></>:null}
+      {/vincha|headband|gorra/.test(accessoryName)?<path d="M145 55 Q180 28 215 55 L211 68 Q180 48 149 68 Z" fill={accessory}/>:null}
+      {!/media|sock|canillera|protector|vincha|headband|gorra/.test(accessoryName)?<><path d="M128 155 Q112 163 108 180 L120 190 L138 172 Z" fill={accessory}/><path d="M232 155 Q248 163 252 180 L240 190 L222 172 Z" fill={accessory}/></>:null}
+    </g>}
     {outfit.boots&&<g stroke="#061225" strokeWidth="2" strokeLinejoin="round">
       <path d="M158 451 L180 451 L179 486 L164 496 L146 498 Q137 497 141 488 L155 469 Z" fill={boots}/>
       <path d="M181 451 L202 451 L210 471 L225 488 Q230 498 218 500 L184 498 L180 486 Z" fill={boots}/>
@@ -76,11 +86,11 @@ function EquippedAvatar({ outfit }) {
 
 export default function ShowroomAvatar({ inventory = [], onAsk }) {
   const grouped = useMemo(() => {
-    const result = {top:[],bottom:[],boots:[]};
+    const result = {top:[],bottom:[],boots:[],accessories:[]};
     inventory.filter(item => Number(item.quantity) > 0).forEach(item => result[slotFor(item)].push(item));
     return result;
   },[inventory]);
-  const firstAvailableSlot = ['top','bottom','boots'].find(slot => grouped[slot].length) || 'top';
+  const firstAvailableSlot = ['top','bottom','boots','accessories'].find(slot => grouped[slot].length) || 'top';
   const [activeSlot,setActiveSlot] = useState(firstAvailableSlot);
   const [equipped,setEquipped] = useState({});
   useEffect(() => {
@@ -90,7 +100,8 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
   const outfit = useMemo(() => ({
     top:equipped.top || grouped.top[0] || null,
     bottom:equipped.bottom || grouped.bottom[0] || null,
-    boots:equipped.boots || grouped.boots[0] || null
+    boots:equipped.boots || grouped.boots[0] || null,
+    accessories:equipped.accessories || grouped.accessories[0] || null
   }),[equipped,grouped]);
   const totalItems = Object.values(grouped).reduce((sum,rows)=>sum+rows.length,0);
   const askAdvisor = () => {
@@ -118,7 +129,7 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
         <div className="aura-locker-title aura-store-section-title"><div><span>01 / INVENTARIO EN VIVO</span><b>{slotMeta[activeSlot].label.toUpperCase()}</b></div><small>Seleccioná una pieza para equipar tu avatar ↗</small></div>
         <div className="aura-locker-items">
           {activeItems.length ? activeItems.map(item=>{const selected=outfit[activeSlot]?.id===item.id;return <button type="button" key={item.id} className={`aura-locker-item ${selected?'equipped':''}`} onClick={()=>setEquipped(current=>({...current,[activeSlot]:item}))}>
-            <span className="aura-item-swatch aura-store-product-art" style={{'--item-color':itemColor(item.color)}}><span className="aura-product-art-shine"/>{activeSlot==='boots'?<Footprints size={27}/>:activeSlot==='top'?<Shirt size={27}/>:<Package size={25}/>}<i>AURA</i></span>
+            <span className="aura-item-swatch aura-store-product-art" style={{'--item-color':itemColor(item.color)}}><span className="aura-product-art-shine"/>{activeSlot==='boots'?<Footprints size={27}/>:activeSlot==='top'?<Shirt size={27}/>:activeSlot==='accessories'?<WandSparkles size={27}/>:<Package size={25}/>}<i>AURA</i></span>
             <span className="aura-item-info"><small className="aura-product-brand">{item.brand || 'AURA XP'} / {item.model || 'SPORT'}</small><b>{item.product_name}</b><small>{[item.color,item.size].filter(Boolean).join(' · ') || 'Variante registrada'} · Stock {item.quantity}</small><em>{money(item.price) || 'Consultar precio'}</em></span>
             <span className="aura-equip-state">{selected?'EN TU OUTFIT':<><Tag size={12}/> PROBAR</>}</span>
           </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{slotMeta[activeSlot].empty}</b><p>Esta sección se completa desde el inventario real del comercio.</p></div>}
