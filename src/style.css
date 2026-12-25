@@ -780,3 +780,65 @@ body{overflow-x:clip}
 @media(max-width:760px){.aura-showroom-home{min-height:100vh;padding:20px 12px}.aura-welcome-header{margin-bottom:17px}.aura-welcome-columns{grid-template-columns:1fr;gap:13px}.aura-showroom-home .aura-equip-room{padding:14px}.aura-showroom-home .aura-equip-layout{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}.aura-showroom-home .aura-avatar-stage{min-height:390px}.aura-showroom-home .aura-avatar-art{max-height:350px}.aura-showroom-home .aura-locker-items{max-height:290px}.aura-advisor-panel{min-height:460px}.aura-advisor-conversation{max-height:360px}}
 @media(max-width:500px){.aura-welcome-header h1{font-size:27px}.aura-welcome-header p{max-width:330px;line-height:1.5}.aura-showroom-home .aura-equip-layout{grid-template-columns:1fr}.aura-showroom-home .aura-avatar-stage{min-height:380px}.aura-showroom-home .aura-avatar-art{max-height:350px}.aura-showroom-home .aura-locker-items{max-height:250px}.aura-advisor-panel{min-height:430px}.aura-advisor-header{padding:14px}.aura-welcome-bottom{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.aura-showroom-home *{scroll-behavior:auto}}
+
+
+/* AURA XP SHOWROOM — store atmosphere + FLOWY mascot presence */
+.aura-showroom-home{
+ position:relative;isolation:isolate;overflow:hidden;min-height:100vh;
+ background-color:#071323;
+ background-position:center center;background-size:cover;background-repeat:no-repeat;
+}
+.aura-showroom-home:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:
+  linear-gradient(90deg,rgba(3,10,22,.76) 0%,rgba(4,13,27,.48) 48%,rgba(4,10,22,.68) 100%),
+  linear-gradient(180deg,rgba(4,10,20,.28),rgba(4,10,20,.58)),
+  radial-gradient(ellipse at 50% 42%,rgba(9,188,235,.18),transparent 55%);
+}
+.aura-showroom-home .aura-welcome-header,
+.aura-showroom-home .aura-welcome-columns,
+.aura-showroom-home .aura-welcome-bottom{position:relative;z-index:1}
+.aura-showroom-home .aura-welcome-header{max-width:1380px;margin:0 auto 22px;text-shadow:0 2px 18px #02081399}
+.aura-showroom-home .aura-welcome-columns{width:min(1380px,100%);margin:0 auto;gap:18px;align-items:stretch}
+.aura-showroom-home .aura-welcome-player,
+.aura-showroom-home .aura-advisor-panel{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.aura-showroom-home .aura-equip-room{
+ background:linear-gradient(145deg,rgba(9,22,42,.76),rgba(4,11,24,.82));
+ border-color:rgba(127,204,230,.28);box-shadow:0 28px 90px #0007,inset 0 1px #ffffff0c;
+}
+.aura-showroom-home .aura-avatar-stage{
+ background:
+  radial-gradient(ellipse at 50% 24%,rgba(50,195,231,.24),transparent 42%),
+  linear-gradient(180deg,rgba(17,38,61,.72),rgba(4,12,26,.78));
+ border-color:rgba(91,203,232,.35);
+}
+.aura-showroom-home .aura-locker{background:rgba(5,15,31,.78)}
+.aura-showroom-home .aura-advisor-panel{
+ background:linear-gradient(160deg,rgba(14,31,53,.84),rgba(5,14,28,.9));
+ border-color:rgba(69,195,229,.42);box-shadow:0 28px 90px #0008,inset 0 1px #ffffff12;
+}
+.aura-showroom-home .aura-advisor-header{
+ min-height:112px;padding:20px 22px;
+ background:linear-gradient(100deg,rgba(9,188,235,.17),rgba(12,27,48,.38) 62%,rgba(144,255,70,.045));
+}
+.aura-showroom-home .aura-advisor-avatar{
+ width:88px;height:88px;flex-basis:88px;border-color:#48d7f0a6;
+ background:radial-gradient(circle,rgba(44,157,192,.55),rgba(7,21,39,.72) 72%);
+ box-shadow:0 0 0 6px rgba(9,188,235,.08),0 0 38px rgba(9,188,235,.38);
+}
+.aura-showroom-home .aura-advisor-avatar img{
+ width:126%;height:126%;max-width:none;object-fit:contain;transform:scale(1.06);
+ filter:drop-shadow(0 8px 13px #0009);
+}
+.aura-showroom-home .aura-advisor-header b{font-size:16px;letter-spacing:.1px}
+.aura-showroom-home .aura-advisor-conversation{padding:25px 22px}
+.aura-showroom-home .aura-advisor-message{background:rgba(24,43,65,.9);border-color:#4c6b86a1}
+.aura-showroom-home .aura-advisor-message.visitor{background:rgba(8,69,88,.88);border-color:#20b9d5a1}
+.aura-showroom-home .aura-advisor-composer{background:rgba(4,14,29,.74);border-color:#53728a99}
+.aura-showroom-home .aura-welcome-bottom{width:min(1380px,100%);margin:18px auto 0;text-shadow:0 2px 12px #000}
+@media(max-width:720px){
+ .aura-showroom-home{background-position:58% center}
+ .aura-showroom-home:before{background:linear-gradient(180deg,rgba(3,10,22,.62),rgba(3,10,22,.78)),radial-gradient(ellipse at 50% 25%,rgba(9,188,235,.16),transparent 58%)}
+ .aura-showroom-home .aura-advisor-header{min-height:94px;padding:14px}
+ .aura-showroom-home .aura-advisor-avatar{width:72px;height:72px;flex-basis:72px}
+}
