@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
     const { data: assistantSettings, error: assistantSettingsError } = await supabase.from('business_lupi_settings')
       .select('profile').eq('business_id', data.id).maybeSingle()
     if (assistantSettingsError) console.error('Assistant identity lookup failed:', assistantSettingsError.message)
-    const assistantName = String(assistantSettings?.profile?.assistant_name || 'FLOWY').trim().slice(0, 40) || 'FLOWY'
+    const assistantName = String(assistantSettings?.profile?.experience?.assistantLabel || assistantSettings?.profile?.assistant_name || 'FLOWY').trim().slice(0, 40) || 'FLOWY'
     const assistantWelcome = String(assistantSettings?.profile?.assistant_welcome || '').trim().slice(0, 300)
     const experience = assistantSettings?.profile?.experience && typeof assistantSettings.profile.experience === 'object' ? assistantSettings.profile.experience : null
     if (uuidPattern.test(sessionId)) {
