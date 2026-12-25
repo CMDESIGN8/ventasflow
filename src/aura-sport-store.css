@@ -1,0 +1,48 @@
+/* AURA XP · sports retail showroom */
+.aura-equip-room.aura-store-heading { color:#f3f8ff; }
+.aura-store-heading { align-items:flex-end; gap:18px; }
+.aura-store-kicker { display:inline-flex!important; align-items:center; gap:7px; color:#90ff46!important; font-size:10px!important; font-weight:900; letter-spacing:.19em; text-transform:uppercase; }
+.aura-store-heading h2 { letter-spacing:-.045em; }
+.aura-store-heading p { color:rgba(224,237,250,.68); }
+.aura-store-display { position:relative; overflow:hidden; isolation:isolate; background:radial-gradient(ellipse at 50% 28%,rgba(9,188,235,.22),transparent 42%),linear-gradient(155deg,#172b43 0%,#0b1728 48%,#070d19 100%)!important; border:1px solid rgba(9,188,235,.28); box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 55px rgba(0,0,0,.25); }
+.aura-store-display:before { content:""; position:absolute; z-index:-1; inset:8% 5% 12%; border:1px solid rgba(255,255,255,.08); border-radius:14px; background:repeating-linear-gradient(90deg,transparent 0 24%,rgba(255,255,255,.025) 24.2% 24.5%,transparent 24.8% 49%); }
+.aura-store-display:after { content:"AURA XP  /  PERFORMANCE GEAR"; position:absolute; top:22px; right:20px; color:rgba(255,255,255,.34); font-size:9px; font-weight:900; letter-spacing:.18em; }
+.aura-store-display .aura-avatar-halo { background:radial-gradient(ellipse,rgba(9,188,235,.25),transparent 68%); }
+.aura-store-display .aura-avatar-caption { border:1px solid rgba(144,255,70,.28); background:rgba(4,13,26,.68); backdrop-filter:blur(12px); }
+.aura-store-display .aura-avatar-caption span { color:#90ff46; letter-spacing:.15em; }
+.aura-store-display .aura-equipped-labels span { border:1px solid rgba(9,188,235,.32); background:rgba(3,12,25,.8); color:#eaf8ff; }
+.aura-store-rack { border:1px solid rgba(9,188,235,.22); background:linear-gradient(180deg,rgba(18,34,54,.96),rgba(7,15,28,.98))!important; box-shadow:0 18px 45px rgba(0,0,0,.2); }
+.aura-store-rack .aura-locker-tabs { gap:8px; padding:10px; background:rgba(2,8,18,.55); border-bottom:1px solid rgba(255,255,255,.08); }
+.aura-store-rack .aura-locker-tabs button { border:1px solid rgba(255,255,255,.09); border-radius:9px; background:rgba(255,255,255,.035); color:rgba(232,242,255,.72); transition:all .18s ease; }
+.aura-store-rack .aura-locker-tabs button.active { border-color:rgba(144,255,70,.65); color:#fff; background:linear-gradient(135deg,rgba(144,255,70,.13),rgba(9,188,235,.12)); box-shadow:inset 0 0 0 1px rgba(144,255,70,.08); }
+.aura-store-rack .aura-locker-tabs button i { color:#90ff46; }
+.aura-store-section-title { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding:17px 17px 12px; }
+.aura-store-section-title div { display:grid; gap:4px; }
+.aura-store-section-title div span { color:#90ff46; font-size:9px; font-weight:900; letter-spacing:.18em; }
+.aura-store-section-title div b { color:#f5f9ff; font-size:15px; letter-spacing:.1em; }
+.aura-store-section-title small { color:rgba(221,235,250,.52); font-size:11px; }
+.aura-store-rack .aura-locker-items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px; }
+.aura-store-rack .aura-locker-item { min-width:0; display:grid; grid-template-columns:76px minmax(0,1fr); grid-template-rows:auto auto; align-items:center; gap:10px; padding:10px; border:1px solid rgba(255,255,255,.09); border-radius:12px; background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025)); text-align:left; transition:transform .18s ease,border-color .18s ease,background .18s ease; }
+.aura-store-rack .aura-locker-item:hover { transform:translateY(-2px); border-color:rgba(9,188,235,.55); background:rgba(9,188,235,.08); }
+.aura-store-rack .aura-locker-item.equipped { border-color:#90ff46; background:linear-gradient(145deg,rgba(144,255,70,.12),rgba(9,188,235,.08)); box-shadow:0 0 0 1px rgba(144,255,70,.12),0 8px 22px rgba(0,0,0,.16); }
+.aura-store-product-art { position:relative; grid-row:1/3; width:76px!important; height:82px!important; display:flex; flex-direction:column; justify-content:center; align-items:center; overflow:hidden; border-radius:9px!important; color:#fff; background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--item-color) 55%,#15243b),#101c30 72%)!important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); }
+.aura-store-product-art svg { position:relative; z-index:1; filter:drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
+.aura-store-product-art i { position:relative; z-index:1; margin-top:5px; color:#90ff46; font-size:8px; font-style:normal; font-weight:1000; letter-spacing:.2em; }
+.aura-product-art-shine { position:absolute; inset:-40% 20% 30%; transform:rotate(28deg); background:linear-gradient(90deg,transparent,rgba(255,255,255,.2),transparent); }
+.aura-store-rack .aura-item-info { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.aura-store-rack .aura-item-info b { overflow:hidden; color:#f4f8ff; font-size:12px; line-height:1.25; text-overflow:ellipsis; }
+.aura-store-rack .aura-item-info small { color:rgba(222,235,250,.62); font-size:10px; }
+.aura-store-rack .aura-item-info .aura-product-brand { color:#90ff46; font-size:8px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }
+.aura-store-rack .aura-item-info em { color:#fff; font-size:11px; font-style:normal; font-weight:800; }
+.aura-store-rack .aura-equip-state { grid-column:2; justify-self:start; display:inline-flex; align-items:center; gap:5px; margin-top:2px; padding:5px 7px; border-radius:5px; background:rgba(9,188,235,.13); color:#8be5ff; font-size:8px; font-weight:1000; letter-spacing:.08em; }
+.aura-store-rack .aura-locker-item.equipped .aura-equip-state { background:#90ff46; color:#07111c; }
+.aura-store-footer { border-top:1px solid rgba(255,255,255,.08); }
+.aura-store-footer>span { color:rgba(224,237,250,.58)!important; }
+.aura-store-footer>button { border-radius:7px; background:#90ff46!important; color:#08121d!important; font-weight:1000; }
+@media(max-width:700px) {
+ .aura-store-rack .aura-locker-items { grid-template-columns:1fr; }
+ .aura-store-rack .aura-locker-item { grid-template-columns:68px minmax(0,1fr); }
+ .aura-store-product-art { width:68px!important; height:74px!important; }
+ .aura-store-section-title { align-items:flex-start; flex-direction:column; }
+ .aura-store-display:after { top:12px; right:12px; font-size:7px; }
+}
