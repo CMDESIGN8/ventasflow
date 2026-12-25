@@ -647,3 +647,25 @@ body{overflow-x:clip}
 @media(prefers-reduced-motion:reduce){.template-showroom .showroom-light,.template-showroom .showroom-haze,.template-showroom .showroom-particle,.template-showroom .immersive-glow{animation:none!important}.template-showroom .showroom-particle{display:none}}
 @media(max-width:900px){.template-showroom .immersive-hero{min-height:clamp(440px,62vh,620px)}.template-showroom .showroom-floor-grid{bottom:-38%}.template-showroom .showroom-scene-label{top:20px}}
 @media(max-width:560px){.template-showroom .immersive-hero{min-height:490px;padding:22px;border-radius:18px;background-position:58% center}.template-showroom .immersive-hero h1{font-size:clamp(36px,11vw,54px)}.template-showroom .immersive-categories.showroom-categories{display:grid;grid-template-columns:1fr 1fr;gap:8px}.template-showroom .showroom-categories button{min-width:0;padding:12px 10px;font-size:9px}.template-showroom .showroom-scene-label{left:22px;top:18px;font-size:7px}.template-showroom .showroom-light-a{left:0;width:65%}.template-showroom .showroom-light-b{right:-10%;width:55%}}
+
+
+/* SHOWROOM v2 — interactive store zones */
+.template-showroom .showroom-zone-selector{position:relative;z-index:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(100%,820px);margin-top:26px}
+.template-showroom .showroom-zone-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:112px;padding:16px 18px;text-align:left;color:#f2fbff;border:1px solid #b8edfa45;border-radius:13px;background:linear-gradient(145deg,#071c30dc,#071525a8);backdrop-filter:blur(14px);box-shadow:0 12px 32px #0005;transition:transform .25s ease,border-color .25s ease,background .25s ease,box-shadow .25s ease;cursor:pointer}
+.template-showroom .showroom-zone-card:hover{transform:translateY(-4px);border-color:#09bceb;box-shadow:0 16px 38px #09bceb24}
+.template-showroom .showroom-zone-card.is-active{border-color:#90ff46;background:linear-gradient(145deg,#102d3bef,#071525dc);box-shadow:0 0 0 1px #90ff4638,0 16px 42px #0007,inset 0 0 24px #90ff4610}
+.template-showroom .showroom-zone-index{font-size:8px;letter-spacing:2px;color:#90ff46}
+.template-showroom .showroom-zone-card b{font-size:clamp(13px,1.5vw,17px);line-height:1.2}
+.template-showroom .showroom-zone-card small{font-size:7px;letter-spacing:1.4px;color:#b9d5e3}
+.template-showroom .showroom-zone-card i{position:absolute;right:16px;top:15px;font-size:14px;color:#09bceb;font-style:normal}
+.template-showroom .showroom-zone-detail{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:22px;width:min(100%,820px);margin-top:12px;padding:17px 20px;border:1px solid #09bceb45;border-radius:13px;background:linear-gradient(110deg,#061728ef,#0b2637d9);backdrop-filter:blur(16px);box-shadow:0 16px 42px #0005}
+.template-showroom .showroom-zone-detail>div{display:flex;flex-direction:column;gap:5px}
+.template-showroom .showroom-zone-detail>div>span{font-size:7px;letter-spacing:2px;color:#90ff46}
+.template-showroom .showroom-zone-detail>div>b{font-size:18px;color:#fff}
+.template-showroom .showroom-zone-detail p{margin:0;color:#c1d5e2;font-size:11px;line-height:1.45}
+.template-showroom .showroom-zone-detail>button{flex:none;padding:12px 15px;border:1px solid #90ff4680;border-radius:8px;background:#90ff46;color:#071523;font-size:8px;font-weight:900;letter-spacing:1px;cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.template-showroom .showroom-zone-detail>button:hover{transform:translateY(-2px);box-shadow:0 8px 24px #90ff4635}
+.template-showroom .showroom-zone-detail>button span{margin-left:8px}
+@media(max-width:700px){.template-showroom .showroom-zone-selector{gap:7px;margin-top:18px}.template-showroom .showroom-zone-card{min-height:100px;padding:12px 10px}.template-showroom .showroom-zone-card b{font-size:12px}.template-showroom .showroom-zone-card small{font-size:6px;letter-spacing:.8px}.template-showroom .showroom-zone-detail{align-items:stretch;flex-direction:column;gap:12px;padding:14px}.template-showroom .showroom-zone-detail>button{width:100%}}
+@media(max-width:420px){.template-showroom .showroom-zone-selector{grid-template-columns:1fr}.template-showroom .showroom-zone-card{min-height:72px;gap:5px}.template-showroom .showroom-zone-card i{top:25px}}
+@media(prefers-reduced-motion:reduce){.template-showroom .showroom-zone-card,.template-showroom .showroom-zone-detail>button{transition:none}}
