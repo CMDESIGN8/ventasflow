@@ -418,7 +418,6 @@ function PublicForm({slug}) {
        <span className="aura-advisor-launcher-status"/>
       </button>
      </div>
-     <div className="aura-welcome-bottom"><span>EXPLORÁ · EQUIPATE · JUGÁ</span><b>POWERED BY FLOWY</b></div>
     </>:<>
      <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
      <div className="immersive-hero" style={sceneStyle}><div className="immersive-glow"/><span className="immersive-eyebrow">{template==='lobby'?'ELEGÍ POR DÓNDE EMPEZAR':`BIENVENIDO A ${businessName?.toUpperCase()||'TU COMERCIO'}`}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>

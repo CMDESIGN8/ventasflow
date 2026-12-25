@@ -49,13 +49,7 @@
 
 
 /* AURA XP · full-width showroom with persistent floating advisor */
-.aura-showroom-home{
-  background-image:
-    linear-gradient(180deg,rgba(3,10,22,.24),rgba(3,10,22,.56)),
-    url('/assets/aura-xp-showroom-bg.svg') !important;
-  background-position:center;
-  background-size:cover;
-}
+
 .aura-showroom-home .aura-welcome-columns.aura-full-showroom{
   display:block;
   width:min(1500px,100%);
@@ -133,20 +127,7 @@
 
 
 /* AURA XP · HYBRID IMMERSIVE WORLD */
-.aura-showroom-home{
-  position:relative;isolation:isolate;min-height:100vh;overflow:hidden;
-  background-color:#050b18;
-  background-image:
-    radial-gradient(ellipse at 50% 0%,rgba(9,188,235,.19),transparent 42%),
-    linear-gradient(180deg,rgba(3,8,20,.26),rgba(3,8,20,.72)),
-    url('/assets/aura-xp-showroom-bg.svg') !important;
-  background-position:center,center,center;background-size:cover;
-}
-.aura-showroom-home:before{
-  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.2;
-  background-image:linear-gradient(rgba(113,210,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(113,210,255,.08) 1px,transparent 1px);
-  background-size:72px 72px;mask-image:linear-gradient(180deg,#000,transparent 85%);
-}
+
 .aura-showroom-home .aura-welcome-bottom{max-width:1500px;margin:10px auto 0;padding:12px 26px;color:rgba(226,241,255,.55);letter-spacing:.16em}
 .aura-world-topbar{width:min(1450px,100%);margin:0 auto;padding:18px clamp(16px,3vw,42px) 10px;display:flex;align-items:center;justify-content:space-between;gap:18px}
 .aura-world-brand{display:flex;align-items:center;gap:12px;color:#f4faff}

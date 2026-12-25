@@ -101,7 +101,6 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
   };
   return <section className="aura-equip-room" aria-label="Probador virtual AURA XP">
     <div className="aura-equip-heading aura-store-heading"><div><span className="aura-store-kicker"><Zap size={13}/> AURA XP / SPORT STORE</span><h2>Encontrá tu próximo outfit</h2><p>Explorá la colección, probá tus prendas y armá tu equipo.</p></div><div className="aura-item-count"><ShoppingBag size={15}/>{totalItems} productos</div></div>
-    <div className="aura-world-topbar"><div className="aura-world-brand"><span className="aura-world-mark">A</span><span><b>AURA XP</b><small>DIGITAL FLAGSHIP / FUTSAL & STREETWEAR</small></span></div><div className="aura-world-live"><i/> SHOWROOM INTERACTIVO <span>●</span></div></div>
     <div className="aura-equip-layout">
       <div className="aura-avatar-stage aura-store-display">
         <div className="aura-stage-grid"/>
