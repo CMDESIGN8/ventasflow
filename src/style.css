@@ -753,7 +753,7 @@ body{overflow-x:clip}
 .aura-welcome-header p{margin:0;color:#9eacc1;font-size:12px}
 .aura-welcome-columns{position:relative;z-index:2;width:min(1400px,100%);margin:0 auto;display:grid;grid-template-columns:minmax(0,1.28fr) minmax(320px,.72fr);gap:18px;align-items:stretch}
 .aura-welcome-player{min-width:0;display:flex;align-items:stretch}
-.aura-showroom-home .aura-equip-room{width:100%;max-width:none;margin:0;padding:20px;border-color:#20344d;border-radius:18px;background:linear-gradient(145deg,rgba(10,23,43,.96),rgba(5,11,25,.98));display:flex;flex-direction:column;justify-content:center}
+.aura-showroom-home .aura-equip-room{width:100%;max-width:none;margin:0;border-color:#20344d;border-radius:18px;background:linear-gradient(145deg,rgba(10,23,43,.96),rgba(5,11,25,.98));display:flex;flex-direction:column;justify-content:center}
 .aura-showroom-home .aura-equip-heading{margin-bottom:12px}
 .aura-showroom-home .aura-equip-heading h2{font-size:20px}
 .aura-showroom-home .aura-equip-heading p{font-size:10px}
