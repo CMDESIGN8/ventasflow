@@ -136,7 +136,7 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
             <span className="aura-item-swatch aura-store-product-art" style={{'--item-color':itemColor(item.color)}}><span className="aura-product-art-shine"/>{activeSlot==='boots'?<Footprints size={27}/>:activeSlot==='top'?<Shirt size={27}/>:activeSlot==='accessories'?<WandSparkles size={27}/>:<Package size={25}/>}<i>AURA</i></span>
             <span className="aura-item-info"><small className="aura-product-brand">{item.brand || 'AURA XP'} / {item.model || 'SPORT'}</small><b>{item.product_name}</b><small>{[item.color,item.size].filter(Boolean).join(' · ') || 'Variante registrada'} · Stock {item.quantity}</small><em>{money(item.price) || 'Consultar precio'}</em></span>
             <span className="aura-equip-state">{selected?'EN TU OUTFIT':<><Tag size={12}/> PROBAR</>}</span>
-          </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{slotMeta[activeSlot].empty}</b><p>Esta sección se completa desde el inventario real del comercio.</p></div>}
+          </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{activeItems.length ? 'No encontramos ese producto' : slotMeta[activeSlot].empty}</b><p>{activeItems.length ? 'Probá con otra marca, modelo, color o talle.' : 'Esta sección se completa desde el inventario real del comercio.'}</p></div>}
         </div>
         <div className="aura-locker-footer aura-store-footer"><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR AL ASESOR</button><span><i/> STOCK REAL DEL COMERCIO</span></div>
       </div>
