@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { LayoutDashboard, KanbanSquare, Users, CalendarClock, CalendarDays, Settings, Plus, Search, MessageCircle, TrendingUp, CircleDollarSign, ClipboardList, X, ChevronDown, ExternalLink, Menu, ArrowUpRight, Check, Clock3, Filter, Sparkles, Store, Link as LinkIcon, Radio, Instagram, Globe, QrCode, Copy, ShieldCheck, Webhook, BookOpen, Package } from 'lucide-react';
 import Reservations from './Reservations.jsx';
 import ExperienceStudio from './ExperienceStudio.jsx';
+import ShowroomAvatar from './ShowroomAvatar.jsx';
 import './style.css';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -295,7 +296,7 @@ function PublicForm({slug}) {
  const [businessName,setBusinessName]=useState('');
  const [assistantName,setAssistantName]=useState('FLOWY');
  const [assistantWelcome,setAssistantWelcome]=useState('');
- const [experience,setExperience]=useState(null);
+ const [experience,setExperience]=useState(null); const [showroomInventory,setShowroomInventory]=useState([]);
  const [activeShowroomZone,setActiveShowroomZone]=useState('');
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
@@ -323,7 +324,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
-    if(active){setBusinessName(data.businessName||'');setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setHumanTakeover(Boolean(data.humanTakeover));setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
+    if(active){setBusinessName(data.businessName||'');setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setShowroomInventory(Array.isArray(data.showroomInventory)?data.showroomInventory:[]);setHumanTakeover(Boolean(data.humanTakeover));setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
    }catch(err){if(active)setError(err.message||'No pudimos cargar el comercio.')}
    finally{if(active)setLoading(false)}
   })();
@@ -338,7 +339,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     if(!response.ok)return;
     const data=await response.json().catch(()=>({}));
-    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setHumanTakeover(Boolean(data.humanTakeover))}
+    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setShowroomInventory(Array.isArray(data.showroomInventory)?data.showroomInventory:[]);setHumanTakeover(Boolean(data.humanTakeover))}
    }catch{}
   };
   const timer=window.setInterval(refresh,4000);
@@ -381,7 +382,7 @@ function PublicForm({slug}) {
    {immersive&&<section className="immersive-showroom">
     <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
     <div className="immersive-hero" style={sceneStyle}><div className="immersive-glow"/>{template==="showroom"&&<><div className="showroom-light showroom-light-a"/><div className="showroom-light showroom-light-b"/><div className="showroom-floor-grid"/><div className="showroom-haze"/><div className="showroom-particles" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} className="showroom-particle"/>)}</div><div className="showroom-scene-label"><span>AURA XP · FUTSAL LAB</span><b>01 / EXPLORE</b></div></>}<span className="immersive-eyebrow">{template==='lobby'?'ELEGÍ POR DÓNDE EMPEZAR':template==='showroom'?'EXPLORÁ LA COLECCIÓN':`BIENVENIDO A ${businessName?.toUpperCase()||'TU COMERCIO'}`}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>
-     {template==='lobby'?<div className="immersive-zone-grid">{categories.map((x,i)=><button key={x} className={`immersive-zone zone-${i%4}`} onClick={()=>askAbout(x)}><span>0{i+1}</span><b>{x}</b><small>EXPLORAR ZONA ↗</small></button>)}</div>:template==='showroom'?<><div className="showroom-zone-selector" aria-label="Zonas de la tienda">{showroomZones.map((zone,i)=><button type="button" key={zone} className={`showroom-zone-card ${selectedShowroomZone===zone?'is-active':''}`} onClick={()=>setActiveShowroomZone(zone)}><span className="showroom-zone-index">0{i+1}</span><b>{zone}</b><small>{selectedShowroomZone===zone?'ZONA SELECCIONADA':'EXPLORAR ZONA'}</small><i>↗</i></button>)}</div><div className="showroom-zone-detail" aria-live="polite"><div><span>ESTÁS EN</span><b>{selectedShowroomZone}</b><p>Explorá esta sección y preguntanos por modelos, talles, colores y disponibilidad.</p></div><button type="button" onClick={()=>askAbout(selectedShowroomZone)}>HABLAR CON EL ASESOR <span>↗</span></button></div></>:<div className="immersive-categories">{categories.map(x=><button key={x} onClick={()=>askAbout(x)}>{x}<span>↗</span></button>)}</div>}
+     {template==='lobby'?<div className="immersive-zone-grid">{categories.map((x,i)=><button key={x} className={`immersive-zone zone-${i%4}`} onClick={()=>askAbout(x)}><span>0{i+1}</span><b>{x}</b><small>EXPLORAR ZONA ↗</small></button>)}</div>:template==='showroom'?<><div className="showroom-zone-selector" aria-label="Zonas de la tienda">{showroomZones.map((zone,i)=><button type="button" key={zone} className={`showroom-zone-card ${selectedShowroomZone===zone?'is-active':''}`} onClick={()=>setActiveShowroomZone(zone)}><span className="showroom-zone-index">0{i+1}</span><b>{zone}</b><small>{selectedShowroomZone===zone?'ZONA SELECCIONADA':'EXPLORAR ZONA'}</small><i>↗</i></button>)}</div><div className="showroom-zone-detail" aria-live="polite"><div><span>ESTÁS EN</span><b>{selectedShowroomZone}</b><p>Explorá esta sección y preguntanos por modelos, talles, colores y disponibilidad.</p></div><button type="button" onClick={()=>askAbout(selectedShowroomZone)}>HABLAR CON EL ASESOR <span>↗</span></button></div><ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/></>:<div className="immersive-categories">{categories.map(x=><button key={x} onClick={()=>askAbout(x)}>{x}<span>↗</span></button>)}</div>}
     </div>
     {template==='hybrid'&&<div className="immersive-assistant-card"><div className="immersive-assistant-orb">✦</div><div><small>ATENCIÓN PERSONALIZADA</small><b>{experience.assistantLabel||assistantName||'Asesor virtual'}</b><p>{experience.assistantWelcome||assistantWelcome||'Estoy acá para ayudarte a encontrar lo que buscás.'}</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>HABLAR ↗</button></div>}
     {template==='showroom'&&<div className="immersive-showroom-note"><span>✦</span><div><b>¿Buscás algo en particular?</b><p>{experience.assistantLabel||assistantName||'Nuestro asesor'} te ayuda a encontrarlo.</p></div><button onClick={()=>document.querySelector('.public-chat-composer input')?.focus()}>CONSULTAR AL ASESOR ↗</button></div>}

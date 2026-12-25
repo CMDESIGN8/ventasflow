@@ -123,6 +123,17 @@ Deno.serve(async (req) => {
     const assistantName = String(assistantSettings?.profile?.experience?.assistantLabel || assistantSettings?.profile?.assistant_name || 'FLOWY').trim().slice(0, 40) || 'FLOWY'
     const assistantWelcome = String(assistantSettings?.profile?.assistant_welcome || '').trim().slice(0, 300)
     const experience = assistantSettings?.profile?.experience && typeof assistantSettings.profile.experience === 'object' ? assistantSettings.profile.experience : null
+    let showroomInventory: Array<Record<string, unknown>> = []
+    if (experience?.template === 'showroom') {
+      const { data: stockRows, error: stockError } = await supabase.from('business_inventory')
+        .select('id,product_name,category,brand,model,color,size,price,quantity')
+        .eq('business_id', data.id).gt('quantity', 0).order('product_name').limit(120)
+      if (stockError) console.error('Showroom inventory lookup failed:', stockError.message)
+      showroomInventory = (stockRows || []).map((row: Record<string, unknown>) => ({
+        id: row.id, product_name: row.product_name, category: row.category, brand: row.brand,
+        model: row.model, color: row.color, size: row.size, price: row.price, quantity: row.quantity,
+      }))
+    }
     if (uuidPattern.test(sessionId)) {
       const { data: context, error: contextError } = await supabase.rpc('get_public_chat_context', {
         p_slug: slug, p_session_id: sessionId, p_query: '',
@@ -137,9 +148,9 @@ Deno.serve(async (req) => {
         direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
         author: item.author || (item.direction === 'inbound' ? 'customer' : 'unknown'),
       })) : []
-      return json({ businessName: data.name, assistantName, assistantWelcome, experience, messages, humanTakeover: Boolean(context?.human_takeover) })
+      return json({ businessName: data.name, assistantName, assistantWelcome, experience, showroomInventory, messages, humanTakeover: Boolean(context?.human_takeover) })
     }
-    return json({ businessName: data.name, assistantName, assistantWelcome, experience, messages: [] })
+    return json({ businessName: data.name, assistantName, assistantWelcome, experience, showroomInventory, messages: [] })
   }
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405)
 
