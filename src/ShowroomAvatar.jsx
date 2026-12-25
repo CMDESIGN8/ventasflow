@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Footprints, Shirt, Sparkles, Package, MessageCircle, ShoppingBag, Tag, Zap, WandSparkles } from 'lucide-react';
+import { Footprints, Shirt, Sparkles, Package, MessageCircle, ShoppingBag, Tag, Zap, WandSparkles, Search, RotateCcw } from 'lucide-react';
 import './aura-sport-store.css';
 
 const colorMap = {
@@ -90,15 +90,22 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
   const firstAvailableSlot = ['top','bottom','boots','accessories'].find(slot => grouped[slot].length) || 'top';
   const [activeSlot,setActiveSlot] = useState(firstAvailableSlot);
   const [equipped,setEquipped] = useState({});
+  const [search,setSearch] = useState('');
+  const [lastAction,setLastAction] = useState('');
   useEffect(() => {
     if (!grouped[activeSlot]?.length && grouped[firstAvailableSlot]?.length) setActiveSlot(firstAvailableSlot);
   }, [activeSlot, firstAvailableSlot, grouped]);
   const activeItems = grouped[activeSlot] || [];
+  const visibleItems = useMemo(() => {
+    const term = normalize(search.trim());
+    if (!term) return activeItems;
+    return activeItems.filter(item => normalize([item.brand,item.product_name,item.model,item.color,item.size].join(' ')).includes(term));
+  },[activeItems,search]);
   const outfit = useMemo(() => ({
-    top:equipped.top || grouped.top[0] || null,
-    bottom:equipped.bottom || grouped.bottom[0] || null,
-    boots:equipped.boots || grouped.boots[0] || null,
-    accessories:equipped.accessories || grouped.accessories[0] || null
+    top:Object.prototype.hasOwnProperty.call(equipped,'top') ? equipped.top : grouped.top[0] || null,
+    bottom:Object.prototype.hasOwnProperty.call(equipped,'bottom') ? equipped.bottom : grouped.bottom[0] || null,
+    boots:Object.prototype.hasOwnProperty.call(equipped,'boots') ? equipped.boots : grouped.boots[0] || null,
+    accessories:Object.prototype.hasOwnProperty.call(equipped,'accessories') ? equipped.accessories : grouped.accessories[0] || null
   }),[equipped,grouped]);
   const totalItems = Object.values(grouped).reduce((sum,rows)=>sum+rows.length,0);
   const askAdvisor = () => {
@@ -122,13 +129,14 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
       </div>
       <div className="aura-locker aura-store-rack">
         <div className="aura-locker-tabs">{Object.entries(slotMeta).map(([slot,meta])=>{const Icon=meta.icon;return <button type="button" key={slot} className={activeSlot===slot?'active':''} onClick={()=>setActiveSlot(slot)}><Icon size={15}/><span>{meta.label}</span><i>{grouped[slot].length}</i></button>})}</div>
-        <div className="aura-locker-title aura-store-section-title"><div><span>01 / INVENTARIO EN VIVO</span><b>{slotMeta[activeSlot].label.toUpperCase()}</b></div><small>Seleccioná una pieza para equipar tu avatar ↗</small></div>
+        <div className="aura-locker-title aura-store-section-title"><div><span>01 / RECORRÉ LOS ESTANTES</span><b>{slotMeta[activeSlot].label.toUpperCase()}</b></div><div className="aura-rack-tools"><label className="aura-rack-search"><Search size={14}/><input type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar marca, modelo, talle..." aria-label="Buscar productos"/></label><button type="button" className="aura-rack-reset" onClick={()=>{setEquipped({top:null,bottom:null,boots:null,accessories:null});setLastAction('Probador limpio. Elegí nuevas prendas para armar tu look.')}}><RotateCcw size={12}/> LIMPIAR LOOK</button></div></div>
+        <div className="aura-rack-feedback" aria-live="polite">{lastAction || `${visibleItems.length} ${visibleItems.length===1?'artículo disponible':'artículos disponibles'} · Tocá una pieza para probarla`}</div>
         <div className="aura-locker-items">
-          {activeItems.length ? activeItems.map(item=>{const selected=outfit[activeSlot]?.id===item.id;return <button type="button" key={item.id} className={`aura-locker-item ${selected?'equipped':''}`} onClick={()=>setEquipped(current=>({...current,[activeSlot]:item}))}>
+          {visibleItems.length ? visibleItems.map(item=>{const selected=outfit[activeSlot]?.id===item.id;return <button type="button" key={item.id} aria-pressed={selected} className={`aura-locker-item ${selected?'equipped':''}`} onClick={()=>{setEquipped(current=>({...current,[activeSlot]:item}));setLastAction(`${item.brand || 'Producto'} ${item.product_name} agregado al outfit`)}}> 
             <span className="aura-item-swatch aura-store-product-art" style={{'--item-color':itemColor(item.color)}}><span className="aura-product-art-shine"/>{activeSlot==='boots'?<Footprints size={27}/>:activeSlot==='top'?<Shirt size={27}/>:activeSlot==='accessories'?<WandSparkles size={27}/>:<Package size={25}/>}<i>AURA</i></span>
             <span className="aura-item-info"><small className="aura-product-brand">{item.brand || 'AURA XP'} / {item.model || 'SPORT'}</small><b>{item.product_name}</b><small>{[item.color,item.size].filter(Boolean).join(' · ') || 'Variante registrada'} · Stock {item.quantity}</small><em>{money(item.price) || 'Consultar precio'}</em></span>
             <span className="aura-equip-state">{selected?'EN TU OUTFIT':<><Tag size={12}/> PROBAR</>}</span>
-          </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{slotMeta[activeSlot].empty}</b><p>Esta sección se completa desde el inventario real del comercio.</p></div>}
+          </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{activeItems.length ? 'No encontramos ese producto' : slotMeta[activeSlot].empty}</b><p>{activeItems.length ? 'Probá con otra marca, modelo, color o talle.' : 'Esta sección se completa desde el inventario real del comercio.'}</p></div>}
         </div>
         <div className="aura-locker-footer aura-store-footer"><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR AL ASESOR</button><span><i/> STOCK REAL DEL COMERCIO</span></div>
       </div>
