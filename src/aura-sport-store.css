@@ -386,3 +386,15 @@
   .aura-showroom-home .aura-store-display:after{top:14px;right:14px;font-size:7px}
   .aura-advisor-widget{right:12px!important;bottom:88px!important}
 }
+
+
+/* AURA XP · keep the advisor chat anchored to the lower-right on desktop */
+@media(min-width:701px){
+  .aura-advisor-widget{
+    bottom:clamp(14px,2.2vw,30px)!important;
+  }
+  .aura-advisor-popover{
+    height:min(520px,calc(100dvh - 150px))!important;
+    max-height:calc(100dvh - 150px)!important;
+  }
+}
