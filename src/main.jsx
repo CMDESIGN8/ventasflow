@@ -444,9 +444,8 @@ function PublicForm({slug}) {
     <div className="public-chat-privacy">Tus mensajes se guardan para que {businessName||'el comercio'} pueda atender tu consulta.</div>
    </div>}
    {template!=='showroom'&&<div className="public-chat-footer">Una conversación de <b>{businessName||'tu comercio'}</b> · Organizado con <b>FLOWY</b></div>}
-
-
-}
+  </div>
+ }
 
 function App(){
  const isPublicPath=window.location.pathname.startsWith('/c/');
