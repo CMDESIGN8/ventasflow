@@ -120,8 +120,9 @@ Deno.serve(async (req) => {
     const { data: assistantSettings, error: assistantSettingsError } = await supabase.from('business_lupi_settings')
       .select('profile').eq('business_id', data.id).maybeSingle()
     if (assistantSettingsError) console.error('Assistant identity lookup failed:', assistantSettingsError.message)
-    const assistantName = String(assistantSettings?.profile?.assistant_name || 'FLOWY').trim().slice(0, 40) || 'FLOWY'
+    const assistantName = String(assistantSettings?.profile?.experience?.assistantLabel || assistantSettings?.profile?.assistant_name || 'FLOWY').trim().slice(0, 40) || 'FLOWY'
     const assistantWelcome = String(assistantSettings?.profile?.assistant_welcome || '').trim().slice(0, 300)
+    const experience = assistantSettings?.profile?.experience && typeof assistantSettings.profile.experience === 'object' ? assistantSettings.profile.experience : null
     if (uuidPattern.test(sessionId)) {
       const { data: context, error: contextError } = await supabase.rpc('get_public_chat_context', {
         p_slug: slug, p_session_id: sessionId, p_query: '',
@@ -136,9 +137,9 @@ Deno.serve(async (req) => {
         direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
         author: item.author || (item.direction === 'inbound' ? 'customer' : 'unknown'),
       })) : []
-      return json({ businessName: data.name, assistantName, assistantWelcome, messages, humanTakeover: Boolean(context?.human_takeover) })
+      return json({ businessName: data.name, assistantName, assistantWelcome, experience, messages, humanTakeover: Boolean(context?.human_takeover) })
     }
-    return json({ businessName: data.name, assistantName, assistantWelcome, messages: [] })
+    return json({ businessName: data.name, assistantName, assistantWelcome, experience, messages: [] })
   }
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405)
 
