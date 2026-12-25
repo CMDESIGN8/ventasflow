@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, Save, RotateCcw, Image as ImageIcon, Palette, Sparkles, MonitorSmartphone } from 'lucide-react';
+import { Eye, Save, RotateCcw, Palette, Sparkles, MonitorSmartphone } from 'lucide-react';
 
 const defaults = {
   enabled: true,
@@ -39,6 +39,7 @@ export default function ExperienceStudio({ business, supabase, notify }) {
   const update = (key, value) => setSettings(current => ({ ...current, [key]: value }));
   const save = async () => {
     if (!business?.id || saving) return;
+    if (settings.logoUrl && !/^https:\/\//i.test(settings.logoUrl.trim())) { notify('El logo debe tener una URL pública HTTPS.'); return; }
     setSaving(true);
     try {
       const { data, error: readError } = await supabase.from('business_lupi_settings')
