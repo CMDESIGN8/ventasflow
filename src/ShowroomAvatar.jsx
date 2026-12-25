@@ -130,7 +130,7 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
             <span className="aura-equip-state">{selected?'EN TU OUTFIT':<><Tag size={12}/> PROBAR</>}</span>
           </button>}) : <div className="aura-locker-empty"><Package size={24}/><b>{slotMeta[activeSlot].empty}</b><p>Esta sección se completa desde el inventario real del comercio.</p></div>}
         </div>
-        <div className="aura-locker-footer aura-store-footer"><span><i/> STOCK REAL DEL COMERCIO</span><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR ESTE OUTFIT</button></div>
+        <div className="aura-locker-footer aura-store-footer"><button type="button" onClick={askAdvisor}><MessageCircle size={15}/> CONSULTAR AL ASESOR</button><span><i/> STOCK REAL DEL COMERCIO</span></div>
       </div>
     </div>
     {!totalItems&&<div className="aura-inventory-empty">Todavía no hay variantes con stock para probar. Cargá productos en Inventario para activar el probador.</div>}

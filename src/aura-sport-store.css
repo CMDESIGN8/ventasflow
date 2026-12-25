@@ -398,3 +398,13 @@
     max-height:calc(100dvh - 150px)!important;
   }
 }
+
+
+/* Desktop alignment: lower the mannequin onto the platform already present in the scene image.
+   Mobile positioning remains unchanged. */
+@media(min-width:721px){
+  .aura-showroom-home .aura-avatar-art{top:38px}
+  .aura-showroom-home .aura-store-footer{justify-content:flex-start;gap:14px}
+  .aura-showroom-home .aura-store-footer>button{order:0;margin-right:auto;position:relative;z-index:2}
+  .aura-showroom-home .aura-store-footer>span{order:1}
+}
