@@ -381,11 +381,7 @@ function PublicForm({slug}) {
   return <div className={`public-chat-page ${immersive?'immersive-experience':''} ${immersive?`template-${template}`:''}`} style={expStyle}>
    {immersive&&<section className={`immersive-showroom ${template==='showroom'?'aura-showroom-home':''}`} style={template==='showroom'?sceneStyle:{}}>
     {template==='showroom'?<>
-     <div className="aura-welcome-header">
-      <span className="aura-welcome-kicker">AURA XP · FUTSAL LAB</span>
-      <h1>Bienvenido a <strong>{businessName||'nuestro negocio'}</strong></h1>
-      <p>Explorá el equipamiento, armá tu outfit y consultá con nuestro asesor.</p>
-     </div>
+     
      <div className="aura-welcome-columns">
       <div className="aura-welcome-player">
        <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/>

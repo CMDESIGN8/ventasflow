@@ -94,7 +94,8 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
     onAsk?.(selected.length ? 'Estoy armando este conjunto: '+selected.join(' / ')+'. ¿Me pueden asesorar sobre talles, colores y disponibilidad?' : 'Quiero que me asesoren para armar un conjunto de futsal.');
   };
   return <section className="aura-equip-room" aria-label="Probador virtual AURA XP">
-    <div className="aura-equip-heading"><div><span>02 / EQUIP YOUR PLAYER</span><h2>Armá tu outfit</h2><p>Elegí ítems del inventario y equipalos en el maniquí.</p></div><div className="aura-item-count"><Sparkles size={15}/>{totalItems} ítems</div></div>
+    <div className="aura-equip-heading"><div><span>Bienvenido a Aura XP
+</span><h2>Armá tu outfit</h2><p>Elegí ítems del inventario y equipalos en el maniquí.</p></div><div className="aura-item-count"><Sparkles size={15}/>{totalItems} ítems</div></div>
     <div className="aura-equip-layout">
       <div className="aura-avatar-stage">
         <div className="aura-avatar-halo"/><div className="aura-avatar-grid"/>
