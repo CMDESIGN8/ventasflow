@@ -780,3 +780,15 @@ body{overflow-x:clip}
 @media(max-width:760px){.aura-showroom-home{min-height:100vh;padding:20px 12px}.aura-welcome-header{margin-bottom:17px}.aura-welcome-columns{grid-template-columns:1fr;gap:13px}.aura-showroom-home .aura-equip-room{padding:14px}.aura-showroom-home .aura-equip-layout{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}.aura-showroom-home .aura-avatar-stage{min-height:390px}.aura-showroom-home .aura-avatar-art{max-height:350px}.aura-showroom-home .aura-locker-items{max-height:290px}.aura-advisor-panel{min-height:460px}.aura-advisor-conversation{max-height:360px}}
 @media(max-width:500px){.aura-welcome-header h1{font-size:27px}.aura-welcome-header p{max-width:330px;line-height:1.5}.aura-showroom-home .aura-equip-layout{grid-template-columns:1fr}.aura-showroom-home .aura-avatar-stage{min-height:380px}.aura-showroom-home .aura-avatar-art{max-height:350px}.aura-showroom-home .aura-locker-items{max-height:250px}.aura-advisor-panel{min-height:430px}.aura-advisor-header{padding:14px}.aura-welcome-bottom{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.aura-showroom-home *{scroll-behavior:auto}}
+
+/* FLOWY SHOWROOM advisor identity: use the supplied transparent mascot artwork. */
+.aura-advisor-header{min-height:104px;padding:18px 22px;gap:16px}
+.aura-advisor-avatar{width:72px;height:72px;flex:0 0 72px;border-radius:18px;background:linear-gradient(145deg,#153c58,#081525);border:1px solid #09bceb88;box-shadow:0 0 28px #09bceb35, inset 0 0 18px #09bceb16}
+.aura-advisor-avatar img{width:100%;height:100%;object-fit:contain;padding:3px}
+.aura-advisor-header small{font-size:9px;letter-spacing:1.7px}
+.aura-advisor-header b{font-size:17px;letter-spacing:.2px}
+.aura-advisor-header span:not(.aura-advisor-powered){font-size:10px}
+.aura-advisor-conversation{padding:24px 22px;gap:16px}
+.aura-advisor-message{padding:16px 18px;border-radius:5px 17px 17px 17px}
+.aura-advisor-message p{font-size:13px;line-height:1.7}
+@media(max-width:760px){.aura-advisor-header{min-height:88px;padding:14px}.aura-advisor-avatar{width:60px;height:60px;flex-basis:60px}}
