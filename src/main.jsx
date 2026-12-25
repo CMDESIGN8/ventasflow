@@ -392,7 +392,7 @@ function PublicForm({slug}) {
       </div>
       <aside className="aura-advisor-panel" aria-label="Asesor virtual">
        <header className="aura-advisor-header">
-        <div className="aura-advisor-avatar"><img src="/assets/avatarflowytr.png" alt="FLOWY, tu asesor virtual" /></div>
+        <div className="aura-advisor-avatar"><img src="/assets/asesor.jpeg" alt="Asesor virtual AURA XP" /></div>
         <div><small>ASESOR PERSONAL</small><b>{experience?.assistantLabel||assistantName||'FLOWY'}</b><span><i/> En línea para ayudarte</span></div>
         <span className="aura-advisor-powered">FLOWY</span>
        </header>
