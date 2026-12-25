@@ -826,8 +826,12 @@ body{overflow-x:clip}
  background:radial-gradient(circle,rgba(44,157,192,.55),rgba(7,21,39,.72) 72%);
  box-shadow:0 0 0 6px rgba(9,188,235,.08),0 0 38px rgba(9,188,235,.38);
 }
+.aura-showroom-home .aura-advisor-avatar{
+ overflow:hidden;
+}
 .aura-showroom-home .aura-advisor-avatar img{
- width:126%;height:126%;max-width:none;object-fit:contain;transform:scale(1.06);
+ display:block;width:100%;height:100%;max-width:none;object-fit:cover;
+ object-position:center 34%;transform:translateY(-7px) scale(1.08);
  filter:drop-shadow(0 8px 13px #0009);
 }
 .aura-showroom-home .aura-advisor-header b{font-size:16px;letter-spacing:.1px}
