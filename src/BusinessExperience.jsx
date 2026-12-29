@@ -1,0 +1,64 @@
+import React from 'react';
+import { ArrowUpRight, CalendarDays, Compass, MessageCircle, Scissors, Sparkles, Stethoscope, BriefcaseBusiness, Utensils, Store, Clock3, MapPin } from 'lucide-react';
+import './business-experience.css';
+
+const profiles = {
+  hair: {
+    eyebrow: 'TU ESPACIO DE BELLEZA', title: 'Tu próximo look empieza acá',
+    subtitle: 'Conocé el equipo, explorá los servicios y encontrá el momento ideal para vos.',
+    icon: Scissors, label: 'ESTUDIO DE BELLEZA',
+    zones: [['Servicios','Cortes, color y tratamientos','Quiero conocer los servicios'],['Nuestro equipo','Profesionales y especialidades','Quiero conocer al equipo'],['Inspiración','Estilos y trabajos realizados','Quiero ver estilos']],
+    action: 'RESERVAR TURNO', prompt: 'Quiero reservar un turno. ¿Qué días y horarios tienen disponibles?'
+  },
+  appointments: {
+    eyebrow: 'ATENCIÓN PERSONALIZADA', title: 'Encontrá el espacio para tu consulta',
+    subtitle: 'Explorá las especialidades, conocé a los profesionales y coordiná tu cita.',
+    icon: Stethoscope, label: 'CENTRO DE ATENCIÓN',
+    zones: [['Especialidades','Áreas y tipos de consulta','Quiero conocer las especialidades'],['Profesionales','Conocé quién puede atenderte','Quiero conocer los profesionales'],['Prepará tu visita','Información útil antes de venir','¿Qué necesito para mi consulta?']],
+    action: 'SOLICITAR TURNO', prompt: 'Quiero solicitar un turno. ¿Qué disponibilidad tienen?'
+  },
+  services: {
+    eyebrow: 'SOLUCIONES PARA VOS', title: 'Conocé lo que podemos hacer juntos',
+    subtitle: 'Recorré nuestros servicios, trabajos y formas de empezar un proyecto.',
+    icon: BriefcaseBusiness, label: 'ESTUDIO PROFESIONAL',
+    zones: [['Servicios','Qué hacemos y cómo trabajamos','Quiero conocer sus servicios'],['Proyectos','Experiencia y trabajos realizados','Quiero ver proyectos'],['Empezar','Contanos qué necesitás','Quiero solicitar un presupuesto']],
+    action: 'SOLICITAR PROPUESTA', prompt: 'Quiero contarles lo que necesito y solicitar una propuesta.'
+  },
+  other: {
+    eyebrow: 'BIENVENIDO A TU ESPACIO', title: 'Descubrí todo lo que tenemos para vos',
+    subtitle: 'Explorá el negocio, conocé nuestras opciones y hablá con una persona cuando lo necesites.',
+    icon: Sparkles, label: 'EXPERIENCIA DIGITAL',
+    zones: [['Conocenos','Quiénes somos y cómo podemos ayudarte','Quiero conocer el negocio'],['Opciones','Explorá productos y servicios','Quiero conocer las opciones'],['Contacto','Estamos para ayudarte','Quiero hablar con el equipo']],
+    action: 'HABLAR CON FLOWY', prompt: 'Hola, quiero conocer más sobre el negocio.'
+  }
+};
+
+export default function BusinessExperience({ category='other', businessName, experience={}, onAsk=()=>{}, onTalk=()=>{} }) {
+  const profile = profiles[category] || profiles.other;
+  const Icon = profile.icon;
+  const custom = (experience.categories || '').split(',').map(x=>x.trim()).filter(Boolean);
+  const zones = custom.length ? custom.slice(0,3).map((name,i)=>[name,profile.zones[i]?.[1] || 'Conocé más información',profile.zones[i]?.[2] || `Quiero conocer más sobre ${name}`]) : profile.zones;
+  const title = experience.heroTitle || profile.title;
+  const subtitle = experience.heroSubtitle || profile.subtitle;
+  return <main className={`business-world business-world-${category}`} style={{'--world-scene':experience.sceneImageUrl ? `url("${experience.sceneImageUrl}")` : 'none'}}>
+    <div className="business-world-backdrop"/>
+    <header className="business-world-header">
+      <div className="business-world-brand">{experience.logoUrl ? <img src={experience.logoUrl} alt={businessName}/> : <span className="business-world-mark"><Icon size={20}/></span>}<div><b>{businessName || 'Tu negocio'}</b><small>{profile.label}</small></div></div>
+      <span className="business-world-live"><i/> EXPERIENCIA EN VIVO</span>
+    </header>
+    <section className="business-world-hero">
+      <span className="business-world-eyebrow">{experience.heroEyebrow || profile.eyebrow}</span>
+      <h1>{title}</h1><p>{subtitle}</p>
+      <button className="business-world-primary" onClick={()=>onAsk(profile.action==='RESERVAR TURNO'||profile.action==='SOLICITAR TURNO'?profile.prompt:profile.prompt)}>{profile.action} <ArrowUpRight size={17}/></button>
+    </section>
+    <section className="business-world-explore">
+      <div className="business-world-section-heading"><div><small>EXPLORÁ EL ESPACIO</small><h2>¿Por dónde querés empezar?</h2></div><span>01 — 03</span></div>
+      <div className="business-world-zones">
+        {zones.map(([name,description,prompt],i)=><button key={name} className={`business-world-zone zone-${i+1}`} onClick={()=>onAsk(prompt)}>
+          <span className="business-world-zone-number">0{i+1}</span><span className="business-world-zone-icon">{i===0?<Compass size={22}/>:i===1?<Sparkles size={22}/>:<MessageCircle size={22}/>}</span><b>{name}</b><small>{description}</small><em>EXPLORAR <ArrowUpRight size={14}/></em>
+        </button>)}
+      </div>
+    </section>
+    <footer className="business-world-footer"><span><MapPin size={14}/> {businessName || 'Tu negocio'} · Experiencia digital</span><button onClick={onTalk}><MessageCircle size={16}/> HABLAR CON {experience.assistantLabel || 'FLOWY'}</button><span><Clock3 size={14}/> Atención personalizada</span></footer>
+  </main>;
+}
