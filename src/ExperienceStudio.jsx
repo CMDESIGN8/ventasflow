@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Eye, Save, RotateCcw, Palette, Sparkles, MonitorSmartphone, Store, Utensils, Scissors, Stethoscope, BriefcaseBusiness, Layers3 } from 'lucide-react';
-import './experience-studio.css';
 
 const scenes = { hybrid:'/assets/HYBRID.jpg', showroom:'/assets/SHOWROOM.jpg', lobby:'/assets/LOBBY.jpg' };
 const profiles = {
