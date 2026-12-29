@@ -101,7 +101,7 @@ function hasBookingIntent(message: string, messages: ChatMessage[]) {
 }
 function extractPartySize(messages: ChatMessage[]): number | null {
   const inbound = messages.filter(x => x.direction === 'inbound')
-  for (const item of inbound) {
+  for (const item of [...inbound].reverse()) {
     const text = normalize(item.body || '')
     const match = text.match(/\b(\d{1,2})\s*(?:personas?|comensales?|cubiertos?|adultos?)\b/) ||
       text.match(/\b(?:somos|seremos|mesa para|reserva para)\s*(\d{1,2})\b/)

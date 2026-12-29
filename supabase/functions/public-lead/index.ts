@@ -123,6 +123,14 @@ Deno.serve(async (req) => {
     const assistantName = String(assistantSettings?.profile?.experience?.assistantLabel || assistantSettings?.profile?.assistant_name || 'FLOWY').trim().slice(0, 40) || 'FLOWY'
     const assistantWelcome = String(assistantSettings?.profile?.assistant_welcome || '').trim().slice(0, 300)
     const experience = assistantSettings?.profile?.experience && typeof assistantSettings.profile.experience === 'object' ? assistantSettings.profile.experience : null
+    const businessCategory = String(assistantSettings?.profile?.business_category || '')
+    let rooms: Array<Record<string, unknown>> = []
+    if (businessCategory === 'restaurant') {
+      const { data: roomRows, error: roomError } = await supabase.from('business_booking_resources')
+        .select('name,capacity').eq('business_id', data.id).eq('resource_type', 'room').eq('is_active', true).order('name')
+      if (roomError) console.error('Room lookup failed:', roomError.message)
+      rooms = roomRows || []
+    }
     let showroomInventory: Array<Record<string, unknown>> = []
     if (experience?.template === 'showroom') {
       const { data: stockRows, error: stockError } = await supabase.from('business_inventory')
@@ -148,9 +156,9 @@ Deno.serve(async (req) => {
         direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
         author: item.author || (item.direction === 'inbound' ? 'customer' : 'unknown'),
       })) : []
-      return json({ businessName: data.name, assistantName, assistantWelcome, experience, showroomInventory, messages, humanTakeover: Boolean(context?.human_takeover) })
+      return json({ businessName: data.name, assistantName, assistantWelcome, experience, businessCategory, rooms, showroomInventory, messages, humanTakeover: Boolean(context?.human_takeover) })
     }
-    return json({ businessName: data.name, assistantName, assistantWelcome, experience, showroomInventory, messages: [] })
+    return json({ businessName: data.name, assistantName, assistantWelcome, experience, businessCategory, rooms, showroomInventory, messages: [] })
   }
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405)
 

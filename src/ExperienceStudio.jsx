@@ -43,7 +43,7 @@ export default function ExperienceStudio({ business, supabase, notify }) {
   const update = (key, value) => setSettings(current => key === 'template' ? ({ ...current, template: value, sceneImageUrl: templateSceneImages[value] || current.sceneImageUrl }) : ({ ...current, [key]: value }));
   const save = async () => {
     if (!business?.id || saving) return;
-    if ([settings.logoUrl, settings.sceneImageUrl].some(url => url && !/^https:\/\//i.test(url.trim()) && !url.startsWith('/assets/'))) { notify('El logo debe tener URL pública HTTPS y el ambiente HTTPS o una ruta local /assets/.'); return; }
+    if ([settings.logoUrl, settings.sceneImageUrl, settings.entryPhotoUrl, settings.receptionPhotoUrl, settings.hallPhotoUrl, settings.ambientSoundUrl].some(url => url && !/^https:\/\//i.test(url.trim()) && !url.startsWith('/assets/'))) { notify('El logo debe tener URL pública HTTPS y el ambiente HTTPS o una ruta local /assets/.'); return; }
     setSaving(true);
     try {
       const { data, error: readError } = await supabase.from('business_lupi_settings')
@@ -76,6 +76,8 @@ export default function ExperienceStudio({ business, supabase, notify }) {
         <small className="experience-help">Usá una imagen pública HTTPS. Si lo dejás vacío, se muestra el nombre del comercio.</small>
         <label>Imagen del local / ambiente<input value={settings.sceneImageUrl} onChange={e=>update('sceneImageUrl',e.target.value)} placeholder="https://…/showroom.jpg"/></label>
         <small className="experience-help">Fondo automático según plantilla: HYBRID.jpg, SHOWROOM.jpg o LOBBY.jpg. Podés reemplazarlo por una URL HTTPS pública.</small>
+        <div className="experience-section-title"><Eye size={18}/><div><b>Fotos del restaurante</b><small>Solo para el rubro Restaurante con la plantilla Showroom digital.</small></div></div>
+        {[['entryPhotoUrl','Foto de la entrada'],['receptionPhotoUrl','Foto de recepción'],['hallPhotoUrl','Foto del salón'],['ambientSoundUrl','Sonido ambiente (opcional, MP3)']].map(([key,label])=><label key={key}>{label}<input value={settings[key]||''} onChange={ev=>update(key,ev.target.value)} placeholder="https://…"/></label>)}
         <div className="experience-color-grid">
           <label>Color principal<input type="color" value={settings.primaryColor} onChange={e=>update('primaryColor',e.target.value)}/></label>
           <label>Color secundario<input type="color" value={settings.secondaryColor} onChange={e=>update('secondaryColor',e.target.value)}/></label>

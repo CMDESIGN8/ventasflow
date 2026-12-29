@@ -1,0 +1,44 @@
+.floor{box-sizing:border-box;width:100%;padding:0 0 110px;background:var(--bg);color:var(--on-bg);text-align:center}
+.public-chat-page.restaurant-page{display:block;overflow:auto;background:var(--exp-bg,#3a1512);padding:0}
+.restaurant-page .immersive-showroom{max-width:none;margin:0;padding:0;width:100%}
+.lobby{display:flex;flex-direction:column;align-items:center;gap:22px;padding:0 16px 32px;background-size:cover;background-position:center}
+.lobby-awning{align-self:stretch;margin:0 -16px;height:46px;background:repeating-linear-gradient(90deg,var(--p) 0 48px,var(--s) 48px 96px);-webkit-mask:radial-gradient(24px at 50% 0,#000 98%,#0000) 0 100%/48px 24px repeat-x,linear-gradient(#000 0 0) top/100% 23px no-repeat;mask:radial-gradient(24px at 50% 0,#000 98%,#0000) 0 100%/48px 24px repeat-x,linear-gradient(#000 0 0) top/100% 23px no-repeat}
+.lobby-sign{border:3px double var(--p);border-radius:160px 160px 8px 8px;padding:36px 40px 20px;max-width:640px}
+.lobby-sign img{max-height:90px;max-width:220px}
+.lobby-sign>b{font-size:20px;color:inherit}
+.lobby-sign h1{font:600 clamp(28px,5vw,48px)/1.15 Georgia,serif;margin:12px 0 6px}
+.lobby-menu{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.lobby-menu button{background:none;color:inherit;border:1px solid var(--p);border-radius:4px;padding:10px 18px;cursor:pointer}
+.lobby-host{width:min(440px,100%)}
+.lobby-host blockquote{margin:0 0 -4px;padding:14px;background:#fffaf0;color:#2b1d14;border-radius:14px;display:grid;gap:4px}
+.lobby-stand{width:80%;padding:22px 10px 30px;border:0;border-top:10px solid var(--s);background:var(--p);color:var(--on-p);font-weight:700;font-size:16px;clip-path:polygon(0 0,100% 0,90% 100%,10% 100%);cursor:pointer}
+.lobby a{background:var(--s);color:var(--on-s);padding:11px 22px;border-radius:24px;text-decoration:none;font-weight:700}
+.floor h2{margin:24px 0 4px}
+.floor header p,.floor footer{opacity:.75;font-size:14px}
+.floor nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.floor nav button{padding:8px 14px;border-radius:20px;border:1px solid #fff6;background:none;color:inherit;cursor:pointer}
+.floor nav button[aria-pressed=true]{background:#fff;color:#222}
+.floor-room{max-width:960px;margin:14px 12px;margin-inline:max(12px,calc(50% - 480px));border:10px solid #6b5140;border-radius:6px;background:#b98a60 repeating-linear-gradient(90deg,transparent 0 38px,#0000001a 38px 40px);color:#2b1d14}
+.floor-bar{background:#4a3326;color:#fff;padding:10px;margin:14px 14px 0 auto;width:45%;border-radius:4px}
+.floor-tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;padding:18px;place-items:center}
+.floor-table{position:relative;width:60px;height:60px;margin:20px;border-radius:50%;border:2px solid #7a5436;background:#f6ead8;color:#2b1d14;font-weight:700;cursor:pointer}
+.floor-table.seats-6{width:68px;height:68px;border-radius:18px}
+.floor-table i{position:absolute;top:50%;left:50%;width:20px;height:18px;margin:-9px -10px;border-radius:6px;background:#3d5a50;transform:rotate(var(--a)) translateY(-45px)}
+.floor-table:hover,.floor-table:focus-visible{outline:3px solid var(--exp-primary,#09bceb);outline-offset:2px}
+.floor-door{width:110px;margin:0 0 0 24px;padding:6px;background:var(--bg);color:var(--on-bg);border-radius:6px 6px 0 0;font-size:13px}
+.floor-empty{padding:40px 16px}
+
+/* Más específico que las reglas de la tienda en style.css, que se cargan después. */
+.public-chat-page.template-showroom.restaurant-page{display:block;overflow:auto;background:var(--exp-bg,#3a1512);padding:0}
+.public-chat-page.template-showroom.restaurant-page .immersive-showroom{max-width:none;width:100%;margin:0;padding:0}
+.vr{position:relative;height:100vh;height:100dvh;overflow:hidden;color:#fff}
+.vr-canvas{position:absolute;inset:0;cursor:grab}
+.vr-canvas canvas{display:block}
+.vr-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;pointer-events:none}
+.vr-top img{max-height:52px}
+.vr button,.vr-back{pointer-events:auto;border:1px solid #fff8;border-radius:22px;background:#000a;color:#fff;padding:10px 16px;cursor:pointer}
+.vr .vr-main{background:#fff;color:#1b120c;font-weight:700}
+.vr-bottom{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 90px;display:grid;gap:8px;justify-items:center;text-align:center;text-shadow:0 1px 4px #000;pointer-events:none}
+.vr-bottom p{margin:0;background:#000a;border-radius:12px;padding:9px 14px;max-width:520px}
+.vr-bottom>div{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.vr-back{display:block;margin:12px auto}
