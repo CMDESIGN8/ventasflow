@@ -304,6 +304,30 @@ function PublicForm({slug}) {
  const [error,setError]=useState('');
  const [draft,setDraft]=useState('');
  const [advisorOpen,setAdvisorOpen]=useState(false);
+ const [advisorPosition,setAdvisorPosition]=useState(null);
+ const advisorDragRef=React.useRef({active:false,moved:false,startX:0,startY:0,left:0,top:0});
+ const handleAdvisorPointerDown=e=>{
+  if(e.button!==undefined&&e.button!==0)return;
+  const rect=e.currentTarget.parentElement.getBoundingClientRect();
+  advisorDragRef.current={active:true,moved:false,startX:e.clientX,startY:e.clientY,left:rect.left,top:rect.top};
+  e.currentTarget.setPointerCapture?.(e.pointerId);
+ };
+ const handleAdvisorPointerMove=e=>{
+  const drag=advisorDragRef.current;
+  if(!drag.active)return;
+  const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+  if(!drag.moved&&Math.hypot(dx,dy)<6)return;
+  drag.moved=true;
+  const widget=e.currentTarget.parentElement;
+  const maxLeft=Math.max(8,window.innerWidth-widget.offsetWidth-8);
+  const maxTop=Math.max(8,window.innerHeight-widget.offsetHeight-8);
+  setAdvisorPosition({left:Math.max(8,Math.min(maxLeft,drag.left+dx)),top:Math.max(8,Math.min(maxTop,drag.top+dy))});
+ };
+ const handleAdvisorPointerUp=()=>{advisorDragRef.current.active=false;};
+ const handleAdvisorClick=()=>{
+  if(advisorDragRef.current.moved){advisorDragRef.current.moved=false;return;}
+  setAdvisorOpen(open=>!open);
+ };
  const [sessionId]=useState(()=>{
   const key=`ventasflow:public-chat:${slug}:session`;
   try{
@@ -388,7 +412,7 @@ function PublicForm({slug}) {
        <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/>
       </div>
      </div>
-     <div className="aura-advisor-widget">
+     <div className="aura-advisor-widget" style={advisorPosition?{left:advisorPosition.left,top:advisorPosition.top,right:"auto",bottom:"auto"}:undefined}>
       {advisorOpen&&<aside className="aura-advisor-panel aura-advisor-popover" aria-label="Asesor virtual">
        <button type="button" className="aura-advisor-close" onClick={()=>setAdvisorOpen(false)} aria-label="Cerrar asesor">×</button>
        <header className="aura-advisor-header">
@@ -412,7 +436,7 @@ function PublicForm({slug}) {
        </form>
        <div className="aura-advisor-footnote">Consultá por productos, talles, colores y disponibilidad.</div>
       </aside>}
-      <button type="button" className={`aura-advisor-launcher ${advisorOpen?'is-open':''}`} onClick={()=>setAdvisorOpen(open=>!open)} aria-label={advisorOpen?'Cerrar asesor':'Abrir asesor FLOWY'} aria-expanded={advisorOpen}>
+      <button type="button" className={`aura-advisor-launcher ${advisorOpen?'is-open':''}`} onPointerDown={handleAdvisorPointerDown} onPointerMove={handleAdvisorPointerMove} onPointerUp={handleAdvisorPointerUp} onPointerCancel={handleAdvisorPointerUp} onClick={handleAdvisorClick} aria-label={advisorOpen?'Cerrar asesor':'Abrir asesor FLOWY'} aria-expanded={advisorOpen}>
        <span className="aura-advisor-launcher-avatar"><img src="/assets/avatarflowytr.png" alt=""/></span>
        {!advisorOpen&&<span className="aura-advisor-launcher-copy"><b>{experience?.assistantLabel||assistantName||'FLOWY'}</b><small>¿Te ayudo a elegir?</small></span>}
        <span className="aura-advisor-launcher-status"/>
