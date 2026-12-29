@@ -412,7 +412,7 @@ function PublicForm({slug}) {
        <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/>
       </div>
      </div>
-     <div className="aura-advisor-widget" style={advisorPosition?{left:advisorPosition.left,top:advisorPosition.top,right:"auto",bottom:"auto"}:undefined}>
+     <div className={`aura-advisor-widget ${advisorPosition?"is-dragged":""}`} style={advisorPosition?{left:advisorPosition.left,top:advisorPosition.top,right:"auto",bottom:"auto"}:undefined}>
       {advisorOpen&&<aside className="aura-advisor-panel aura-advisor-popover" aria-label="Asesor virtual">
        <button type="button" className="aura-advisor-close" onClick={()=>setAdvisorOpen(false)} aria-label="Cerrar asesor">×</button>
        <header className="aura-advisor-header">

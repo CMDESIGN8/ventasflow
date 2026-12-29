@@ -1080,3 +1080,119 @@ body{overflow-x:clip}
   .aura-showroom-home .aura-rack-search svg{display:none}
   .aura-showroom-home .aura-store-footer>span{display:none}
 }
+
+
+/* AURA XP · desktop composition: remove vertical dead space and compact rack controls */
+@media (min-width: 761px) {
+  .aura-showroom-home .aura-equip-layout {
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr) !important;
+    gap: clamp(12px, 1.35vw, 20px) !important;
+    height: clamp(540px, calc(100dvh - 150px), 720px) !important;
+    min-height: 0 !important;
+    align-items: stretch !important;
+  }
+  .aura-showroom-home .aura-store-display,
+  .aura-showroom-home .aura-store-rack {
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+  }
+  .aura-showroom-home .aura-store-display {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .aura-showroom-home .aura-avatar-art {
+    width: min(88%, 560px) !important;
+    max-width: 100% !important;
+    max-height: min(82%, 620px) !important;
+    height: auto !important;
+    object-fit: contain !important;
+  }
+  .aura-showroom-home .aura-locker-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    padding: 9px 10px 7px !important;
+    flex: 0 0 auto !important;
+  }
+  .aura-showroom-home .aura-locker-tabs button {
+    min-width: 0 !important;
+    min-height: 42px !important;
+    padding: 6px 5px !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    font-size: 9px !important;
+  }
+  .aura-showroom-home .aura-store-section-title {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    padding: 10px 14px !important;
+    flex: 0 0 auto !important;
+  }
+  .aura-showroom-home .aura-store-section-title > div {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 10px !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+  }
+  .aura-showroom-home .aura-store-section-title > div span {
+    font-size: 7px !important;
+    letter-spacing: .12em !important;
+  }
+  .aura-showroom-home .aura-store-section-title > div b {
+    font-size: 15px !important;
+    letter-spacing: .1em !important;
+  }
+  .aura-showroom-home .aura-store-section-title small {
+    display: none !important;
+  }
+  .aura-showroom-home .aura-rack-tools {
+    flex: 0 1 340px !important;
+    min-width: 180px !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+  .aura-showroom-home .aura-rack-search {
+    min-width: 0 !important;
+    width: auto !important;
+    height: 34px !important;
+    flex: 1 1 auto !important;
+  }
+  .aura-showroom-home .aura-rack-reset {
+    flex: 0 0 auto !important;
+    min-height: 34px !important;
+    padding: 0 9px !important;
+    white-space: nowrap !important;
+  }
+  .aura-showroom-home .aura-locker-items {
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+    flex: 1 1 0 !important;
+    align-content: start !important;
+    overflow-y: auto !important;
+    padding: 10px !important;
+    gap: 8px !important;
+  }
+  .aura-showroom-home .aura-locker-item {
+    min-height: 104px !important;
+    grid-template-columns: 68px minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 8px !important;
+  }
+  .aura-showroom-home .aura-store-product-art {
+    width: 68px !important;
+    height: 76px !important;
+  }
+}
+
+/* The dragged launcher must release its fixed right/bottom anchors. */
+.aura-advisor-widget.is-dragged {
+  right: auto !important;
+  bottom: auto !important;
+}
