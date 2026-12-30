@@ -180,7 +180,12 @@ export async function handlePublicBooking(input: {
     .select('resource_id').eq('business_id',businessId).eq('service_id',selectedService.id)
   if(mappingError){console.error('Booking service mapping lookup failed:',mappingError.message);return 'No pude consultar la disponibilidad en este momento.'}
   const allowedIds=(mappings||[]).length?(mappings||[]).map((x:any)=>x.resource_id):resources.map(x=>x.id)
-  const eligible=resources.filter(x=>allowedIds.includes(x.id))
+  let eligible=resources.filter(x=>allowedIds.includes(x.id))
+  // Si el cliente nombra a un profesional, se ofrecen solo sus horarios.
+  const words=(value:string)=>' '+normalize(value).replace(/[.,;:!?¡¿]/g,' ').replace(/\s+/g,' ').trim()+' '
+  const named=[...messages].reverse().filter(x=>x.direction==='inbound')
+    .map(m=>eligible.filter(x=>words(m.body||'').includes(words(x.name)))).find(x=>x.length)
+  if(named)eligible=named
   if(!eligible.length)return 'No hay recursos habilitados para ese servicio. El comercio tiene que revisar su configuración.'
 
   const date=extractDate(messages,today)

@@ -301,7 +301,7 @@ function PublicForm({slug}) {
  const [assistantWelcome,setAssistantWelcome]=useState('');
  const [experience,setExperience]=useState(null); const [showroomInventory,setShowroomInventory]=useState([]);
  const [activeShowroomZone,setActiveShowroomZone]=useState('');
- const [businessCategory,setPublicCategory]=useState(''); const [rooms,setRooms]=useState([]);
+ const [businessCategory,setPublicCategory]=useState(''); const [rooms,setRooms]=useState([]); const [professionals,setProfessionals]=useState([]);
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [sentMessages,setSentMessages]=useState([]);
@@ -353,7 +353,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'No encontramos este comercio.');
-    if(active){setBusinessName(data.businessName||'');setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setPublicCategory(data.businessCategory||'');setRooms(Array.isArray(data.rooms)?data.rooms:[]);setShowroomInventory(Array.isArray(data.showroomInventory)?data.showroomInventory:[]);setHumanTakeover(Boolean(data.humanTakeover));setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
+    if(active){setBusinessName(data.businessName||'');setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setPublicCategory(data.businessCategory||'');setRooms(Array.isArray(data.rooms)?data.rooms:[]);setProfessionals(Array.isArray(data.professionals)?data.professionals:[]);setShowroomInventory(Array.isArray(data.showroomInventory)?data.showroomInventory:[]);setHumanTakeover(Boolean(data.humanTakeover));setSentMessages(Array.isArray(data.messages)?data.messages:[]);if(Array.isArray(data.messages)&&data.messages.length)setConversationStarted(true)}
    }catch(err){if(active)setError(err.message||'No pudimos cargar el comercio.')}
    finally{if(active)setLoading(false)}
   })();
@@ -368,7 +368,7 @@ function PublicForm({slug}) {
     const response=await fetch(`${supabaseUrl.replace(/\/$/,'')}/functions/v1/public-lead?slug=${encodeURIComponent(slug)}&sessionId=${encodeURIComponent(sessionId)}`,{headers:{apikey:supabaseKey}});
     if(!response.ok)return;
     const data=await response.json().catch(()=>({}));
-    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setPublicCategory(data.businessCategory||'');setRooms(Array.isArray(data.rooms)?data.rooms:[]);setShowroomInventory(Array.isArray(data.showroomInventory)?data.showroomInventory:[]);setHumanTakeover(Boolean(data.humanTakeover))}
+    if(active&&Array.isArray(data.messages)){setSentMessages(data.messages);setAssistantName(data.assistantName||'FLOWY');setAssistantWelcome(data.assistantWelcome||'');setExperience(data.experience||null);setPublicCategory(data.businessCategory||'');setRooms(Array.isArray(data.rooms)?data.rooms:[]);setProfessionals(Array.isArray(data.professionals)?data.professionals:[]);setShowroomInventory(Array.isArray(data.showroomInventory)?data.showroomInventory:[]);setHumanTakeover(Boolean(data.humanTakeover))}
    }catch{}
   };
   const timer=window.setInterval(refresh,4000);
@@ -401,19 +401,20 @@ function PublicForm({slug}) {
  if(loading)return <div className="public-page"><div className="public-brand"><div className="brand-mark">F</div><b>FLOWY</b></div><div className="public-card">Conectando con {businessName||'el comercio'}…</div></div>;
  const immersive=experience?.enabled!==false && Boolean(experience);
   const isRestaurant=businessCategory==='restaurant';
-  const restaurantWelcome=own(experience?.assistantWelcome)||assistantWelcome?.trim()||'¡Hola! 👋 ¿Para cuántas personas querés reservar?';
-  const template=experience?.template||'hybrid';
+  const isTour=isRestaurant||businessCategory==='hair'||businessCategory==='appointments';
+  const restaurantWelcome=own(experience?.assistantWelcome)||assistantWelcome?.trim()||(isRestaurant?'¡Hola! 👋 ¿Para cuántas personas querés reservar?':'¡Hola! 👋 ¿Querés sacar un turno?');
+  const template=['restaurant','hair','appointments'].includes(businessCategory)?'showroom':(experience?.template||'hybrid');
   const categories=(experience?.categories||'').split(',').map(x=>x.trim()).filter(Boolean);
   const showroomZones=categories.length?categories:['Botines de futsal','Entrenamiento','Indumentaria deportiva'];
   const selectedShowroomZone=showroomZones.includes(activeShowroomZone)?activeShowroomZone:showroomZones[0];
   const askAbout=(category)=>sendMessage(`Quiero conocer más sobre ${category}. ¿Qué opciones tienen disponibles?`);
   const sceneStyle=experience?.sceneImageUrl?{backgroundImage:template==='showroom'?`linear-gradient(90deg,rgba(5,10,28,.48),rgba(5,10,28,.12) 58%,rgba(5,10,28,.34)),url("${experience.sceneImageUrl}")`:`linear-gradient(90deg,rgba(5,10,28,.94),rgba(5,10,28,.58)),url("${experience.sceneImageUrl}")`}:{};
   const expStyle=immersive?{'--exp-primary':experience.primaryColor||'#09BCEB','--exp-secondary':experience.secondaryColor||'#90FF46','--exp-bg':experience.backgroundColor||'#0A0420'}:{};
-  return <div className={`public-chat-page ${immersive?'immersive-experience':''} ${immersive?`template-${template}`:''} ${isRestaurant&&template==='showroom'?'restaurant-page':''}`} style={expStyle}>
-   {immersive&&<section className={`immersive-showroom ${template==='showroom'&&!isRestaurant?'aura-showroom-home':''}`} style={template==='showroom'&&!isRestaurant?sceneStyle:{}}>
+  return <div className={`public-chat-page ${immersive?'immersive-experience':''} ${immersive?`template-${template}`:''} ${isTour?'restaurant-page':''}`} style={expStyle}>
+   {immersive&&<section className={`immersive-showroom ${template==='showroom'&&!isTour?'aura-showroom-home':''}`} style={template==='showroom'&&!isTour?sceneStyle:{}}>
     {template==='showroom'?<>
      
-     {isRestaurant?<RestaurantTour rooms={rooms} businessName={businessName} experience={experience} welcome={restaurantWelcome} host={experience?.assistantLabel||assistantName} onTalk={()=>setAdvisorOpen(true)} onAsk={c=>{setAdvisorOpen(true);sendMessage(`Quiero consultar sobre ${c}`)}} onReserve={n=>{setAdvisorOpen(true);sendMessage(`Quiero reservar una mesa para ${n} ${n===1?'persona':'personas'}`)}}/>:businessCategory==='retail'?<div className="aura-welcome-columns aura-full-showroom">
+     {isTour?<RestaurantTour category={businessCategory} professionals={professionals} onPick={name=>{setAdvisorOpen(true);sendMessage(name?`Quiero sacar un turno con ${name}`:'Quiero sacar un turno')}} rooms={rooms} businessName={businessName} experience={experience} welcome={restaurantWelcome} host={experience?.assistantLabel||assistantName} onTalk={()=>setAdvisorOpen(true)} onAsk={c=>{setAdvisorOpen(true);sendMessage(`Quiero consultar sobre ${c}`)}} onReserve={n=>{setAdvisorOpen(true);sendMessage(`Quiero reservar una mesa para ${n} ${n===1?'persona':'personas'}`)}}/>:businessCategory==='retail'?<div className="aura-welcome-columns aura-full-showroom">
       <div className="aura-welcome-player">
        <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/>
       </div>
@@ -429,7 +430,7 @@ function PublicForm({slug}) {
        <div className="aura-advisor-conversation" ref={scrollRef}>
         <div className="aura-advisor-time">AHORA</div>
         <div className="aura-advisor-message">
-         <p>{isRestaurant?restaurantWelcome:experience?.assistantWelcome||assistantWelcome?.trim()||`¡Hola! 👋 Bienvenido a ${businessName||'nuestro negocio'}. Soy ${assistantName||'FLOWY'} y estoy acá para ayudarte a encontrar el equipamiento ideal. ¿Qué estás buscando hoy?`}</p>
+         <p>{isTour?restaurantWelcome:experience?.assistantWelcome||assistantWelcome?.trim()||`¡Hola! 👋 Bienvenido a ${businessName||'nuestro negocio'}. Soy ${assistantName||'FLOWY'} y estoy acá para ayudarte a encontrar el equipamiento ideal. ¿Qué estás buscando hoy?`}</p>
          <small>{experience?.assistantLabel||assistantName||'FLOWY'} · Asesor</small>
         </div>
         {sentMessages.map((m,i)=><div className={`aura-advisor-message-row ${m.direction==='visitor'?'visitor':''}`} key={m.id||i}><div className={`aura-advisor-message ${m.direction==='visitor'?'visitor':''}`}><p>{m.text}</p><small>{m.time}{m.direction==='visitor'?' ✓✓':m.author==='human'?' · Comercio':` · ${assistantName||'FLOWY'}`}</small></div></div>)}
@@ -440,11 +441,11 @@ function PublicForm({slug}) {
         <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Preguntale al asesor…" aria-label="Preguntale al asesor" maxLength="1800" disabled={busy}/>
         <button type="submit" aria-label="Enviar mensaje" disabled={!draft.trim()||busy}>{busy?'…':<ArrowUpRight size={18}/>}</button>
        </form>
-       <div className="aura-advisor-footnote">{isRestaurant?'Reservá tu mesa o consultá disponibilidad.':'Consultá por productos, talles, colores y disponibilidad.'}</div>
+       <div className="aura-advisor-footnote">{isTour?'Reservá o consultá disponibilidad.':'Consultá por productos, talles, colores y disponibilidad.'}</div>
       </aside>}
       <button type="button" className={`aura-advisor-launcher ${advisorOpen?'is-open':''}`} onPointerDown={handleAdvisorPointerDown} onPointerMove={handleAdvisorPointerMove} onPointerUp={handleAdvisorPointerUp} onPointerCancel={handleAdvisorPointerUp} onClick={handleAdvisorClick} aria-label={advisorOpen?'Cerrar asesor':'Abrir asesor FLOWY'} aria-expanded={advisorOpen}>
        <span className="aura-advisor-launcher-avatar"><img src="/assets/avatarflowytr.png" alt=""/></span>
-       {!advisorOpen&&<span className="aura-advisor-launcher-copy"><b>{experience?.assistantLabel||assistantName||'FLOWY'}</b><small>{isRestaurant?'¿Reservamos?':'¿Te ayudo a elegir?'}</small></span>}
+       {!advisorOpen&&<span className="aura-advisor-launcher-copy"><b>{experience?.assistantLabel||assistantName||'FLOWY'}</b><small>{isTour?'¿Reservamos?':'¿Te ayudo a elegir?'}</small></span>}
        <span className="aura-advisor-launcher-status"/>
       </button>
      </div>

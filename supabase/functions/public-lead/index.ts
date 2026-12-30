@@ -131,6 +131,13 @@ Deno.serve(async (req) => {
       if (roomError) console.error('Room lookup failed:', roomError.message)
       rooms = roomRows || []
     }
+    let professionals: Array<Record<string, unknown>> = []
+    if (businessCategory === 'hair' || businessCategory === 'appointments') {
+      const { data: people, error: peopleError } = await supabase.from('business_booking_resources')
+        .select('name').eq('business_id', data.id).eq('resource_type', 'person').eq('is_active', true).order('name')
+      if (peopleError) console.error('Professional lookup failed:', peopleError.message)
+      professionals = people || []
+    }
     let showroomInventory: Array<Record<string, unknown>> = []
     if (experience?.template === 'showroom') {
       const { data: stockRows, error: stockError } = await supabase.from('business_inventory')
@@ -156,9 +163,9 @@ Deno.serve(async (req) => {
         direction: item.direction === 'inbound' ? 'visitor' : 'merchant',
         author: item.author || (item.direction === 'inbound' ? 'customer' : 'unknown'),
       })) : []
-      return json({ businessName: data.name, assistantName, assistantWelcome, experience, businessCategory, rooms, showroomInventory, messages, humanTakeover: Boolean(context?.human_takeover) })
+      return json({ businessName: data.name, assistantName, assistantWelcome, experience, businessCategory, rooms, professionals, showroomInventory, messages, humanTakeover: Boolean(context?.human_takeover) })
     }
-    return json({ businessName: data.name, assistantName, assistantWelcome, experience, businessCategory, rooms, showroomInventory, messages: [] })
+    return json({ businessName: data.name, assistantName, assistantWelcome, experience, businessCategory, rooms, professionals, showroomInventory, messages: [] })
   }
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405)
 

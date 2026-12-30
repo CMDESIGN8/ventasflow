@@ -40,7 +40,7 @@ export default function BusinessExperience({ category='other', businessName, exp
   const zones = custom.length ? custom.slice(0,3).map((name,i)=>[name,profile.zones[i]?.[1] || 'Conocé más información',profile.zones[i]?.[2] || `Quiero conocer más sobre ${name}`]) : profile.zones;
   const title = experience.heroTitle || profile.title;
   const subtitle = experience.heroSubtitle || profile.subtitle;
-  return <main className={`business-world business-world-${category}`} style={{'--world-scene':experience.sceneImageUrl ? `url("${experience.sceneImageUrl}")` : 'none'}}>
+  return <main className={`business-world business-world-${category}`} style={{'--world-scene':experience.sceneImageUrl && experience.sceneImageUrl!=='/assets/SHOWROOM.jpg' ? `url("${experience.sceneImageUrl}")` : 'none'}}>
     <div className="business-world-backdrop"/>
     <header className="business-world-header">
       <div className="business-world-brand">{experience.logoUrl ? <img src={experience.logoUrl} alt={businessName}/> : <span className="business-world-mark"><Icon size={20}/></span>}<div><b>{businessName || 'Tu negocio'}</b><small>{profile.label}</small></div></div>
