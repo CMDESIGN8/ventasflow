@@ -227,6 +227,7 @@ function productRequestsIn(message: string, inventory: InventoryItem[]) {
     .sort((a, b) => b.length - a.length)
   const knownModels = [...new Set(inventory.map((row) => String(row.model || '').trim()).filter(Boolean))]
     .sort((a, b) => b.length - a.length)
+  const brandInMessage = knownBrands.find((item) => text.includes(normalize(item)))
   const canonical = (value: string) => {
     const key = root(value)
     return ({ azul: 'Azul', negr: 'Negro', blanc: 'Blanco', roj: 'Rojo', verd: 'Verde', gri: 'Gris' } as Record<string, string>)[key] || value
@@ -238,8 +239,7 @@ function productRequestsIn(message: string, inventory: InventoryItem[]) {
     const colors = [...segment.matchAll(new RegExp(COLOR.source, 'g'))].map((item) => canonical(item[0]))
     const size = segment.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
       || segment.match(/\b(x{0,2}[sl]|m)\b(?=\s*(?:y|,|\.|$))/)?.[1]
-    const brand = knownBrands.find((item) => segment.includes(normalize(item)))
-      || (knownBrands.length === 1 && text.includes(normalize(knownBrands[0])) ? knownBrands[0] : undefined)
+    const brand = knownBrands.find((item) => segment.includes(normalize(item))) || brandInMessage
     const model = knownModels.find((item) => segment.includes(normalize(item)))
     return {
       producto: match[0],
