@@ -419,7 +419,7 @@ function PublicForm({slug}) {
      
      {isTour?<RestaurantTour category={businessCategory} professionals={professionals} onPick={name=>{setAdvisorOpen(true);sendMessage(name?`Quiero sacar un turno con ${name}`:'Quiero sacar un turno')}} rooms={rooms} businessName={businessName} experience={experience} welcome={restaurantWelcome} host={experience?.assistantLabel||assistantName} onTalk={()=>setAdvisorOpen(true)} onAsk={c=>{setAdvisorOpen(true);sendMessage(`Quiero consultar sobre ${c}`)}} onReserve={n=>{setAdvisorOpen(true);sendMessage(`Quiero reservar una mesa para ${n} ${n===1?'persona':'personas'}`)}}/>:businessCategory==='retail'&&(experience?.retailStyle||'fashion')==='fashion'?<div className="aura-welcome-columns aura-full-showroom">
       <div className="aura-welcome-player">
-       <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/>
+       <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout} experience={experience}/>
       </div>
      </div>:<BusinessExperience category={businessCategory} businessName={businessName} experience={experience} onAsk={prompt=>{setAdvisorOpen(true);sendMessage(prompt)}} onTalk={()=>setAdvisorOpen(true)}/>}
      <div className={`aura-advisor-widget ${advisorPosition?"is-dragged":""}`} style={advisorPosition?{left:advisorPosition.left,top:advisorPosition.top,right:"auto",bottom:"auto"}:undefined}>
