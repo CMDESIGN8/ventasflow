@@ -333,5 +333,5 @@ test('si el cliente ya eligió WhatsApp, vuelve a pedir el número cuando falta'
     { direction: 'outbound', body: '¿A qué número de WhatsApp podemos escribirte?' },
   ]
   const r = await ask('chri@gmail.com', { messages })
-  assert.match(r.reply, /número.*WhatsApp/i)
+  assert.match(r.reply, /número con característica/i)
 })
