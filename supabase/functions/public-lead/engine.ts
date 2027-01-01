@@ -273,7 +273,7 @@ export function purchaseItemsFromMessages(messages: Msg[], inventory: InventoryI
       (!slots.color || norm(row.color) === norm(slots.color)) &&
       (!slots.talle || norm(row.size) === norm(slots.talle))
     )
-    const selected = exact || (candidates.length === 1 ? candidates[0] : undefined)
+    const selected = exact || (!slots.color && !slots.talle && candidates.length === 1 ? candidates[0] : undefined)
     return {
       inventory_id: selected?.id || null,
       product_name: selected?.product_name || slots.producto,
