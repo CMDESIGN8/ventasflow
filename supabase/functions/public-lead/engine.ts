@@ -368,6 +368,15 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       'Perfecto. Para que un asesor se comunique, ¿podría indicarnos su nombre y un teléfono o correo electrónico?'
     ))
   }
+  const awaitingWhatsappNumber = previousTurnAssistantMessages.some((item) =>
+    /(?:n[uú]mero|tel[eé]fono).{0,35}whatsapp|whatsapp.{0,35}(?:n[uú]mero|tel[eé]fono)/i.test(item.body || '')
+  )
+  if (awaitingWhatsappNumber && !/\\b\\d{8,16}\\b/.test(message.replace(/\\D/g, ''))) {
+    return done(say('Para contactarte por WhatsApp, necesito un número con característica. ¿Me lo compartís?', 'Para comunicarnos por WhatsApp, ¿podría indicarnos un número con característica?'))
+  }
+  if (awaitingPurchaseContact && /\\bwhatsapp\\b|\\bpor wsp\\b|\\bpor wpp\\b/.test(text) && /^(?:no|no gracias|mejor no|por whatsapp|no por whatsapp|no por whatsapp por favor|no gracias por whatsapp|no,? por whatsapp(?: por favor)?)$/.test(text)) {
+    return done(say('¡Claro! Te contactamos por WhatsApp. ¿A qué número podemos escribirte?', 'Por supuesto. ¿A qué número de WhatsApp podemos comunicarnos?'))
+  }
   if (awaitingPurchaseContact && /^(?:no|no gracias|mejor no|ahora no)$/.test(text)) {
     return done(say('¡No hay problema! Si cambiás de idea, escribime.', 'De acuerdo. Quedamos a su disposición si cambia de opinión.'))
   }
