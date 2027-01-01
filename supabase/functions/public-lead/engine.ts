@@ -59,7 +59,9 @@ export function slotsOf(messages: Msg[]): Slots {
       slots.colores = [...new Set([...(slots.colores || []), ...colors.map(canonical)])]
       slots.color = canonical(colors[0])
     }
-    const brand = m.body.match(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/i)?.[1]
+    const explicitBrand = m.body.match(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/i)?.[1]
+    const naturalBrand = m.body.match(/\b(?:botines?|zapatillas?|zapas|zapatos?|remeras?|camisetas?|musculosas?|shorts?|medias?|buzos?|camperas?)\s+([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{1,30})\b/)?.[1]
+    const brand = explicitBrand || naturalBrand
     if (brand) {
       const cleanBrand = brand.trim().replace(/[.,;:!?]+$/g, '').trim()
       if (cleanBrand) slots.marca = cleanBrand
@@ -324,6 +326,11 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   if (/^(ok|oka|dale|perfecto|listo|bien|genial)$/.test(text)) return done(say('Dale. Cualquier cosa, escribime.', 'Perfecto. Quedamos a su disposición.'))
 
   let intents = intentsOf(message)
+  // "Quiero comprar" acompaña una consulta informativa, no genera una
+  // segunda demanda de compra si el cliente pregunta precio/stock/talles.
+  if (intents.includes('purchase') && intents.some((intent) => ['pricing', 'brands', 'shipping', 'payments'].includes(intent))) {
+    intents = intents.filter((intent) => intent !== 'purchase')
+  }
   // "¿Y en negro?" o "talle 41" retoman la última consulta sobre el producto.
   if (!intents.length && slots.producto && (COLOR.test(text) || /^(y )?(en )?talle\b/.test(text))) {
     intents = [[...history].slice(0, -1).reverse().flatMap((m) => m.direction === 'inbound' ? intentsOf(m.body || '') : []).find((i) => i === 'pricing' || i === 'product') || 'product']
@@ -347,7 +354,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   }
   const answers: string[] = []
   const missing: string[] = []
-  if (intents.includes('purchase') && !intents.some((intent) => ['pricing', 'product', 'brands', 'shipping', 'payments'].includes(intent))) {
+  if (intents.includes('purchase') && !intents.some((intent) => ['pricing', 'brands', 'shipping', 'payments'].includes(intent))) {
     const multiProductStock = inventoryAnswerForEachProduct('product', message, inventory)
     const stock = multiProductStock || inventoryAnswer('product', responseSlots, inventory)
     if (stock) answers.push(stock)
@@ -372,7 +379,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       (!slots.marca || normalize(row.brand || '') === normalize(slots.marca))
     );
     const needsExactVariant = intent === 'product' && Boolean(slots.talle || slots.color) && (hasRelevantInventory || Boolean(slots.marca)) && !stock;
-    const answer = stock || (needsExactVariant ? '' : await lookup(intent, message, slots, facts, config, search, today))
+    const answer = stock || (needsExactVariant ? '' : await lookup(intent, message, responseSlots, facts, config, search, today))
     if (answer) answers.push(answer)
     else missing.push(intent)
   }
