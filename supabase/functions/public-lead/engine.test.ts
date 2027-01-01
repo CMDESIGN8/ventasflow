@@ -276,3 +276,20 @@ test('builds a structured purchase item from the purchase turn, not earlier prod
   assert.equal(items[0].listed_stock, 2)
   assert.equal(items[0].stock_verified, false)
 })
+
+test('does not attach stock from a different requested variant', () => {
+  const messages = [
+    { direction: 'inbound', body: 'Quiero comprar buzo SHIELD negro talle S.' },
+  ]
+  const inventory = [
+    { id: 'blue-m', product_name: 'Buzo', brand: 'AURA XP', model: 'SHIELD', color: 'Azul', size: 'M', quantity: 4 },
+  ]
+  const items = purchaseItemsFromMessages(messages, inventory, {
+    producto: 'buzo', marca: 'AURA XP', modelo: 'SHIELD', color: 'Negro', talle: 'S',
+  })
+  assert.equal(items.length, 1)
+  assert.equal(items[0].inventory_id, null)
+  assert.equal(items[0].listed_stock, null)
+  assert.equal(items[0].color, 'Negro')
+  assert.equal(items[0].size, 'S')
+})
