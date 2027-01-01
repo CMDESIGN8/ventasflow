@@ -457,6 +457,11 @@ Deno.serve(async (req) => {
               if (linkError) console.error('Could not link purchase opportunity:', linkError.message)
             }
           }
+          const preferredContactChannel = chatMessages.some((item: { direction?: string; body?: string }) =>
+            item.direction === 'inbound' && /\\b(?:por|preferentemente por|contactame por|contactar por)\\s+(?:whatsapp|wsp|wpp)\\b/i.test(item.body || '')
+          ) ? 'whatsapp' : chatMessages.some((item: { direction?: string; body?: string }) =>
+            item.direction === 'inbound' && /\\b(?:por|preferentemente por)\\s+(?:email|correo|mail)\\b/i.test(item.body || '')
+          ) ? 'email' : 'web'
           const requestKey = String(purchaseMessage.id || purchaseMessage.received_at || purchaseMessage.body || 'purchase').slice(0, 240)
           const { error: requestError } = await supabase.from('sales_requests').upsert({
             business_id: context.business_id,
@@ -465,6 +470,7 @@ Deno.serve(async (req) => {
             conversation_id: context.conversation_id,
             request_key: context.conversation_id + ':' + requestKey,
             source,
+            preferred_contact_channel: preferredContactChannel,
             status: 'received',
             items,
             stock_verified: false,
