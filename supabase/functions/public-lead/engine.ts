@@ -36,7 +36,7 @@ export function intentsOf(value: string) {
 }
 const PRODUCT = /\b(botin(es)?|zapatillas?|zapas|zapatos?|remeras?|camisetas?|musculosas?|shorts?|medias?|pantalon(es)?|buzos?|camperas?|mochilas?|gorras?|pelotas?)\b/
 const COLOR = /\b(negr|blanc|roj)[oa]s?\b|\b(azul(es)?|verdes?|gris(es)?)\b/
-const root = (word: string) => word.replace(/(es|s)$/, '').replace(/[oa]$/, '')
+const root = (word: string) => normalize(word).replace(/(es|s)$/, '').replace(/[oa]$/, '')
 
 export function slotsOf(messages: Msg[]): Slots {
   let slots: Slots = {}
