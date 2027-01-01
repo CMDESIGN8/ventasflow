@@ -280,7 +280,7 @@ export function purchaseItemsFromMessages(messages: Msg[], inventory: InventoryI
       brand: selected?.brand || slots.marca || null,
       model: selected?.model || slots.modelo || null,
       color: slots.color || selected?.color || null,
-      size: slots.talle || selected?.size || null,
+      size: slots.talle ? String(slots.talle).toUpperCase() : selected?.size || null,
       quantity: 1,
       listed_stock: selected ? Number(selected.quantity) : null,
       listed_price: selected?.price == null ? null : Number(selected.price),
