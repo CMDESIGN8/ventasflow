@@ -278,6 +278,16 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
     const customerText = ' ' + normalize(productTurn?.body || message) + ' '
     const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
       .sort((a, b) => b.length - a.length)
+    const knownModels = [...new Set(inventory.map((row) => String(row.model || '').trim()).filter(Boolean))]
+      .sort((a, b) => b.length - a.length)
+    // A capitalized word after the product noun can be either a brand or a
+    // model. If it exactly matches a model in this merchant's inventory,
+    // classify it as model before attempting brand resolution.
+    const capturedModel = knownModels.find((model) => normalize(model) === normalize(slots.marca || ''))
+    if (capturedModel) {
+      slots.modelo = capturedModel
+      slots.marca = undefined
+    }
     const exactBrand = knownBrands.find((brand) => customerText.includes(' ' + normalize(brand) + ' '))
     const partialBrand = slots.marca
       ? knownBrands.find((brand) => normalize(brand).startsWith(normalize(slots.marca!)))
