@@ -399,7 +399,13 @@ Deno.serve(async (req) => {
   // deduction. Restaurant and appointment bookings continue through the agenda.
   const businessCategory = String(settings?.profile?.business_category || '')
   if (!bookingReply && ['retail', 'other'].includes(businessCategory) && ingested?.has_contact && ingested?.has_name) {
-    const chatMessages = Array.isArray(context.messages) ? context.messages : []
+    // The context RPC may return a query-focused message window for the
+    // latest email/phone turn. Preserve the earlier explicit purchase message
+    // from the pre-ingestion conversation so contact capture does not erase it.
+    const chatMessages = [
+      ...(Array.isArray(previousMessages) ? previousMessages : []),
+      { direction: 'inbound', body: message },
+    ]
     const purchaseMessage = [...chatMessages].reverse().find((item: { direction?: string; body?: string }) =>
       item.direction === 'inbound' && /\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\b/.test(normalize(item.body || ''))
     )
