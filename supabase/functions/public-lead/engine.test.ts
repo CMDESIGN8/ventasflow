@@ -270,6 +270,7 @@ test('builds a structured purchase item from the purchase turn, not earlier prod
   })
   assert.equal(items.length, 1)
   assert.equal(items[0].inventory_id, 'black-s')
+  assert.equal(items[0].model, 'SHIELD')
   assert.equal(items[0].color, 'Negro')
   assert.equal(items[0].size, 'S')
   assert.equal(items[0].listed_stock, 2)
