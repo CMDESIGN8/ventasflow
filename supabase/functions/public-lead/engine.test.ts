@@ -178,3 +178,19 @@ test('limpia puntuación final al detectar una marca', async () => {
   assert.equal(r.slots.marca, 'Adidas')
   assert.deepEqual(r.slots.colores, ['Rojo', 'Negro'])
 })
+
+
+test('precio sin importe cargado no responde con stock como si fuera el precio', async () => {
+  const inventory = [{ product_name: 'Buzo', brand: 'AURA XP', model: 'SHIELD', color: 'Azul', size: 'M', price: null, quantity: 2 }]
+  const r = await ask('¿Cuánto cuesta el buzo AURA XP SHIELD azul talle M?', { inventory })
+  assert.match(r.reply, /precio.*no está cargado o confirmado/i)
+  assert.doesNotMatch(r.reply, /^¡Sí! Tenemos disponible:/)
+})
+
+test('una intención explícita de compra explica el siguiente paso sin afirmar que creó un pedido', async () => {
+  const inventory = [{ product_name: 'Buzo', brand: 'AURA XP', model: 'SHIELD', color: 'Negro', size: 'S', price: null, quantity: 2 }]
+  const r = await ask('Quiero comprar un buzo AURA XP SHIELD negro talle S. ¿Cómo hago el pedido?', { inventory })
+  assert.match(r.reply, /AURA XP.*SHIELD.*Negro.*talle S.*2 disp/i)
+  assert.match(r.reply, /asesor.*confirmar el proceso de compra/i)
+  assert.deepEqual(r.pending, [])
+})
