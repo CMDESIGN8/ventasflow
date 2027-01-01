@@ -491,7 +491,10 @@ Deno.serve(async (req) => {
       : !ingested?.has_contact ? 'Gracias. ¿Me dejás un teléfono o email para responderte?'
       : '¡Gracias! Ya quedaron tus datos. ¿En qué te ayudo?'
   } else {
-    const shouldInviteContact = !ingested?.has_contact && contactPromptDue &&
+    // The purchase-contact confirmation already asks for name and contact.
+    // Do not append the generic restock/contact invitation to that reply.
+    const isPurchaseContactCapture = /para que un asesor te contacte|para que un asesor se comunique/i.test(result.reply || '')
+    const shouldInviteContact = !isPurchaseContactCapture && !ingested?.has_contact && contactPromptDue &&
       (result.pending.some((item) => item.category === 'product' || item.category === 'brands') || customerMessageCount % 2 === 0)
     if (!bookingReply && shouldInviteContact && !contact.name && !contact.email && !contact.phone) {
       const invitation = !ingested?.has_name
