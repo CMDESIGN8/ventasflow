@@ -189,7 +189,7 @@ export async function handlePublicBooking(input: {
   if(!eligible.length)return 'No hay recursos habilitados para ese servicio. El comercio tiene que revisar su configuración.'
 
   const date=extractDate(messages,today)
-  if(!date)return '¿Para qué día querés reservar '+selectedService.name+'? Podés decirme, por ejemplo, mañana o el viernes.'
+  if(!date)return '¿Para qué día querés '+(/mesa/i.test(selectedService.name)?'tu mesa':'reservar '+selectedService.name)+'? Podés decirme, por ejemplo, mañana o el viernes.'
   if(date<=today)return 'Para reservar necesito una fecha futura. ¿Qué otro día te queda bien?'
 
   // Ask for the party size before checking availability. Restaurants need this
