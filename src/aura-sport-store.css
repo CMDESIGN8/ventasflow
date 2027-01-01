@@ -492,3 +492,21 @@
 .aura-equip-room .aura-store-rack .aura-equip-state,.aura-equip-room .aura-store-footer>button{background:var(--aura-brand-primary)!important;color:var(--aura-brand-ink)!important}
 .aura-equip-room .aura-store-rack .aura-locker-item.equipped .aura-equip-state{background:var(--aura-brand-secondary)!important;color:#172331!important}
 .aura-equip-room .aura-store-rack .aura-item-info b,.aura-equip-room .aura-store-section-title div b{color:var(--aura-brand-ink)!important}
+
+
+/* Balance the advisor window with the product catalogue panel. */
+.aura-showroom-home .aura-advisor-popover{
+  width:min(760px,calc(58vw - 40px))!important;
+  height:clamp(500px,calc(100dvh - 150px),720px)!important;
+  max-width:calc(100vw - 40px)!important;
+  max-height:calc(100dvh - 90px)!important;
+  min-height:0!important;
+}
+@media(max-width:760px){
+  .aura-showroom-home .aura-advisor-popover{
+    width:calc(100vw - 16px)!important;
+    height:min(58dvh,460px)!important;
+    max-width:calc(100vw - 16px)!important;
+    max-height:calc(100dvh - 72px)!important;
+  }
+}
