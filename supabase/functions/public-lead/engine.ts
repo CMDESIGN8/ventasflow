@@ -9,7 +9,7 @@ export function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\b(trasferencia|tranferencia)\b/g, 'transferencia').replace(/\b(targeta|tarjetta)\b/g, 'tarjeta')
     .replace(/\b(enviio|envioo|envioss)\b/g, 'envio').replace(/\b(presio|prezio)\b/g, 'precio')
-    .replace(/\b(orario|horaro)\b/g, 'horario').replace(/\b(nergos|nergros|negors)\b/g, 'negros').replace(/\\s+/g, ' ').trim()
+    .replace(/\b(orario|horaro)\b/g, 'horario').replace(/\b(nergos|nergros|negors)\b/g, 'negros').replace(/\s+/g, ' ').trim()
 }
 
 const INTENTS: Array<[string, RegExp]> = [
