@@ -500,7 +500,11 @@ Deno.serve(async (req) => {
     // The purchase-contact confirmation already asks for name and contact.
     // Do not append the generic restock/contact invitation to that reply.
     const isPurchaseContactCapture = /para que un asesor te contacte|para que un asesor se comunique/i.test(result.reply || '')
-    const shouldInviteContact = !isPurchaseContactCapture && !ingested?.has_contact && contactPromptDue &&
+    // Pedir un dato de contacto por mensaje: si la respuesta ya solicita teléfono,
+    // email o nombre, no agregar debajo una invitación que pida otro dato distinto.
+    const isContactDataPrompt = /(?:a que numero|que numero|telefono|numero de whatsapp|email|correo|mail|decime tu nombre|me decis tu nombre|como te llamas|nombre y apellido)/i.test(normalize(result.reply || ''))
+    const shouldInviteContact = !isPurchaseContactCapture && !isContactDataPrompt &&
+      !ingested?.has_contact && contactPromptDue &&
       (result.pending.some((item) => item.category === 'product' || item.category === 'brands') || customerMessageCount % 2 === 0)
     if (!bookingReply && shouldInviteContact && !contact.name && !contact.email && !contact.phone) {
       const invitation = !ingested?.has_name
