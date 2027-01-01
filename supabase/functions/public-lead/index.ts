@@ -458,9 +458,9 @@ Deno.serve(async (req) => {
             }
           }
           const preferredContactChannel = chatMessages.some((item: { direction?: string; body?: string }) =>
-            item.direction === 'inbound' && /\\b(?:por|preferentemente por|contactame por|contactar por)\\s+(?:whatsapp|wsp|wpp)\\b/i.test(item.body || '')
+            item.direction === 'inbound' && /\b(?:por|preferentemente por|contactame por|contactar por)\s+(?:whatsapp|wsp|wpp)\b/i.test(item.body || '')
           ) ? 'whatsapp' : chatMessages.some((item: { direction?: string; body?: string }) =>
-            item.direction === 'inbound' && /\\b(?:por|preferentemente por)\\s+(?:email|correo|mail)\\b/i.test(item.body || '')
+            item.direction === 'inbound' && /\b(?:por|preferentemente por)\s+(?:email|correo|mail)\b/i.test(item.body || '')
           ) ? 'email' : 'web'
           const requestKey = String(purchaseMessage.id || purchaseMessage.received_at || purchaseMessage.body || 'purchase').slice(0, 240)
           const { error: requestError } = await supabase.from('sales_requests').upsert({
