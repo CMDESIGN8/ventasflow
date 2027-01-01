@@ -15,6 +15,7 @@ export function normalize(value: string) {
 const INTENTS: Array<[string, RegExp]> = [
   ['brands', /\b(marcas?|fabricantes?)\b/],
   ['pricing', /\b(precios?|cuesta|cuestan|sale|salen|valor|vale|presupuesto)\b/],
+  ['purchase', /\b(comprar|compra|pedido|pedir|encargar)\b/],
   ['product', /\b(stock|disponible|disponibilidad|talles?|modelos?|color(es)?)\b/],
   ['shipping', /\b(envios?|envian|mandan|llegan|delivery|domicilio|entregan?|despachan|retiro|retirar)\b/],
   ['payments', /\b(pagos?|pagar|tarjetas?|transferencia|efectivo|cuotas|mercado ?pago|debito|credito|uala)\b/],
