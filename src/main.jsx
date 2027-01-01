@@ -417,7 +417,7 @@ function PublicForm({slug}) {
    {immersive&&<section className={`immersive-showroom ${template==='showroom'&&!isTour?'aura-showroom-home':''}`} style={template==='showroom'&&!isTour?sceneStyle:{}}>
     {template==='showroom'?<>
      
-     {isTour?<RestaurantTour category={businessCategory} professionals={professionals} onPick={name=>{setAdvisorOpen(true);sendMessage(name?`Quiero sacar un turno con ${name}`:'Quiero sacar un turno')}} rooms={rooms} businessName={businessName} experience={experience} welcome={restaurantWelcome} host={experience?.assistantLabel||assistantName} onTalk={()=>setAdvisorOpen(true)} onAsk={c=>{setAdvisorOpen(true);sendMessage(`Quiero consultar sobre ${c}`)}} onReserve={n=>{setAdvisorOpen(true);sendMessage(`Quiero reservar una mesa para ${n} ${n===1?'persona':'personas'}`)}}/>:businessCategory==='retail'?<div className="aura-welcome-columns aura-full-showroom">
+     {isTour?<RestaurantTour category={businessCategory} professionals={professionals} onPick={name=>{setAdvisorOpen(true);sendMessage(name?`Quiero sacar un turno con ${name}`:'Quiero sacar un turno')}} rooms={rooms} businessName={businessName} experience={experience} welcome={restaurantWelcome} host={experience?.assistantLabel||assistantName} onTalk={()=>setAdvisorOpen(true)} onAsk={c=>{setAdvisorOpen(true);sendMessage(`Quiero consultar sobre ${c}`)}} onReserve={n=>{setAdvisorOpen(true);sendMessage(`Quiero reservar una mesa para ${n} ${n===1?'persona':'personas'}`)}}/>:businessCategory==='retail'&&(experience?.retailStyle||'fashion')==='fashion'?<div className="aura-welcome-columns aura-full-showroom">
       <div className="aura-welcome-player">
        <ShowroomAvatar inventory={showroomInventory} onAsk={askAbout}/>
       </div>
@@ -453,7 +453,7 @@ function PublicForm({slug}) {
       </button>
      </div>
     </>:<>
-     {businessCategory!=='retail'&&businessCategory!=='restaurant'?<BusinessExperience category={businessCategory} businessName={businessName} experience={experience} onAsk={prompt=>{setAdvisorOpen(true);sendMessage(prompt)}} onTalk={()=>setAdvisorOpen(true)}/>:<>
+     {businessCategory!=='retail'&&businessCategory!=='restaurant'||(experience?.retailStyle==='healthy'||experience?.retailStyle==='general')?<BusinessExperience category={businessCategory} businessName={businessName} experience={experience} onAsk={prompt=>{setAdvisorOpen(true);sendMessage(prompt)}} onTalk={()=>setAdvisorOpen(true)}/>:<>
      <div className="immersive-topline"><span>{experience.logoUrl?<img src={experience.logoUrl} alt={businessName+' logo'}/>:<b>{businessName||'Tu comercio'}</b>}</span><small><i/> EXPERIENCIA EN VIVO</small></div>
      <div className="immersive-hero" style={sceneStyle}><div className="immersive-glow"/><span className="immersive-eyebrow">{template==='lobby'?'ELEGÍ POR DÓNDE EMPEZAR':`BIENVENIDO A ${businessName?.toUpperCase()||'TU COMERCIO'}`}</span><h1>{experience.heroTitle||'Entrá en nuestro universo'}</h1><p>{experience.heroSubtitle||'Descubrí, consultá y encontrá lo que buscás.'}</p>
       {template==='lobby'?<div className="immersive-zone-grid">{categories.map((x,i)=><button key={x} className={`immersive-zone zone-${i%4}`} onClick={()=>askAbout(x)}><span>0{i+1}</span><b>{x}</b><small>EXPLORAR ZONA ↗</small></button>)}</div>:<div className="immersive-categories">{categories.map(x=><button key={x} onClick={()=>askAbout(x)}>{x}<span>↗</span></button>)}</div>}
