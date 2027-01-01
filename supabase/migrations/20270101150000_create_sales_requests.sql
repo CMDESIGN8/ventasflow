@@ -29,6 +29,9 @@ create index if not exists sales_requests_customer_idx
 
 alter table public.sales_requests enable row level security;
 
+grant select, insert, update on public.sales_requests to authenticated;
+grant all on public.sales_requests to service_role;
+
 drop policy if exists "Business members can read sales requests" on public.sales_requests;
 create policy "Business members can read sales requests"
   on public.sales_requests for select to authenticated
