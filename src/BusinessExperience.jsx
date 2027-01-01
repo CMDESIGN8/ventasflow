@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, CalendarDays, Compass, MessageCircle, Scissors, Sparkles, Stethoscope, BriefcaseBusiness, Utensils, Store, Clock3, MapPin } from 'lucide-react';
+import { ArrowUpRight, Compass, MessageCircle, Scissors, Sparkles, Stethoscope, BriefcaseBusiness, Store, Clock3, MapPin, Leaf, ShoppingBasket, Sprout, Wheat, Heart, Package } from 'lucide-react';
 import './business-experience.css';
 
 const profiles = {
@@ -24,6 +24,20 @@ const profiles = {
     zones: [['Servicios','Qué hacemos y cómo trabajamos','Quiero conocer sus servicios'],['Proyectos','Experiencia y trabajos realizados','Quiero ver proyectos'],['Empezar','Contanos qué necesitás','Quiero solicitar un presupuesto']],
     action: 'SOLICITAR PROPUESTA', prompt: 'Quiero contarles lo que necesito y solicitar una propuesta.'
   },
+  retail: {
+    eyebrow: 'TU TIENDA, A TU MANERA', title: 'Encontrá lo que estás buscando',
+    subtitle: 'Explorá productos, conocé las opciones y consultá con nuestro equipo.',
+    icon: Store, label: 'TIENDA / COMERCIO',
+    zones: [['Productos','Conocé todo lo que tenemos','Quiero conocer los productos'],['Novedades','Descubrí las últimas incorporaciones','Quiero ver las novedades'],['Asesoramiento','Te ayudamos a elegir','Quiero hablar con un asesor']],
+    action: 'EXPLORAR PRODUCTOS', prompt: 'Quiero conocer los productos y las opciones disponibles.'
+  },
+  healthy: {
+    eyebrow: 'ALIMENTACIÓN CONSCIENTE', title: 'Bienestar que empieza en tu mesa',
+    subtitle: 'Descubrí alimentos naturales, opciones nutritivas y productos para cada momento.',
+    icon: Leaf, label: 'DIETÉTICA · ALIMENTOS NATURALES',
+    zones: [['Frutos secos y semillas','Energía natural para todos los días','Quiero conocer frutos secos y semillas'],['Suplementos y nutrición','Opciones para acompañar tu bienestar','Quiero conocer suplementos'],['Almacén saludable','Harinas, legumbres, cereales y más','Quiero explorar el almacén saludable']],
+    action: 'EXPLORAR LA TIENDA', prompt: 'Quiero explorar los productos de la dietética.'
+  },
   other: {
     eyebrow: 'BIENVENIDO A TU ESPACIO', title: 'Descubrí todo lo que tenemos para vos',
     subtitle: 'Explorá el negocio, conocé nuestras opciones y hablá con una persona cuando lo necesites.',
@@ -33,14 +47,22 @@ const profiles = {
   }
 };
 
+const healthyVisuals = [ShoppingBasket, Sprout, Wheat];
+
 export default function BusinessExperience({ category='other', businessName, experience={}, onAsk=()=>{}, onTalk=()=>{} }) {
-  const profile = profiles[category] || profiles.other;
+  const retailStyle = experience.retailStyle || 'fashion';
+  const profileKey = category === 'retail' && retailStyle === 'healthy' ? 'healthy' : category;
+  const profile = profiles[profileKey] || profiles.other;
   const Icon = profile.icon;
   const custom = (experience.categories || '').split(',').map(x=>x.trim()).filter(Boolean);
   const zones = custom.length ? custom.slice(0,3).map((name,i)=>[name,profile.zones[i]?.[1] || 'Conocé más información',profile.zones[i]?.[2] || `Quiero conocer más sobre ${name}`]) : profile.zones;
   const title = experience.heroTitle || profile.title;
   const subtitle = experience.heroSubtitle || profile.subtitle;
-  return <main className={`business-world business-world-${category}`} style={{'--world-scene':experience.sceneImageUrl && experience.sceneImageUrl!=='/assets/SHOWROOM.jpg' ? `url("${experience.sceneImageUrl}")` : 'none'}}>
+  const isCatalog = experience.template === 'catalog';
+  const isHealthy = profileKey === 'healthy';
+  const isFashion = category === 'retail' && retailStyle === 'fashion';
+  const primaryAction = isCatalog ? (isHealthy ? 'VER CATEGORÍAS' : 'VER CATÁLOGO') : profile.action;
+  return <main className={`business-world business-world-${category} ${isHealthy?'business-world-healthy':''} ${isFashion?'business-world-fashion':''} ${isCatalog?'business-world-catalog':'business-world-interactive'}`} style={{'--world-scene':experience.sceneImageUrl ? `url("${experience.sceneImageUrl}")` : 'none'}}>
     <div className="business-world-backdrop"/>
     <header className="business-world-header">
       <div className="business-world-brand">{experience.logoUrl ? <img src={experience.logoUrl} alt={businessName}/> : <span className="business-world-mark"><Icon size={20}/></span>}<div><b>{businessName || 'Tu negocio'}</b><small>{profile.label}</small></div></div>
@@ -49,15 +71,16 @@ export default function BusinessExperience({ category='other', businessName, exp
     <section className="business-world-hero">
       <span className="business-world-eyebrow">{experience.heroEyebrow || profile.eyebrow}</span>
       <h1>{title}</h1><p>{subtitle}</p>
-      <button className="business-world-primary" onClick={()=>onAsk(profile.action==='RESERVAR TURNO'||profile.action==='SOLICITAR TURNO'?profile.prompt:profile.prompt)}>{profile.action} <ArrowUpRight size={17}/></button>
+      <button className="business-world-primary" onClick={()=>onAsk(profile.prompt)}>{primaryAction} <ArrowUpRight size={17}/></button>
     </section>
     <section className="business-world-explore">
-      <div className="business-world-section-heading"><div><small>EXPLORÁ EL ESPACIO</small><h2>¿Por dónde querés empezar?</h2></div><span>01 — 03</span></div>
-      <div className="business-world-zones">
-        {zones.map(([name,description,prompt],i)=><button key={name} className={`business-world-zone zone-${i+1}`} onClick={()=>onAsk(prompt)}>
-          <span className="business-world-zone-number">0{i+1}</span><span className="business-world-zone-icon">{i===0?<Compass size={22}/>:i===1?<Sparkles size={22}/>:<MessageCircle size={22}/>}</span><b>{name}</b><small>{description}</small><em>EXPLORAR <ArrowUpRight size={14}/></em>
-        </button>)}
+      <div className="business-world-section-heading"><div><small>{isCatalog?'RECORRÉ EL CATÁLOGO':'EXPLORÁ EL ESPACIO'}</small><h2>{isCatalog?'¿Qué te gustaría encontrar?':'¿Por dónde querés empezar?'}</h2></div><span>01 — 0{zones.length}</span></div>
+      <div className={`business-world-zones ${isCatalog?'is-catalog':''}`}>
+        {zones.map(([name,description,prompt],i)=>{const ZoneIcon=isHealthy?healthyVisuals[i%healthyVisuals.length]:i===0?Compass:i===1?Sparkles:MessageCircle;return <button key={name} className={`business-world-zone zone-${i+1}`} onClick={()=>onAsk(prompt)}>
+          <span className="business-world-zone-number">0{i+1}</span><span className="business-world-zone-icon"><ZoneIcon size={22}/></span><b>{name}</b><small>{description}</small><em>{isCatalog?'EXPLORAR CATEGORÍA':'EXPLORAR'} <ArrowUpRight size={14}/></em>
+        </button>})}
       </div>
+      {isHealthy&&<div className="business-world-healthy-note"><Heart size={16}/><span>Elegí lo que necesitás y consultá a nuestro equipo por ingredientes, presentaciones y disponibilidad.</span></div>}
     </section>
     <footer className="business-world-footer"><span><MapPin size={14}/> {businessName || 'Tu negocio'} · Experiencia digital</span><button onClick={onTalk}><MessageCircle size={16}/> HABLAR CON {experience.assistantLabel || 'FLOWY'}</button><span><Clock3 size={14}/> Atención personalizada</span></footer>
   </main>;
