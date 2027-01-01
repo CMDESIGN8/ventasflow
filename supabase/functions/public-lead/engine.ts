@@ -270,7 +270,10 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const slots = slotsOf(history)
   // Recover a brand mentioned naturally (e.g. "botines Nike") from the merchant's own inventory.
   if (!slots.marca && slots.producto) {
-    const customerText = ' ' + normalize(message) + ' '
+    // Recover the brand from the most recent inbound message that named this
+    // product, so short confirmations such as "Sí, avisame" retain it.
+    const productTurn = [...history].reverse().find((item) => item.direction === 'inbound' && PRODUCT.test(normalize(item.body || '')))
+    const customerText = ' ' + normalize(productTurn?.body || message) + ' '
     const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
       .sort((a, b) => b.length - a.length)
     slots.marca = knownBrands.find((brand) => customerText.includes(' ' + normalize(brand) + ' '))
@@ -311,7 +314,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
     /\b(cuando|si)\b.*\b(ingrese|ingresen|haya|tengan|vuelva|vuelvan|entre|entren|llegue|lleguen)\b.*\b(avisame|avisenme|avis[aá]me)\b/.test(text)
   if ((awaitingRestockConfirmation || explicitRestockRequest) && acceptsRestockNotice) {
     const requested = slots.colores?.length ? slots.colores.join(', ') : slots.color || ''
-    return done(say('¡Perfecto! Vamos a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', requested ? 'color ' + requested : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
+    return done(say('¡Perfecto! Voy a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', requested ? 'colores ' + requested : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
   }
   if (awaitingRestockConfirmation && /^(no|no gracias|mejor no)$/.test(text)) {
     return done(say('¡No hay problema! Si más adelante lo necesitás, escribime.', 'De acuerdo. Quedamos a su disposición.'))
@@ -344,7 +347,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   }
   const answers: string[] = []
   const missing: string[] = []
-  if (intents.includes('purchase')) {
+  if (intents.includes('purchase') && !intents.some((intent) => ['pricing', 'product', 'brands', 'shipping', 'payments'].includes(intent))) {
     const multiProductStock = inventoryAnswerForEachProduct('product', message, inventory)
     const stock = multiProductStock || inventoryAnswer('product', responseSlots, inventory)
     if (stock) answers.push(stock)
