@@ -48,6 +48,11 @@ const profiles = {
 };
 
 const healthyVisuals = [ShoppingBasket, Sprout, Wheat];
+const validHex = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback;
+const luminance = hex => {
+  const channels = hex.slice(1).match(/.{2}/g).map(value => parseInt(value, 16) / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+  return .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
+};
 
 export default function BusinessExperience({ category='other', businessName, experience={}, onAsk=()=>{}, onTalk=()=>{} }) {
   const retailStyle = experience.retailStyle || 'fashion';
@@ -62,7 +67,7 @@ export default function BusinessExperience({ category='other', businessName, exp
   const isHealthy = profileKey === 'healthy';
   const isFashion = category === 'retail' && retailStyle === 'fashion';
   const primaryAction = isCatalog ? (isHealthy ? 'VER CATEGORÍAS' : 'VER CATÁLOGO') : profile.action;
-  return <main className={`business-world business-world-${category} ${isHealthy?'business-world-healthy':''} ${isFashion?'business-world-fashion':''} business-world-style-${isHealthy?'healthy':isFashion?'fashion':'general'} ${isCatalog?'business-world-catalog':'business-world-interactive'}`} style={{'--world-scene':experience.sceneImageUrl ? `url("${experience.sceneImageUrl}")` : 'none'}}>
+  return <main className={`business-world business-world-${category} ${isHealthy?'business-world-healthy':''} ${isFashion?'business-world-fashion':''} business-world-style-${isHealthy?'healthy':isFashion?'fashion':'general'} ${isCatalog?'business-world-catalog':'business-world-interactive'}`} style={brandStyle}>
     <div className="business-world-backdrop"/>
     <header className="business-world-header">
       <div className="business-world-brand">{experience.logoUrl ? <img src={experience.logoUrl} alt={businessName}/> : <span className="business-world-mark"><Icon size={20}/></span>}<div><b>{businessName || 'Tu negocio'}</b><small>{profile.label}</small></div></div>
