@@ -413,7 +413,7 @@ function PublicForm({slug}) {
   const askAbout=(category)=>sendMessage(`Quiero conocer más sobre ${category}. ¿Qué opciones tienen disponibles?`);
   const sceneStyle=experience?.sceneImageUrl?{backgroundImage:template==='showroom'?`linear-gradient(90deg,rgba(5,10,28,.48),rgba(5,10,28,.12) 58%,rgba(5,10,28,.34)),url("${experience.sceneImageUrl}")`:`linear-gradient(90deg,rgba(5,10,28,.94),rgba(5,10,28,.58)),url("${experience.sceneImageUrl}")`}:{};
   const expStyle=immersive?{'--exp-primary':experience.primaryColor||'#09BCEB','--exp-secondary':experience.secondaryColor||'#90FF46','--exp-bg':experience.backgroundColor||'#0A0420'}:{};
-  return <div className={`public-chat-page ${immersive?'immersive-experience':''} ${immersive?`template-${template}`:''} ${isTour?'restaurant-page':''}`} style={expStyle}>
+  return <div className={`public-chat-page ${immersive?'immersive-experience':''} ${immersive?`template-${template}`:''} ${isTour?'restaurant-page':''} ${advisorOpen&&template==='showroom'&&!isTour?'advisor-open':''}`} style={expStyle}>
    {immersive&&<section className={`immersive-showroom ${template==='showroom'&&!isTour?'aura-showroom-home':''} ${advisorOpen&&template==='showroom'&&!isTour?'advisor-open':''}`} style={template==='showroom'&&!isTour?sceneStyle:{}}>
     {template==='showroom'?<>
      
