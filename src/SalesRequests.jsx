@@ -59,7 +59,7 @@ export default function SalesRequests({ business }) {
 
   useEffect(() => { load() }, [load])
 
-  const update = async (row, patch, successMessage) => {
+  const update = async (row, patch) => {
     if (!supabase || busyId) return
     setBusyId(row.id)
     try {
@@ -78,7 +78,7 @@ export default function SalesRequests({ business }) {
   const saveVendorDetails = row => update(row, {
     confirmed_total: drafts[row.id]?.total === '' ? null : Number(drafts[row.id]?.total),
     vendor_notes: drafts[row.id]?.notes || null,
-  }, 'Datos comerciales guardados')
+  })
 
   const verifyStock = async row => {
     const { data } = await supabase.auth.getUser()
@@ -87,15 +87,16 @@ export default function SalesRequests({ business }) {
       stock_verified_at: new Date().toISOString(),
       verified_by: data?.user?.id || null,
       status: 'stock_verified',
-    }, 'Stock verificado')
+    })
   }
 
-  const contactPending = row => update(row, { status: 'awaiting_customer' }, 'Solicitud marcada para contacto')
-  const confirm = row => update(row, { status: 'confirmed' }, 'Pedido marcado como confirmado')
-  const unavailable = row => update(row, { status: 'unavailable' }, 'Solicitud marcada sin disponibilidad')
+  const startVerification = row => update(row, { status: 'verifying' })
+  const contactPending = row => update(row, { status: 'awaiting_customer' })
+  const confirm = row => update(row, { status: 'confirmed' })
+  const unavailable = row => update(row, { status: 'unavailable' })
 
   const openContact = row => {
-    const phone = String(row.customer?.phone || '').replace(/\\D/g, '')
+    const phone = String(row.customer?.phone || '').replace(/\D/g, '')
     if (phone) window.open('https://wa.me/' + phone, '_blank', 'noopener,noreferrer')
     else if (row.customer?.email) window.location.href = 'mailto:' + row.customer.email
   }
@@ -135,7 +136,7 @@ export default function SalesRequests({ business }) {
           <div className="sales-request-actions">
             <button type="button" className="outline-btn" disabled={busyId === row.id} onClick={() => saveVendorDetails(row)}>Guardar datos</button>
             <button type="button" className="outline-btn" disabled={busyId === row.id} onClick={() => openContact(row)}>Contactar cliente</button>
-            {!row.stock_verified && <button type="button" className="primary-btn" disabled={busyId === row.id} onClick={() => verifyStock(row)}><Check size={15}/> Verificar stock</button>}
+            {!row.stock_verified && row.status === 'received' && <button type="button" className="outline-btn" disabled={busyId === row.id} onClick={() => startVerification(row)}>Comenzar verificación</button>}{!row.stock_verified && <button type="button" className="primary-btn" disabled={busyId === row.id} onClick={() => verifyStock(row)}><Check size={15}/> Verificar stock</button>}
             {row.stock_verified && row.status !== 'confirmed' && <button type="button" className="primary-btn" disabled={busyId === row.id} onClick={() => contactPending(row)}>Esperando respuesta</button>}
             {row.stock_verified && row.status !== 'confirmed' && <button type="button" className="outline-btn" disabled={busyId === row.id} onClick={() => confirm(row)}>Confirmar pedido</button>}
             {!row.stock_verified && <button type="button" className="outline-btn" disabled={busyId === row.id} onClick={() => unavailable(row)}>Sin disponibilidad</button>}
