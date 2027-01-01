@@ -293,3 +293,26 @@ test('does not attach stock from a different requested variant', () => {
   assert.equal(items[0].color, 'Negro')
   assert.equal(items[0].size, 'S')
 })
+
+test('acepta el contacto después de una intención explícita de compra y pide datos', async () => {
+  const messages = [
+    { direction: 'inbound', body: 'Quiero comprar un buzo AURA XP SHIELD negro talle S. ¿Cómo hago el pedido?' },
+    { direction: 'outbound', body: 'Tenemos disponible. Para avanzar con el pedido, un asesor del comercio tiene que confirmar el proceso de compra. ¿Querés que te contacte por este medio?' },
+  ]
+  for (const message of ['Sí', 'Sí, quiero que me contacten', 'Dale, por favor', 'Claro']) {
+    const r = await ask(message, { messages })
+    assert.match(r.reply, /asesor te contacte/i, message)
+    assert.match(r.reply, /nombre y un teléfono o email/i, message)
+    assert.deepEqual(r.pending, [], message)
+  }
+})
+
+test('rechazar el contacto de compra no inicia captura de datos', async () => {
+  const messages = [
+    { direction: 'inbound', body: 'Quiero comprar un buzo AURA XP SHIELD negro talle S.' },
+    { direction: 'outbound', body: '¿Querés que te contacte por este medio?' },
+  ]
+  const r = await ask('No, gracias', { messages })
+  assert.match(r.reply, /no hay problema/i)
+  assert.deepEqual(r.pending, [])
+})
