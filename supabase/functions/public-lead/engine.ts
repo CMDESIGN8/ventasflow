@@ -3,7 +3,7 @@ export type Msg = { direction?: string; body?: string }
 export type Fact = { category?: string; title?: string; content?: string }
 export type Config = { profile?: Record<string, unknown>; special_dates?: unknown[] } | null
 export type Search = (query: string, category: string) => Promise<Array<{ score?: number; question?: string; answer?: string; category?: string }>>
-export type Slots = { producto?: string; color?: string; colores?: string[]; talle?: string; zona?: string; marca?: string }
+export type Slots = { producto?: string; color?: string; colores?: string[]; talle?: string; zona?: string; marca?: string; modelo?: string }
 
 export function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
@@ -16,7 +16,7 @@ const INTENTS: Array<[string, RegExp]> = [
   ['brands', /\b(marcas?|fabricantes?)\b/],
   ['pricing', /\b(precios?|cuesta|cuestan|sale|salen|valor|vale|presupuesto)\b/],
   ['purchase', /\b(comprar|compra|pedido|pedir|encargar)\b/],
-  ['product', /\b(stock|disponible|disponibilidad|talles?|modelos?|color(es)?)\b/],
+  ['product', /\b(stock|disponible|disponibilidad|talles?|modelos?|color(es)?|alternativas?|opciones|mostrame|mostrarme)\b/],
   ['shipping', /\b(envios?|envian|mandan|llegan|delivery|domicilio|entregan?|despachan|retiro|retirar)\b/],
   ['payments', /\b(pagos?|pagar|tarjetas?|transferencia|efectivo|cuotas|mercado ?pago|debito|credito|uala)\b/],
   ['hours', /\b(horarios?|abren|abierto|cierran|cerrado|atienden|feriados?)\b/],
@@ -45,7 +45,9 @@ export function slotsOf(messages: Msg[]): Slots {
     const text = normalize(m.body)
     const producto = text.match(PRODUCT)?.[0]
     if (producto) {
-      if (slots.producto && root(slots.producto) !== root(producto)) slots = { zona: slots.zona }
+      // Cada mensaje que nombra un producto inicia una consulta nueva. Los
+      // atributos de productos anteriores no deben contaminar esta variante.
+      slots = { zona: slots.zona }
       slots.producto = producto
     }
     const colors = [...text.matchAll(new RegExp(COLOR.source, 'g'))].map((match) => match[0])
@@ -63,6 +65,7 @@ export function slotsOf(messages: Msg[]): Slots {
       if (cleanBrand) slots.marca = cleanBrand
     }
     const talle = text.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
+      || text.match(/\b(x{0,2}[sl]|m)\b(?=\s*(?:y|,|\.|$))/)?.[1]
     if (talle) slots.talle = talle
     const zona = text.match(/\b(?:soy de|estoy en|vivo en|(?:envios?|envian|mandan|llegan) (?:a|hasta))\s+([a-z]{3,}(?: [a-z]{3,})?)/)?.[1]
     if (zona && !/^(domicilio|todo|toda|sucursal|que|donde|cualquier)\b/.test(zona)) slots.zona = zona
@@ -168,6 +171,7 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
     (norm(row.product_name).includes(productKey) || productKey.includes(norm(row.product_name).replace(/s$/, ''))));
   if (!rows.length) return '';
   if (slots.marca) rows = rows.filter(row => norm(row.brand) === norm(slots.marca));
+  if (slots.modelo) rows = rows.filter(row => norm(row.model) === norm(slots.modelo));
   if (!rows.length) return '';
   if (intent === 'brands') {
     const brands = [...new Set(rows.map(row => row.brand).filter(Boolean))];
@@ -212,6 +216,49 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
   const variants = [...new Set(available.map(row => [row.color, row.size ? 'talle ' + row.size : ''].filter(Boolean).join(' · ')).filter(Boolean))];
   if (!variants.length) return 'Tenemos ' + slots.producto + ' registrado, pero todavía no hay talles o colores detallados cargados. ¿Qué talle o color estás buscando?';
   return 'Tenemos ' + slots.producto + ' disponible. Variantes cargadas: ' + variants.slice(0, 6).join(', ') + '. ¿Qué talle o color estás buscando?';
+}
+
+
+function productRequestsIn(message: string, inventory: InventoryItem[]) {
+  const text = normalize(message)
+  const matches = [...text.matchAll(new RegExp(PRODUCT.source, 'g'))]
+  if (matches.length < 2) return []
+  const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
+    .sort((a, b) => b.length - a.length)
+  const knownModels = [...new Set(inventory.map((row) => String(row.model || '').trim()).filter(Boolean))]
+    .sort((a, b) => b.length - a.length)
+  const canonical = (value: string) => {
+    const key = root(value)
+    return ({ azul: 'Azul', negr: 'Negro', blanc: 'Blanco', roj: 'Rojo', verd: 'Verde', gri: 'Gris' } as Record<string, string>)[key] || value
+  }
+  return matches.map((match, index) => {
+    const start = match.index || 0
+    const end = index + 1 < matches.length ? (matches[index + 1].index || text.length) : text.length
+    const segment = text.slice(start, end)
+    const colors = [...segment.matchAll(new RegExp(COLOR.source, 'g'))].map((item) => canonical(item[0]))
+    const size = segment.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
+      || segment.match(/\b(x{0,2}[sl]|m)\b(?=\s*(?:y|,|\.|$))/)?.[1]
+    const brand = knownBrands.find((item) => segment.includes(normalize(item)))
+      || (knownBrands.length === 1 && text.includes(normalize(knownBrands[0])) ? knownBrands[0] : undefined)
+    const model = knownModels.find((item) => segment.includes(normalize(item)))
+    return {
+      producto: match[0],
+      ...(colors.length ? { color: colors[0], colores: [...new Set(colors)] } : {}),
+      ...(size ? { talle: size } : {}),
+      ...(brand ? { marca: brand } : {}),
+      ...(model ? { modelo: model } : {}),
+    } as Slots
+  })
+}
+
+function inventoryAnswerForEachProduct(intent: string, message: string, inventory: InventoryItem[]) {
+  const requests = productRequestsIn(message, inventory)
+  if (requests.length < 2) return ''
+  const answers = requests.map((slots) => {
+    const answer = inventoryAnswer(intent, slots, inventory)
+    return answer ? slots.producto!.replace(/^./, (letter) => letter.toLocaleUpperCase('es')) + ': ' + answer : ''
+  }).filter(Boolean)
+  return answers.join('\n')
 }
 
 export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; inventory?: InventoryItem[]; tone?: string; today: string }) {
@@ -291,7 +338,8 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const answers: string[] = []
   const missing: string[] = []
   if (intents.includes('purchase')) {
-    const stock = inventoryAnswer('product', responseSlots, inventory)
+    const multiProductStock = inventoryAnswerForEachProduct('product', message, inventory)
+    const stock = multiProductStock || inventoryAnswer('product', responseSlots, inventory)
     if (stock) answers.push(stock)
     answers.push('Para avanzar con el pedido, un asesor del comercio tiene que confirmar el proceso de compra. ¿Querés que te contacte por este medio?')
     return done(answers.join('\\n'))
@@ -301,7 +349,10 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       answers.push(say('¿De qué producto me hablás?', '¿Sobre qué producto consulta?'))
       continue
     }
-    const stock = ['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, responseSlots, inventory) : ''
+    const multiProductStock = ['product', 'pricing', 'brands'].includes(intent)
+      ? inventoryAnswerForEachProduct(intent, message, inventory)
+      : ''
+    const stock = multiProductStock || (['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, responseSlots, inventory) : '')
     // When this business has inventory for the requested product/brand, an
     // unconfirmed size or color must not be answered with a generic knowledge pair.
     const productKey = normalize(slots.producto || '').replace(/s$/, '');
