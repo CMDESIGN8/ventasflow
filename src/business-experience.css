@@ -133,3 +133,27 @@
  .business-world-footer>span:last-child{display:none}
 }
 @media(prefers-reduced-motion:reduce){.business-world-primary,.business-world-zone,.business-world-footer button{transition:none}}
+
+
+/* Brand identity: editor colors must override every visual preset. */
+.business-world{background:var(--world-background,#f3f4ef)!important;color:var(--world-text,#1d2b25)!important}
+.business-world .business-world-backdrop{background-color:var(--world-background);background-image:radial-gradient(ellipse at 76% 20%,color-mix(in srgb,var(--world-primary) 18%,transparent),transparent 38%),linear-gradient(135deg,color-mix(in srgb,var(--world-background) 96%,var(--world-text)),var(--world-background) 58%,color-mix(in srgb,var(--world-background) 92%,var(--world-text)))!important}
+.business-world .business-world-brand b,.business-world .business-world-hero h1,.business-world .business-world-section-heading h2,.business-world .business-world-art-card-main strong{color:var(--world-text)!important}
+.business-world .business-world-brand small,.business-world .business-world-live,.business-world .business-world-hero p,.business-world .business-world-trust,.business-world .business-world-art-card-main>span,.business-world .business-world-art-card-main>i,.business-world .business-world-zone small,.business-world .business-world-footer{color:var(--world-muted)!important}
+.business-world .business-world-eyebrow,.business-world .business-world-section-heading small,.business-world .business-world-zone em{color:var(--world-secondary)!important}
+.business-world .business-world-primary{background:var(--world-primary)!important;color:var(--world-primary-contrast)!important;box-shadow:0 12px 28px color-mix(in srgb,var(--world-primary) 24%,transparent)!important}
+.business-world .business-world-mark{border-color:color-mix(in srgb,var(--world-primary) 55%,var(--world-border))!important;color:var(--world-primary)!important;background:var(--world-surface)!important}
+.business-world .business-world-live i,.business-world .business-world-eyebrow i,.business-world .business-world-trust i{background:var(--world-secondary)!important;box-shadow:0 0 0 5px color-mix(in srgb,var(--world-secondary) 18%,transparent)!important}
+.business-world .business-world-art-card-main{background:linear-gradient(145deg,color-mix(in srgb,var(--world-surface) 94%,transparent),color-mix(in srgb,var(--world-background) 82%,var(--world-text)))!important;border-color:var(--world-border)!important}
+.business-world .business-world-art-card-main:before{background:radial-gradient(circle at 35% 35%,color-mix(in srgb,var(--world-primary) 48%,var(--world-surface)),color-mix(in srgb,var(--world-primary) 18%,transparent) 68%,transparent 70%)!important}
+.business-world .business-world-art-card-float{background:var(--world-primary)!important;color:var(--world-primary-contrast)!important}
+.business-world .business-world-art-card-float span{color:var(--world-primary-contrast)!important;opacity:.78}
+.business-world .business-world-art-stamp{background:var(--world-secondary)!important;color:var(--world-secondary-contrast)!important}
+.business-world .business-world-zone{background:color-mix(in srgb,var(--world-surface) 88%,transparent)!important;border-color:var(--world-border)!important;color:var(--world-text)!important}
+.business-world .business-world-zone:hover,.business-world .business-world-zone:focus-visible{border-color:var(--world-primary)!important;background:color-mix(in srgb,var(--world-surface) 96%,var(--world-primary) 4%)!important}
+.business-world .business-world-zone-icon{background:color-mix(in srgb,var(--world-primary) 14%,var(--world-surface))!important;color:var(--world-primary)!important}
+.business-world .business-world-zone-number{color:var(--world-muted)!important}
+.business-world .business-world-footer{border-color:var(--world-border)!important}
+.business-world .business-world-footer button{background:var(--world-surface)!important;border-color:color-mix(in srgb,var(--world-primary) 48%,var(--world-border))!important;color:var(--world-primary)!important}
+.business-world.business-world-healthy .business-world-healthy-note{background:color-mix(in srgb,var(--world-surface) 88%,transparent)!important;border-color:var(--world-border)!important;color:var(--world-muted)!important}
+.business-world.business-world-healthy .business-world-healthy-note svg{color:var(--world-secondary)!important}
