@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "test:engine": "node --experimental-strip-types --test supabase/functions/public-lead/engine.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

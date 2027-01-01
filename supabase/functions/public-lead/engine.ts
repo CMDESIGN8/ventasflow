@@ -3,7 +3,7 @@ export type Msg = { direction?: string; body?: string }
 export type Fact = { category?: string; title?: string; content?: string }
 export type Config = { profile?: Record<string, unknown>; special_dates?: unknown[] } | null
 export type Search = (query: string, category: string) => Promise<Array<{ score?: number; question?: string; answer?: string; category?: string }>>
-export type Slots = { producto?: string; color?: string; colores?: string[]; talle?: string; zona?: string; marca?: string }
+export type Slots = { producto?: string; color?: string; colores?: string[]; talle?: string; zona?: string; marca?: string; modelo?: string }
 
 export function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
@@ -16,7 +16,7 @@ const INTENTS: Array<[string, RegExp]> = [
   ['brands', /\b(marcas?|fabricantes?)\b/],
   ['pricing', /\b(precios?|cuesta|cuestan|sale|salen|valor|vale|presupuesto)\b/],
   ['purchase', /\b(comprar|compra|pedido|pedir|encargar)\b/],
-  ['product', /\b(stock|disponible|disponibilidad|talles?|modelos?|color(es)?)\b/],
+  ['product', /\b(stock|disponible|disponibilidad|talles?|modelos?|color(es)?|alternativas?|opciones|mostrame|mostrarme)\b/],
   ['shipping', /\b(envios?|envian|mandan|llegan|delivery|domicilio|entregan?|despachan|retiro|retirar)\b/],
   ['payments', /\b(pagos?|pagar|tarjetas?|transferencia|efectivo|cuotas|mercado ?pago|debito|credito|uala)\b/],
   ['hours', /\b(horarios?|abren|abierto|cierran|cerrado|atienden|feriados?)\b/],
@@ -36,7 +36,7 @@ export function intentsOf(value: string) {
 }
 const PRODUCT = /\b(botin(es)?|zapatillas?|zapas|zapatos?|remeras?|camisetas?|musculosas?|shorts?|medias?|pantalon(es)?|buzos?|camperas?|mochilas?|gorras?|pelotas?)\b/
 const COLOR = /\b(negr|blanc|roj)[oa]s?\b|\b(azul(es)?|verdes?|gris(es)?)\b/
-const root = (word: string) => word.replace(/(es|s)$/, '').replace(/[oa]$/, '')
+const root = (word: string) => normalize(word).replace(/(es|s)$/, '').replace(/[oa]$/, '')
 
 export function slotsOf(messages: Msg[]): Slots {
   let slots: Slots = {}
@@ -45,7 +45,9 @@ export function slotsOf(messages: Msg[]): Slots {
     const text = normalize(m.body)
     const producto = text.match(PRODUCT)?.[0]
     if (producto) {
-      if (slots.producto && root(slots.producto) !== root(producto)) slots = { zona: slots.zona }
+      // Cada mensaje que nombra un producto inicia una consulta nueva. Los
+      // atributos de productos anteriores no deben contaminar esta variante.
+      slots = { zona: slots.zona }
       slots.producto = producto
     }
     const colors = [...text.matchAll(new RegExp(COLOR.source, 'g'))].map((match) => match[0])
@@ -57,12 +59,15 @@ export function slotsOf(messages: Msg[]): Slots {
       slots.colores = [...new Set([...(slots.colores || []), ...colors.map(canonical)])]
       slots.color = canonical(colors[0])
     }
-    const brand = m.body.match(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/i)?.[1]
+    const explicitBrand = m.body.match(/\bmarca\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{2,30})/i)?.[1]
+    const naturalBrand = m.body.match(/\b(?:botines?|zapatillas?|zapas|zapatos?|remeras?|camisetas?|musculosas?|shorts?|medias?|buzos?|camperas?)\s+([A-ZÁÉÍÓÚÜÑ][A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9&.-]{1,30})\b/)?.[1]
+    const brand = explicitBrand || naturalBrand
     if (brand) {
       const cleanBrand = brand.trim().replace(/[.,;:!?]+$/g, '').trim()
       if (cleanBrand) slots.marca = cleanBrand
     }
     const talle = text.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
+      || text.match(/\b(x{0,2}[sl]|m)\b(?=\s*(?:y|,|\.|$))/)?.[1]
     if (talle) slots.talle = talle
     const zona = text.match(/\b(?:soy de|estoy en|vivo en|(?:envios?|envian|mandan|llegan) (?:a|hasta))\s+([a-z]{3,}(?: [a-z]{3,})?)/)?.[1]
     if (zona && !/^(domicilio|todo|toda|sucursal|que|donde|cualquier)\b/.test(zona)) slots.zona = zona
@@ -168,6 +173,7 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
     (norm(row.product_name).includes(productKey) || productKey.includes(norm(row.product_name).replace(/s$/, ''))));
   if (!rows.length) return '';
   if (slots.marca) rows = rows.filter(row => norm(row.brand) === norm(slots.marca));
+  if (slots.modelo) rows = rows.filter(row => norm(row.model) === norm(slots.modelo));
   if (!rows.length) return '';
   if (intent === 'brands') {
     const brands = [...new Set(rows.map(row => row.brand).filter(Boolean))];
@@ -214,6 +220,50 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
   return 'Tenemos ' + slots.producto + ' disponible. Variantes cargadas: ' + variants.slice(0, 6).join(', ') + '. ¿Qué talle o color estás buscando?';
 }
 
+
+function productRequestsIn(message: string, inventory: InventoryItem[]) {
+  const text = normalize(message)
+  const matches = [...text.matchAll(new RegExp(PRODUCT.source, 'g'))]
+  if (matches.length < 2) return []
+  const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
+    .sort((a, b) => b.length - a.length)
+  const knownModels = [...new Set(inventory.map((row) => String(row.model || '').trim()).filter(Boolean))]
+    .sort((a, b) => b.length - a.length)
+  const brandInMessage = knownBrands.find((item) => text.includes(normalize(item)))
+  const canonical = (value: string) => {
+    const key = root(value)
+    return ({ azul: 'Azul', negr: 'Negro', blanc: 'Blanco', roj: 'Rojo', verd: 'Verde', gri: 'Gris' } as Record<string, string>)[key] || value
+  }
+  return matches.map((match, index) => {
+    const start = index === 0 ? 0 : (match.index || 0)
+    const end = index + 1 < matches.length ? (matches[index + 1].index || text.length) : text.length
+    const segment = text.slice(start, end)
+    const colors = [...segment.matchAll(new RegExp(COLOR.source, 'g'))].map((item) => canonical(item[0]))
+    const size = segment.match(/\b(?:talle|numero)\s*(\d{2}|x{0,2}[sl]|m)\b/)?.[1]
+      || segment.match(/\b(x{0,2}[sl]|m)\b(?=\s*(?:y|,|\.|$))/)?.[1]
+    const brand = knownBrands.find((item) => segment.includes(normalize(item))) || brandInMessage
+    const model = knownModels.find((item) => segment.includes(normalize(item)))
+    return {
+      producto: match[0],
+      ...(colors.length ? { color: colors[0], colores: [...new Set(colors)] } : {}),
+      ...(size ? { talle: size } : {}),
+      ...(brand ? { marca: brand } : {}),
+      ...(model ? { modelo: model } : {}),
+    } as Slots
+  })
+}
+
+function inventoryAnswerForEachProduct(intent: string, message: string, inventory: InventoryItem[]) {
+  const requests = productRequestsIn(message, inventory)
+  if (requests.length < 2) return ''
+  const answers = requests.map((slots) => {
+    const answer = inventoryAnswer(intent, slots, inventory)
+    const label = slots.producto!.replace(/^./, (letter) => letter.toLocaleUpperCase('es'))
+    return label + ': ' + (answer || 'No tengo una variante confirmada con esos datos; un asesor puede verificarlo.')
+  })
+  return answers.join('\n')
+}
+
 export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; inventory?: InventoryItem[]; tone?: string; today: string }) {
   const { message, messages, facts, config, search, inventory = [], tone, today } = input
   const say = (informal: string, formal: string) => input.tone === 'formal' ? formal : informal
@@ -221,11 +271,25 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const history = messages.at(-1)?.body === message ? messages : [...messages, { direction: 'inbound', body: message }]
   const slots = slotsOf(history)
   // Recover a brand mentioned naturally (e.g. "botines Nike") from the merchant's own inventory.
-  if (!slots.marca && slots.producto) {
-    const customerText = ' ' + normalize(history.filter((item) => item.direction === 'inbound').map((item) => item.body || '').join(' ')) + ' '
+  if (slots.producto) {
+    // Prefer the exact brand stored in inventory over a partial natural-language
+    // capture (e.g. "AURA" must resolve to the catalog brand "AURA XP").
+    const productTurn = [...history].reverse().find((item) => item.direction === 'inbound' && PRODUCT.test(normalize(item.body || '')))
+    const customerText = ' ' + normalize(productTurn?.body || message) + ' '
     const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
       .sort((a, b) => b.length - a.length)
-    slots.marca = knownBrands.find((brand) => customerText.includes(' ' + normalize(brand) + ' '))
+    const exactBrand = knownBrands.find((brand) => customerText.includes(' ' + normalize(brand) + ' '))
+    const partialBrand = slots.marca
+      ? knownBrands.find((brand) => normalize(brand).startsWith(normalize(slots.marca!)))
+      : undefined
+    if (exactBrand) slots.marca = exactBrand
+    else if (partialBrand) slots.marca = partialBrand
+  }
+  if (!slots.modelo) {
+    const currentText = normalize(message)
+    const knownModels = [...new Set(inventory.map((row) => String(row.model || '').trim()).filter(Boolean))]
+      .sort((a, b) => b.length - a.length)
+    slots.modelo = knownModels.find((model) => currentText.includes(normalize(model)))
   }
   const done = (reply: string, pending: Array<{ category: string }> = []) => ({ reply: reply.slice(0, 1800), pending, slots })
 
@@ -257,7 +321,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
     /\b(cuando|si)\b.*\b(ingrese|ingresen|haya|tengan|vuelva|vuelvan|entre|entren|llegue|lleguen)\b.*\b(avisame|avisenme|avis[aá]me)\b/.test(text)
   if ((awaitingRestockConfirmation || explicitRestockRequest) && acceptsRestockNotice) {
     const requested = slots.colores?.length ? slots.colores.join(', ') : slots.color || ''
-    return done(say('¡Perfecto! Vamos a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', requested ? 'color ' + requested : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
+    return done(say('¡Perfecto! Voy a consultar si podemos conseguir ' + [slots.producto, slots.marca ? 'marca ' + slots.marca : '', slots.talle ? 'talle ' + slots.talle : '', requested ? 'colores ' + requested : ''].filter(Boolean).join(' ') + ' y te avisamos por acá.', 'Perfecto. Consultaremos si podemos conseguir el producto solicitado y le responderemos por este medio.'), [{ category: 'product' }])
   }
   if (awaitingRestockConfirmation && /^(no|no gracias|mejor no)$/.test(text)) {
     return done(say('¡No hay problema! Si más adelante lo necesitás, escribime.', 'De acuerdo. Quedamos a su disposición.'))
@@ -267,6 +331,18 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   if (/^(ok|oka|dale|perfecto|listo|bien|genial)$/.test(text)) return done(say('Dale. Cualquier cosa, escribime.', 'Perfecto. Quedamos a su disposición.'))
 
   let intents = intentsOf(message)
+  // Una mención exploratoria de un producto ("busco botines negros") no
+  // constituye una pregunta ni debe abrir una consulta pendiente.
+  if (!intents.length && !isQuestion(message) && PRODUCT.test(text)) {
+    return done(say(`Buenísimo, ${slots.producto}. ¿Qué talle y color buscás?`, `Perfecto, ${slots.producto}. ¿Qué talle y color busca?`))
+  }
+  // "Quiero comprar" acompaña una consulta informativa, pero si el cliente
+  // pregunta explícitamente cómo hacer el pedido, hay que explicar el paso
+  // siguiente además de confirmar la variante disponible.
+  const asksPurchaseProcess = /\bcomo hago (?:el )?pedido\b|\bcomo puedo (?:hacer )?(?:el )?pedido\b|\bcomo (?:puedo )?comprar\b/.test(text)
+  if (intents.includes('purchase') && !asksPurchaseProcess && intents.some((intent) => ['pricing', 'product', 'brands', 'shipping', 'payments'].includes(intent))) {
+    intents = intents.filter((intent) => intent !== 'purchase')
+  }
   // "¿Y en negro?" o "talle 41" retoman la última consulta sobre el producto.
   if (!intents.length && slots.producto && (COLOR.test(text) || /^(y )?(en )?talle\b/.test(text))) {
     intents = [[...history].slice(0, -1).reverse().flatMap((m) => m.direction === 'inbound' ? intentsOf(m.body || '') : []).find((i) => i === 'pricing' || i === 'product') || 'product']
@@ -290,18 +366,22 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   }
   const answers: string[] = []
   const missing: string[] = []
-  if (intents.includes('purchase')) {
-    const stock = inventoryAnswer('product', responseSlots, inventory)
+  if (intents.includes('purchase') && !intents.some((intent) => ['pricing', 'brands', 'shipping', 'payments'].includes(intent))) {
+    const multiProductStock = inventoryAnswerForEachProduct('product', message, inventory)
+    const stock = multiProductStock || inventoryAnswer('product', responseSlots, inventory)
     if (stock) answers.push(stock)
     answers.push('Para avanzar con el pedido, un asesor del comercio tiene que confirmar el proceso de compra. ¿Querés que te contacte por este medio?')
-    return done(answers.join('\\n'))
+    return done(answers.join('\n'))
   }
   for (const intent of intents) {
     if ((intent === 'pricing' || intent === 'product') && !slots.producto) {
       answers.push(say('¿De qué producto me hablás?', '¿Sobre qué producto consulta?'))
       continue
     }
-    const stock = ['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, responseSlots, inventory) : ''
+    const multiProductStock = ['product', 'pricing', 'brands'].includes(intent)
+      ? inventoryAnswerForEachProduct(intent, message, inventory)
+      : ''
+    const stock = multiProductStock || (['product','pricing','brands'].includes(intent) ? inventoryAnswer(intent, responseSlots, inventory) : '')
     // When this business has inventory for the requested product/brand, an
     // unconfirmed size or color must not be answered with a generic knowledge pair.
     const productKey = normalize(slots.producto || '').replace(/s$/, '');
@@ -311,7 +391,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
       (!slots.marca || normalize(row.brand || '') === normalize(slots.marca))
     );
     const needsExactVariant = intent === 'product' && Boolean(slots.talle || slots.color) && (hasRelevantInventory || Boolean(slots.marca)) && !stock;
-    const answer = stock || (needsExactVariant ? '' : await lookup(intent, message, slots, facts, config, search, today))
+    const answer = stock || (needsExactVariant ? '' : await lookup(intent, message, responseSlots, facts, config, search, today))
     if (answer) answers.push(answer)
     else missing.push(intent)
   }

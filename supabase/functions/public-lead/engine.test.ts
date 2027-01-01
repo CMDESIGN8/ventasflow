@@ -194,3 +194,48 @@ test('una intención explícita de compra explica el siguiente paso sin afirmar 
   assert.match(r.reply, /asesor.*confirmar el proceso de compra/i)
   assert.deepEqual(r.pending, [])
 })
+
+
+test('resuelve cada producto con su propio color, talle y modelo en una consulta compuesta', async () => {
+  const inventory = [
+    { product_name: 'Remera', brand: 'AURA XP', model: 'CORE', color: 'Rojo', size: 'XL', quantity: 2 },
+    { product_name: 'Short', brand: 'AURA XP', model: 'MOTION', color: 'Negro', size: 'S', quantity: 3 },
+  ]
+  const r = await ask('¿Tienen remera CORE roja XL y short MOTION negro S?', { inventory })
+  assert.match(r.reply, /Remera:.*CORE.*Rojo.*talle XL.*2 disp/i)
+  assert.match(r.reply, /Short:.*MOTION.*Negro.*talle S.*3 disp/i)
+  assert.deepEqual(r.pending, [])
+})
+
+test('un producto nuevo no hereda colores ni talles de la consulta anterior', async () => {
+  const messages = [
+    { direction: 'inbound', body: '¿Tienen buzo azul talle M?' },
+    { direction: 'outbound', body: 'Sí, tenemos azul talle M.' },
+  ]
+  const inventory = [
+    { product_name: 'Buzo', color: 'Azul', size: 'M', quantity: 2 },
+    { product_name: 'Buzo', color: 'Negro', size: 'S', quantity: 1 },
+  ]
+  const r = await ask('¿Tienen buzo negro talle S?', { messages, inventory })
+  assert.match(r.reply, /Negro.*talle S.*1 disp/i)
+  assert.doesNotMatch(r.reply, /Azul/)
+  assert.deepEqual(r.slots.colores, ['Negro'])
+  assert.equal(r.slots.talle, 's')
+})
+
+test('enumera variantes disponibles cuando el cliente pide alternativas de talle', async () => {
+  const messages = [
+    { direction: 'inbound', body: '¿Tienen buzo azul talle S?' },
+    { direction: 'outbound', body: 'No tenemos esa variante.' },
+  ]
+  const inventory = [
+    { product_name: 'Buzo', color: 'Negro', size: 'S', quantity: 2 },
+    { product_name: 'Buzo', color: 'Rojo', size: 'S', quantity: 1 },
+    { product_name: 'Buzo', color: 'Azul', size: 'M', quantity: 4 },
+  ]
+  const r = await ask('Mostrame alternativas de buzos talle S', { messages, inventory })
+  assert.match(r.reply, /Negro/)
+  assert.match(r.reply, /Rojo/)
+  assert.doesNotMatch(r.reply, /Azul/)
+  assert.deepEqual(r.pending, [])
+})
