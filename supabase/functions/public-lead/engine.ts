@@ -156,7 +156,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
   return approved()
 }
 
-const LABEL: Record<string, string> = { brands: 'las marcas disponibles', pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
+const LABEL: Record<string, string> = { purchase: 'cómo realizar el pedido', brands: 'las marcas disponibles', pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
 
 type InventoryItem = { product_name: string; category?: string; brand?: string | null; model?: string | null; color?: string | null; size?: string | null; price?: number | null; quantity: number };
 function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[]) {
@@ -205,6 +205,7 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
   if (intent === 'pricing') {
     const prices = [...new Set(available.map(row => row.price).filter(price => price != null))];
     if (prices.length) return prices.length === 1 ? 'El precio de ' + slots.producto + ' es ' + new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Number(prices[0])) + '.' : 'Los precios disponibles para ' + slots.producto + ' van desde ' + new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(Math.min(...prices.map(Number))) + '.';
+    return 'El precio de ' + slots.producto + ' todavía no está cargado o confirmado. Sí puedo confirmar la disponibilidad: ' + available.slice(0, 4).map(render).join('; ') + '.';
   }
   if (slots.color || slots.talle) return '¡Sí! Tenemos disponible: ' + available.slice(0, 4).map(render).join('; ') + '.';
   const variants = [...new Set(available.map(row => [row.color, row.size ? 'talle ' + row.size : ''].filter(Boolean).join(' · ')).filter(Boolean))];
@@ -288,6 +289,12 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   }
   const answers: string[] = []
   const missing: string[] = []
+  if (intents.includes('purchase')) {
+    const stock = inventoryAnswer('product', responseSlots, inventory)
+    if (stock) answers.push(stock)
+    answers.push('Para avanzar con el pedido, un asesor del comercio tiene que confirmar el proceso de compra. ¿Querés que te contacte por este medio?')
+    return done(answers.join('\\n'))
+  }
   for (const intent of intents) {
     if ((intent === 'pricing' || intent === 'product') && !slots.producto) {
       answers.push(say('¿De qué producto me hablás?', '¿Sobre qué producto consulta?'))
