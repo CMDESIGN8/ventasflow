@@ -32,7 +32,7 @@ export default function SalesRequests({ business }) {
     setError('')
     try {
       const { data, error: requestError } = await supabase.from('sales_requests')
-        .select('id,customer_id,opportunity_id,items,status,source,stock_verified,stock_verified_at,confirmed_total,currency,vendor_notes,created_at')
+        .select('id,customer_id,opportunity_id,items,status,source,preferred_contact_channel,stock_verified,stock_verified_at,confirmed_total,currency,vendor_notes,created_at')
         .eq('business_id', business.id).order('created_at', { ascending: false }).limit(100)
       if (requestError) throw requestError
       const rows = data || []
@@ -119,7 +119,7 @@ export default function SalesRequests({ business }) {
       {requests.map(row => <article className="panel sales-request-card" key={row.id}>
         <div className="sales-request-head">
           <div><div className="eyebrow">SOLICITUD · {row.id.slice(0, 8).toUpperCase()}</div><h2>{row.customer?.name || 'Cliente'}</h2><p>{row.customer?.email || row.customer?.phone || 'Sin dato de contacto'} · {dateLabel(row.created_at)}</p></div>
-          <span className={'sales-request-status status-' + row.status}>{statuses[row.status] || row.status}</span>
+          <div className="sales-request-head-meta"><span className={'sales-request-status status-' + row.status}>{statuses[row.status] || row.status}</span><span className="sales-request-contact-channel">Contacto preferido: {row.preferred_contact_channel === 'whatsapp' ? 'WhatsApp' : row.preferred_contact_channel === 'email' ? 'Email' : 'Chat web'}</span></div>
         </div>
         <div className="sales-request-items">
           {(row.items || []).map((item, index) => <div className="sales-request-item" key={row.id + '-' + index}>
