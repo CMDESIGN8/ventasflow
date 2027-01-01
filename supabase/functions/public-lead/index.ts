@@ -398,7 +398,7 @@ Deno.serve(async (req) => {
   // contact. It is a seller-facing request, never a confirmed order or a stock
   // deduction. Restaurant and appointment bookings continue through the agenda.
   const businessCategory = String(settings?.profile?.business_category || '')
-  if (!bookingReply && ['retail', 'other'].includes(businessCategory) && ingested?.has_contact) {
+  if (!bookingReply && ['retail', 'other'].includes(businessCategory) && ingested?.has_contact && ingested?.has_name) {
     const chatMessages = Array.isArray(context.messages) ? context.messages : []
     const purchaseMessage = [...chatMessages].reverse().find((item: { direction?: string; body?: string }) =>
       item.direction === 'inbound' && /\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\b/.test(normalize(item.body || ''))
