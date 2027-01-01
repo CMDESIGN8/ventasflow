@@ -316,3 +316,22 @@ test('rechazar el contacto de compra no inicia captura de datos', async () => {
   assert.match(r.reply, /no hay problema/i)
   assert.deepEqual(r.pending, [])
 })
+
+
+test('si el cliente rechaza el chat web y elige WhatsApp, solicita el número', async () => {
+  const messages = [
+    { direction: 'inbound', body: 'Quiero comprar un buzo negro talle S.' },
+    { direction: 'outbound', body: '¿Querés que te contacte por este medio?' },
+  ]
+  const r = await ask('no, por whatsapp por favor', { messages })
+  assert.match(r.reply, /contactamos por WhatsApp/i)
+  assert.match(r.reply, /número/i)
+})
+
+test('si el cliente ya eligió WhatsApp, vuelve a pedir el número cuando falta', async () => {
+  const messages = [
+    { direction: 'outbound', body: '¿A qué número de WhatsApp podemos escribirte?' },
+  ]
+  const r = await ask('chri@gmail.com', { messages })
+  assert.match(r.reply, /número.*WhatsApp/i)
+})
