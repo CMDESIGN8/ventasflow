@@ -331,9 +331,16 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   if (/^(ok|oka|dale|perfecto|listo|bien|genial)$/.test(text)) return done(say('Dale. Cualquier cosa, escribime.', 'Perfecto. Quedamos a su disposición.'))
 
   let intents = intentsOf(message)
-  // "Quiero comprar" acompaña una consulta informativa, no genera una
-  // segunda demanda de compra si el cliente pregunta precio/stock/talles.
-  if (intents.includes('purchase') && intents.some((intent) => ['pricing', 'product', 'brands', 'shipping', 'payments'].includes(intent))) {
+  // Una mención exploratoria de un producto ("busco botines negros") no
+  // constituye una pregunta ni debe abrir una consulta pendiente.
+  if (!intents.length && !isQuestion(message) && PRODUCT.test(text)) {
+    return done(say(`Buenísimo, ${slots.producto}. ¿Qué talle y color buscás?`, `Perfecto, ${slots.producto}. ¿Qué talle y color busca?`))
+  }
+  // "Quiero comprar" acompaña una consulta informativa, pero si el cliente
+  // pregunta explícitamente cómo hacer el pedido, hay que explicar el paso
+  // siguiente además de confirmar la variante disponible.
+  const asksPurchaseProcess = /\\bcomo hago (?:el )?pedido\\b|\\bcomo puedo (?:hacer )?(?:el )?pedido\\b|\\bcomo (?:puedo )?comprar\\b/.test(text)
+  if (intents.includes('purchase') && !asksPurchaseProcess && intents.some((intent) => ['pricing', 'product', 'brands', 'shipping', 'payments'].includes(intent))) {
     intents = intents.filter((intent) => intent !== 'purchase')
   }
   // "¿Y en negro?" o "talle 41" retoman la última consulta sobre el producto.
