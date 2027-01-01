@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { decide } from './engine.ts'
+import { decide, purchaseItemsFromMessages } from './engine.ts'
 const none = async () => []
 const ask = (message: string, o: any = {}) => decide({ message, messages: [], facts: [], config: null, search: none, today: '2026-12-17', ...o })
 const profile = (p: any) => ({ config: { profile: p } })
@@ -250,4 +250,46 @@ test('reconoce el modelo cuando el cliente omite la marca', async () => {
   assert.deepEqual(r.pending, [])
   assert.equal(r.slots.modelo, 'SHIELD')
   assert.equal(r.slots.marca, undefined)
+})
+
+test('builds a structured purchase item from the purchase turn, not earlier product questions', () => {
+  const messages = [
+    { direction: 'inbound', body: '¿Tienen buzo azul talle M?' },
+    { direction: 'outbound', body: 'Sí, tenemos azul talle M.' },
+    { direction: 'inbound', body: 'Quiero comprar un buzo AURA XP SHIELD negro talle S. ¿Cómo hago el pedido?' },
+    { direction: 'outbound', body: 'Un asesor confirma el proceso.' },
+    { direction: 'inbound', body: 'Soy Juan Pérez.' },
+    { direction: 'inbound', body: 'juan.perez@example.com' },
+  ]
+  const inventory = [
+    { id: 'blue-m', product_name: 'Buzo', brand: 'AURA XP', model: 'SHIELD', color: 'Azul', size: 'M', quantity: 4, price: null },
+    { id: 'black-s', product_name: 'Buzo', brand: 'AURA XP', model: 'SHIELD', color: 'Negro', size: 'S', quantity: 2, price: null },
+  ]
+  const items = purchaseItemsFromMessages(messages, inventory, {
+    producto: 'buzo', marca: 'AURA XP', modelo: 'SHIELD', color: 'Negro', talle: 'S',
+  })
+  assert.equal(items.length, 1)
+  assert.equal(items[0].inventory_id, 'black-s')
+  assert.equal(items[0].model, 'SHIELD')
+  assert.equal(items[0].color, 'Negro')
+  assert.equal(items[0].size, 'S')
+  assert.equal(items[0].listed_stock, 2)
+  assert.equal(items[0].stock_verified, false)
+})
+
+test('does not attach stock from a different requested variant', () => {
+  const messages = [
+    { direction: 'inbound', body: 'Quiero comprar buzo SHIELD negro talle S.' },
+  ]
+  const inventory = [
+    { id: 'blue-m', product_name: 'Buzo', brand: 'AURA XP', model: 'SHIELD', color: 'Azul', size: 'M', quantity: 4 },
+  ]
+  const items = purchaseItemsFromMessages(messages, inventory, {
+    producto: 'buzo', marca: 'AURA XP', modelo: 'SHIELD', color: 'Negro', talle: 'S',
+  })
+  assert.equal(items.length, 1)
+  assert.equal(items[0].inventory_id, null)
+  assert.equal(items[0].listed_stock, null)
+  assert.equal(items[0].color, 'Negro')
+  assert.equal(items[0].size, 'S')
 })

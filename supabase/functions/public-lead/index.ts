@@ -1,6 +1,6 @@
 // FLOWY · Public web chat with conversation context and confirmed business memory.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
-import { decide, intentsOf, isQuestion, normalize, type Config } from './engine.ts'
+import { decide, intentsOf, isQuestion, normalize, purchaseItemsFromMessages, type Config } from './engine.ts'
 import { handlePublicBooking } from './reservations.ts'
 
 const corsHeaders = {
@@ -314,7 +314,7 @@ Deno.serve(async (req) => {
     .filter((item: { direction?: string }) => item.direction === 'inbound').length + 1
   const contactPromptDue = lastContactPromptIndex < 0 || inboundSinceContactPrompt >= 2
   const { data: inventoryRows, error: inventoryError } = await supabase.from('business_inventory')
-    .select('product_name,category,brand,model,color,size,price,quantity')
+    .select('id,product_name,category,brand,model,color,size,price,quantity')
     .eq('business_id', context.business_id)
     .limit(2000)
   if (inventoryError) console.error('Inventory lookup failed:', inventoryError.message)
@@ -389,6 +389,86 @@ Deno.serve(async (req) => {
         const { error: dismissError } = await supabase.from('business_answer_pairs')
           .update({ status: 'dismissed' }).in('id', resolvedIds)
         if (dismissError) console.error('Could not dismiss questions answered by inventory:', dismissError.message)
+      }
+    }
+  }
+
+
+  // A purchase request is created only after the customer has shared a usable
+  // contact. It is a seller-facing request, never a confirmed order or a stock
+  // deduction. Restaurant and appointment bookings continue through the agenda.
+  const businessCategory = String(settings?.profile?.business_category || '')
+  if (!bookingReply && ['retail', 'other'].includes(businessCategory) && ingested?.has_contact && ingested?.has_name) {
+    const chatMessages = Array.isArray(context.messages) ? context.messages : []
+    const purchaseMessage = [...chatMessages].reverse().find((item: { direction?: string; body?: string }) =>
+      item.direction === 'inbound' && /\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\b/.test(normalize(item.body || ''))
+    )
+    if (purchaseMessage) {
+      const items = purchaseItemsFromMessages(chatMessages, Array.isArray(inventoryRows) ? inventoryRows : [], result.slots || {})
+      if (items.length) {
+        const { data: conversationRow, error: conversationLookupError } = await supabase.from('conversations')
+          .select('id,customer_id,opportunity_id,channel')
+          .eq('business_id', context.business_id).eq('id', context.conversation_id).maybeSingle()
+        if (conversationLookupError) {
+          console.error('Could not load purchase conversation:', conversationLookupError.message)
+        } else if (conversationRow?.customer_id) {
+          const source = conversationRow.channel === 'whatsapp' ? 'WhatsApp'
+            : conversationRow.channel === 'instagram' ? 'Instagram'
+              : conversationRow.channel === 'web' ? 'Formulario web' : 'Otro'
+          const itemLabel = (item: (typeof items)[number]) =>
+            [item.product_name, item.brand, item.model, item.color, item.size ? 'talle ' + item.size : ''].filter(Boolean).join(' · ')
+          const title = items.map(itemLabel).join(' + ').slice(0, 180)
+          const marker = '[SOLICITUD DE COMPRA FLOWY]'
+          const note = marker + '\n' + items.map((item) =>
+            '- ' + itemLabel(item) + ' · Cantidad: ' + item.quantity +
+            ' · Stock registrado: ' + (item.listed_stock == null ? 'sin coincidencia exacta' : item.listed_stock) +
+            ' · Precio registrado: ' + (item.listed_price == null ? 'sin confirmar' : item.listed_price)
+          ).join('\n') + '\nPendiente de verificación del comercio. No es una venta confirmada.'
+          let opportunityId = conversationRow.opportunity_id as string | null
+          if (opportunityId) {
+            const { data: currentOpportunity, error: opportunityReadError } = await supabase.from('opportunities')
+              .select('id,notes').eq('business_id', context.business_id).eq('id', opportunityId).maybeSingle()
+            if (opportunityReadError) console.error('Could not inspect purchase opportunity:', opportunityReadError.message)
+            const existingNotes = String(currentOpportunity?.notes || '')
+            const mergedNotes = existingNotes.includes(marker) ? existingNotes : [existingNotes, note].filter(Boolean).join('\n\n')
+            const { error: opportunityUpdateError } = await supabase.from('opportunities').update({
+              title, source, notes: mergedNotes, updated_at: new Date().toISOString(),
+            }).eq('business_id', context.business_id).eq('id', opportunityId)
+            if (opportunityUpdateError) console.error('Could not enrich purchase opportunity:', opportunityUpdateError.message)
+          } else {
+            const { data: createdOpportunity, error: opportunityCreateError } = await supabase.from('opportunities')
+              .insert({
+                business_id: context.business_id, customer_id: conversationRow.customer_id,
+                title, amount: 0, status: 'new', source, notes: note,
+              }).select('id').single()
+            if (opportunityCreateError) {
+              console.error('Could not create purchase opportunity:', opportunityCreateError.message)
+            } else {
+              opportunityId = createdOpportunity.id
+              const { error: linkError } = await supabase.from('conversations')
+                .update({ opportunity_id: opportunityId })
+                .eq('business_id', context.business_id).eq('id', context.conversation_id)
+              if (linkError) console.error('Could not link purchase opportunity:', linkError.message)
+            }
+          }
+          const requestKey = String(purchaseMessage.id || purchaseMessage.received_at || purchaseMessage.body || 'purchase').slice(0, 240)
+          const { error: requestError } = await supabase.from('sales_requests').upsert({
+            business_id: context.business_id,
+            customer_id: conversationRow.customer_id,
+            opportunity_id: opportunityId,
+            conversation_id: context.conversation_id,
+            request_key: context.conversation_id + ':' + requestKey,
+            source,
+            status: 'received',
+            items,
+            stock_verified: false,
+            currency: 'ARS',
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'business_id,request_key', ignoreDuplicates: true })
+          if (requestError) console.error('Could not create commercial purchase request:', requestError.message)
+        } else {
+          console.error('Purchase request was not created because the conversation has no linked customer.')
+        }
       }
     }
   }

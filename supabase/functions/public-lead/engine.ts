@@ -164,7 +164,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
 
 const LABEL: Record<string, string> = { purchase: 'cómo realizar el pedido', brands: 'las marcas disponibles', pricing: 'el precio', product: 'talles y stock', shipping: 'el envío', payments: 'los medios de pago', hours: 'el horario', policies: 'cambios y devoluciones', location: 'la ubicación', products_services: 'qué ofrecemos', description: 'el comercio' }
 
-type InventoryItem = { product_name: string; category?: string; brand?: string | null; model?: string | null; color?: string | null; size?: string | null; price?: number | null; quantity: number };
+type InventoryItem = { id?: string; product_name: string; category?: string; brand?: string | null; model?: string | null; color?: string | null; size?: string | null; price?: number | null; quantity: number };
 function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[]) {
   if (!slots.producto) return '';
   const norm = (v: unknown) => normalize(String(v || ''));
@@ -221,10 +221,9 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
 }
 
 
-function productRequestsIn(message: string, inventory: InventoryItem[]) {
+export function productRequestsIn(message: string, inventory: InventoryItem[]) {
   const text = normalize(message)
   const matches = [...text.matchAll(new RegExp(PRODUCT.source, 'g'))]
-  if (matches.length < 2) return []
   const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
     .sort((a, b) => b.length - a.length)
   const knownModels = [...new Set(inventory.map((row) => String(row.model || '').trim()).filter(Boolean))]
@@ -250,6 +249,43 @@ function productRequestsIn(message: string, inventory: InventoryItem[]) {
       ...(brand ? { marca: brand } : {}),
       ...(model ? { modelo: model } : {}),
     } as Slots
+  })
+}
+
+
+export function purchaseItemsFromMessages(messages: Msg[], inventory: InventoryItem[], fallbackSlots: Slots = {}) {
+  const purchaseMessage = [...messages].reverse().find((item) =>
+    item.direction === 'inbound' && /\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\b/.test(normalize(item.body || ''))
+  )
+  if (!purchaseMessage) return []
+  const parsed = productRequestsIn(purchaseMessage.body || '', inventory)
+  const requests = parsed.length ? parsed : (fallbackSlots.producto ? [fallbackSlots] : [])
+  const norm = (value: unknown) => normalize(String(value || ''))
+  return requests.filter((slots) => Boolean(slots.producto)).map((slots) => {
+    const candidates = inventory.filter((row) =>
+      Number(row.quantity) >= 0 &&
+      (norm(row.product_name).includes(norm(slots.producto).replace(/s$/, '')) ||
+        norm(slots.producto).replace(/s$/, '').includes(norm(row.product_name).replace(/s$/, ''))) &&
+      (!slots.marca || norm(row.brand) === norm(slots.marca)) &&
+      (!slots.modelo || norm(row.model) === norm(slots.modelo))
+    )
+    const exact = candidates.find((row) =>
+      (!slots.color || norm(row.color) === norm(slots.color)) &&
+      (!slots.talle || norm(row.size) === norm(slots.talle))
+    )
+    const selected = exact || (!slots.color && !slots.talle && candidates.length === 1 ? candidates[0] : undefined)
+    return {
+      inventory_id: selected?.id || null,
+      product_name: selected?.product_name || slots.producto,
+      brand: selected?.brand || slots.marca || null,
+      model: selected?.model || slots.modelo || null,
+      color: slots.color || selected?.color || null,
+      size: slots.talle ? String(slots.talle).toUpperCase() : selected?.size || null,
+      quantity: 1,
+      listed_stock: selected ? Number(selected.quantity) : null,
+      listed_price: selected?.price == null ? null : Number(selected.price),
+      stock_verified: false,
+    }
   })
 }
 
