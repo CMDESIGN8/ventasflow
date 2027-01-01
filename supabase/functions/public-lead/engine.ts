@@ -9,7 +9,7 @@ export function normalize(value: string) {
   return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\b(trasferencia|tranferencia)\b/g, 'transferencia').replace(/\b(targeta|tarjetta)\b/g, 'tarjeta')
     .replace(/\b(enviio|envioo|envioss)\b/g, 'envio').replace(/\b(presio|prezio)\b/g, 'precio')
-    .replace(/\b(orario|horaro)\b/g, 'horario').replace(/\b(nergos|nergros|negors)\b/g, 'negros').replace(/\s+/g, ' ').trim()
+    .replace(/\b(orario|horaro)\b/g, 'horario').replace(/\b(nergos|nergros|negors)\b/g, 'negros').replace(/\\s+/g, ' ').trim()
 }
 
 const INTENTS: Array<[string, RegExp]> = [
@@ -375,7 +375,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
     return done(say('Para contactarte por WhatsApp, necesito un número con característica. ¿Me lo compartís?', 'Para comunicarnos por WhatsApp, ¿podría indicarnos un número con característica?'))
   }
   if (awaitingPurchaseContact && /\bwhatsapp\b|\bpor wsp\b|\bpor wpp\b/.test(text) && /^(?:no|no gracias|mejor no|por whatsapp|no por whatsapp|no por whatsapp por favor|no gracias por whatsapp|no,? por whatsapp(?: por favor)?)$/.test(text)) {
-    return done(say('¡Claro! Te contactamos por WhatsApp. ¿A qué número podemos escribirte?', 'Por supuesto. ¿A qué número de WhatsApp podemos comunicarnos?'))
+    return done(say('¡Claro! Te contactamos por WhatsApp. ¿A qué número de WhatsApp podemos escribirte?', 'Por supuesto. ¿A qué número de WhatsApp podemos comunicarnos?'))
   }
   if (awaitingPurchaseContact && /^(?:no|no gracias|mejor no|ahora no)$/.test(text)) {
     return done(say('¡No hay problema! Si cambiás de idea, escribime.', 'De acuerdo. Quedamos a su disposición si cambia de opinión.'))
