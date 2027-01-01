@@ -144,7 +144,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
     // franjas horarias ni excepciones cargadas por el comercio.
     if (intent === 'hours') {
       return configured
-        .replace(/\s+/g, ' ')
+        .replace(/\\s+/g, ' ')
         .replace(/La atención comercial personalizada y la gestión de pedidos se realizan/gi, 'Atención y pedidos:')
         .replace(/El horario de atención es/gi, 'Atendemos:')
         .replace(/Nuestro horario de atención es/gi, 'Atendemos:')
