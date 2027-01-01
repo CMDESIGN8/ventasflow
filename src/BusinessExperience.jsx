@@ -62,16 +62,31 @@ export default function BusinessExperience({ category='other', businessName, exp
   const isHealthy = profileKey === 'healthy';
   const isFashion = category === 'retail' && retailStyle === 'fashion';
   const primaryAction = isCatalog ? (isHealthy ? 'VER CATEGORÍAS' : 'VER CATÁLOGO') : profile.action;
-  return <main className={`business-world business-world-${category} ${isHealthy?'business-world-healthy':''} ${isFashion?'business-world-fashion':''} ${isCatalog?'business-world-catalog':'business-world-interactive'}`} style={{'--world-scene':experience.sceneImageUrl ? `url("${experience.sceneImageUrl}")` : 'none'}}>
+  return <main className={`business-world business-world-${category} ${isHealthy?'business-world-healthy':''} ${isFashion?'business-world-fashion':''} business-world-style-${isHealthy?'healthy':isFashion?'fashion':'general'} ${isCatalog?'business-world-catalog':'business-world-interactive'}`} style={{'--world-scene':experience.sceneImageUrl ? `url("${experience.sceneImageUrl}")` : 'none'}}>
     <div className="business-world-backdrop"/>
     <header className="business-world-header">
       <div className="business-world-brand">{experience.logoUrl ? <img src={experience.logoUrl} alt={businessName}/> : <span className="business-world-mark"><Icon size={20}/></span>}<div><b>{businessName || 'Tu negocio'}</b><small>{profile.label}</small></div></div>
       <span className="business-world-live"><i/> EXPERIENCIA EN VIVO</span>
     </header>
     <section className="business-world-hero">
-      <span className="business-world-eyebrow">{experience.heroEyebrow || profile.eyebrow}</span>
-      <h1>{title}</h1><p>{subtitle}</p>
-      <button className="business-world-primary" onClick={()=>onAsk(profile.prompt)}>{primaryAction} <ArrowUpRight size={17}/></button>
+      <div className="business-world-hero-copy">
+        <span className="business-world-eyebrow"><i/> {experience.heroEyebrow || profile.eyebrow}</span>
+        <h1>{title}</h1><p>{subtitle}</p>
+        <div className="business-world-hero-actions">
+          <button className="business-world-primary" onClick={()=>onAsk(profile.prompt)}>{primaryAction} <ArrowUpRight size={17}/></button>
+          <span className="business-world-trust"><i/> Atención personalizada</span>
+        </div>
+      </div>
+      <div className="business-world-hero-art" aria-hidden="true">
+        <div className="business-world-art-orbit"/>
+        <div className="business-world-art-card business-world-art-card-main">
+          <span>{isHealthy?'SELECCIÓN NATURAL':'SELECCIÓN DESTACADA'}</span>
+          <strong>{isHealthy?'Elegí mejor,\nviví mejor':'Encontrá tu\npróximo favorito'}</strong>
+          <i>{isHealthy?'NATURAL · SIMPLE · REAL':'CALIDAD · ESTILO · DETALLE'}</i>
+        </div>
+        <div className="business-world-art-card business-world-art-card-float"><b>{isHealthy?'100%':'01'}</b><span>{isHealthy?'A TU RITMO':'HECHO PARA VOS'}</span></div>
+        <div className="business-world-art-stamp">{isHealthy?<Sprout size={28}/>:<Sparkles size={28}/>}</div>
+      </div>
     </section>
     <section className="business-world-explore">
       <div className="business-world-section-heading"><div><small>{isCatalog?'RECORRÉ EL CATÁLOGO':'EXPLORÁ EL ESPACIO'}</small><h2>{isCatalog?'¿Qué te gustaría encontrar?':'¿Por dónde querés empezar?'}</h2></div><span>01 — 0{zones.length}</span></div>
