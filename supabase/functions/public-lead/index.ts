@@ -420,7 +420,7 @@ Deno.serve(async (req) => {
         } else if (conversationRow?.customer_id) {
           const source = conversationRow.channel === 'whatsapp' ? 'WhatsApp'
             : conversationRow.channel === 'instagram' ? 'Instagram'
-              : conversationRow.channel === 'web' ? 'Formulario web' : 'Otro'
+              : conversationRow.channel === 'web' ? 'Chat web' : 'Otro'
           const itemLabel = (item: (typeof items)[number]) =>
             [item.product_name, item.brand, item.model, item.color, item.size ? 'talle ' + item.size : ''].filter(Boolean).join(' · ')
           const title = items.map(itemLabel).join(' + ').slice(0, 180)
@@ -495,7 +495,7 @@ Deno.serve(async (req) => {
   } else if (onlyContact) {
     reply = !ingested?.has_name ? 'Perfecto, ya tengo tu contacto. ¿Me decís tu nombre?'
       : !ingested?.has_contact ? 'Gracias. ¿Me dejás un teléfono o email para responderte?'
-      : '¡Gracias! Ya quedaron tus datos. ¿En qué te ayudo?'
+      : '¡Gracias! Tu solicitud de compra quedó registrada. Un asesor revisará el stock y te contactará por WhatsApp para coordinar la compra. ¿Querés consultar algo más sobre el producto o el pedido?'
   } else {
     // The purchase-contact confirmation already asks for name and contact.
     // Do not append the generic restock/contact invitation to that reply.
