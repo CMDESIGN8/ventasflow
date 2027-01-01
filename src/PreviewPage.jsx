@@ -20,7 +20,7 @@ export default function PreviewPage() {
   return <div className={`public-chat-page immersive-experience template-${tour ? 'showroom restaurant-page' : experience.template}`} style={vars}>
     <section className="immersive-showroom">
       {tour ? <RestaurantTour key={stage} initialStage={stage} category={category} businessName={businessName} experience={experience} rooms={rooms} professionals={professionals} host={experience.assistantLabel} welcome={experience.assistantWelcome} onTalk={nothing} onPick={nothing} onReserve={nothing} />
-        : category === 'retail' && experience.template === 'showroom' ? <ShowroomAvatar inventory={[]} onAsk={nothing} />
+        : category === 'retail' && (experience.retailStyle||'fashion') === 'fashion' && experience.template === 'showroom' ? <ShowroomAvatar inventory={[]} onAsk={nothing} />
         : <BusinessExperience category={category} businessName={businessName} experience={experience} onAsk={nothing} />}
     </section>
   </div>;
