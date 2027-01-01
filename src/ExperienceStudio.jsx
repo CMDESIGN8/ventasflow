@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Eye, Save, RotateCcw, Palette, Sparkles, MonitorSmartphone, Store, Utensils, Scissors, Stethoscope, BriefcaseBusiness, Layers3 } from 'lucide-react';
 
 import PhotoField from './PhotoField.jsx';
+import './experience-studio.css';
 
 const scenes = { hybrid:'/assets/HYBRID.jpg', showroom:'/assets/SHOWROOM.jpg', lobby:'/assets/LOBBY.jpg' };
 const profiles = {
@@ -42,40 +43,42 @@ export default function ExperienceStudio({business,supabase,notify,businessCateg
  useEffect(()=>{let alive=true;(async()=>{if(!business?.id)return;setLoading(true);const {data,error}=await supabase.from('business_lupi_settings').select('profile,special_dates').eq('business_id',business.id).maybeSingle();if(!alive)return;if(error)notify('No se pudo cargar la experiencia: '+error.message);else{const saved=data?.profile?.experience||{};const preset=profile.presets.find(p=>p.id===saved.template)||profile.presets[0];setSettings({...base,...saved,template:preset.id,heroTitle:saved.heroTitle||preset.title,heroSubtitle:saved.heroSubtitle||preset.subtitle,categories:saved.categories||preset.categories,assistantLabel:saved.assistantLabel||preset.assistant,sceneImageUrl:sceneFor(preset.id,saved.sceneImageUrl)});}setLoading(false)})();return()=>{alive=false}},[business?.id,businessCategory]);
  const update=(key,value)=>setSettings(s=>({...s,[key]:value}));
  const save=async()=>{if(!business?.id||saving)return;for(const url of [settings.logoUrl,settings.sceneImageUrl,settings.entryPhotoUrl,settings.receptionPhotoUrl,settings.hallPhotoUrl,settings.ambientSoundUrl])if(url&&!/^https:\/\//i.test(url.trim())&&!url.startsWith('/assets/')){notify('Usá una URL pública HTTPS o una ruta local /assets/.');return}setSaving(true);try{const {data,error:readError}=await supabase.from('business_lupi_settings').select('profile,special_dates').eq('business_id',business.id).maybeSingle();if(readError)throw readError;const profileData={...(data?.profile||{}),experience:settings};const {error}=await supabase.from('business_lupi_settings').upsert({business_id:business.id,profile:profileData,special_dates:data?.special_dates||[],updated_at:new Date().toISOString()},{onConflict:'business_id'});if(error)throw error;notify('Plantilla guardada. Abrí el enlace público para revisar el local virtual.')}catch(error){notify('No se pudo guardar la experiencia: '+error.message)}finally{setSaving(false)}};
+ const [stage,setStage]=useState('entry'),[rooms,setRooms]=useState([]),[professionals,setProfessionals]=useState([]),frame=useRef(null);
+ useEffect(()=>{if(!business?.id)return;supabase.from('business_booking_resources').select('name,capacity,resource_type').eq('business_id',business.id).eq('is_active',true).then(({data})=>{setRooms((data||[]).filter(x=>x.resource_type==='room'));setProfessionals((data||[]).filter(x=>x.resource_type==='person'))})},[business?.id]);
+ const send=()=>frame.current?.contentWindow?.postMessage({type:'preview',experience:settings,category:businessCategory,businessName:business?.name||'Mi negocio',rooms,professionals,stage},window.location.origin);
+ useEffect(()=>{send();const ready=e=>{if(e.origin===window.location.origin&&e.data?.type==='preview-ready')send()};window.addEventListener('message',ready);return()=>window.removeEventListener('message',ready)});
  const reset=()=>{if(window.confirm('¿Reemplazar tus textos por los de la plantilla?'))applyPreset(profile.presets[0].id,true)};
  if(loading)return <div className="panel experience-loading">Cargando plantillas de {profile.label.toLowerCase()}…</div>;
- const Icon=profile.icon;
+ const tour=['restaurant','hair','appointments'].includes(businessCategory);
+ const photos=[['entry','Foto de la entrada','La fachada o la puerta de tu local.'],['reception','Foto de recepción','Quien recibe o el mostrador, con la persona centrada.'],['hall',businessCategory==='restaurant'?'Foto del salón':businessCategory==='hair'?'Foto del salón':'Foto de la sala de espera',businessCategory==='restaurant'?'Sin foto, el salón se muestra en 3D.':'Un lugar amplio: encima va la lista de turnos.']];
+ const checks=tour?[...photos.map(([n,l])=>[Boolean(settings[n+'PhotoUrl']),l]),businessCategory==='restaurant'?[rooms.length>0,'Salón con capacidad (se carga en Reservas)']:[professionals.length>0,'Profesionales como recurso "persona" (se cargan en Reservas)']]:[];
+ const field=(key,label,max)=><label>{label}<input maxLength={max} value={settings[key]||''} onChange={e=>update(key,e.target.value)}/></label>;
+ let step=0; const title=text=><h3><i>{++step}</i>{text}</h3>;
  return <div className="experience-studio">
-  <div className="page-heading"><div><div className="eyebrow">FLOWY IMMERSIVE · TEMPLATE STUDIO</div><h1>Tu local virtual</h1><p>Elegí una plantilla estándar para {business?.name||'tu negocio'} y personalizá su identidad. La plantilla no inventa productos, servicios, precios ni disponibilidad.</p></div><button className="primary-btn" onClick={save} disabled={saving}><Save size={16}/>{saving?'Guardando…':'Guardar experiencia'}</button></div>
-  <div className="experience-studio-grid">
-   <section className="panel experience-editor">
-    <div className="experience-section-title"><Layers3 size={18}/><div><b>Plantillas para {profile.label.toLowerCase()}</b><small>La estructura inicial cambia según el rubro.</small></div></div>
-    <div className="experience-template-grid">{profile.presets.map(p=><button type="button" key={p.id} className={'experience-template-card '+(settings.template===p.id?'selected':'')} onClick={()=>applyPreset(p.id)}><span>{p.id==='showroom'?'01':p.id==='catalog'?'02':'03'}</span><b>{p.name}</b><small>{p.categories.replaceAll(',', ' · ')}</small></button>)}</div>
-    <div className="experience-section-title"><Palette size={18}/><div><b>Identidad visual</b><small>Personalizá marca, ambiente y colores.</small></div></div>
-    <label>URL del logo<input value={settings.logoUrl||''} onChange={e=>update('logoUrl',e.target.value)} placeholder="https://…/logo.png"/></label>
-    <label>Imagen del local / ambiente<input value={settings.sceneImageUrl||''} onChange={e=>update('sceneImageUrl',e.target.value)} placeholder="https://…/ambiente.jpg"/></label>
-    {['restaurant','hair','appointments'].includes(businessCategory)&&<>
-      {[['entry','Foto de la entrada'],['reception','Foto de recepción'],['hall',businessCategory==='restaurant'?'Foto del salón (sin foto se muestra en 3D)':businessCategory==='hair'?'Foto del salón':'Foto de la sala de espera']].map(([name,label])=><PhotoField key={name} name={name} label={label} settings={settings} update={update} supabase={supabase} businessId={business.id} notify={notify}/>)}
-      <label>Sonido ambiente (opcional, enlace a MP3)<input value={settings.ambientSoundUrl||''} onChange={ev=>update('ambientSoundUrl',ev.target.value)} placeholder="https://…"/></label>
-    </>}
-    <div className="experience-color-grid"><label>Color principal<input type="color" value={settings.primaryColor} onChange={e=>update('primaryColor',e.target.value)}/></label><label>Color secundario<input type="color" value={settings.secondaryColor} onChange={e=>update('secondaryColor',e.target.value)}/></label><label>Fondo<input type="color" value={settings.backgroundColor} onChange={e=>update('backgroundColor',e.target.value)}/></label></div>
-    <div className="experience-section-title"><Sparkles size={18}/><div><b>Contenido de bienvenida</b><small>Editable; los datos reales se completan desde la configuración del negocio.</small></div></div>
-    <label>Antetítulo<input maxLength="70" value={settings.heroEyebrow||''} onChange={e=>update('heroEyebrow',e.target.value)} placeholder={profile.label.toUpperCase()}/></label>
-    <label>Título principal<input maxLength="90" value={settings.heroTitle||''} onChange={e=>update('heroTitle',e.target.value)}/></label>
-    <label>Subtítulo<input maxLength="160" value={settings.heroSubtitle||''} onChange={e=>update('heroSubtitle',e.target.value)}/></label>
-    <label>Secciones visibles (separadas por coma)<input maxLength="180" value={settings.categories||''} onChange={e=>update('categories',e.target.value)}/></label>
-    <div className="experience-section-title"><MonitorSmartphone size={18}/><div><b>Asistente FLOWY</b><small>Personalizá cómo se presenta el asesor.</small></div></div>
-    <label>Nombre del asesor<input maxLength="40" value={settings.assistantLabel||''} onChange={e=>update('assistantLabel',e.target.value)}/></label>
-    <label>Mensaje de bienvenida<textarea rows="3" maxLength="300" value={settings.assistantWelcome||''} onChange={e=>update('assistantWelcome',e.target.value)}/></label>
-    <div className="experience-editor-actions"><button className="outline-btn" onClick={reset}><RotateCcw size={14}/> Restaurar plantilla del rubro</button><button className="primary-btn" onClick={save} disabled={saving}><Save size={15}/> Guardar cambios</button></div>
-   </section>
-   <section className="experience-preview-column"><div className="experience-preview-toolbar"><div><b><Eye size={16}/> Vista previa</b><small>Vista conceptual de la plantilla seleccionada.</small></div><div><button className={previewDevice==='desktop'?'selected':''} onClick={()=>setPreviewDevice('desktop')}>Desktop</button><button className={previewDevice==='mobile'?'selected':''} onClick={()=>setPreviewDevice('mobile')}>Móvil</button></div></div>
-    <div className={'experience-preview-frame '+previewDevice+' template-'+settings.template} style={{'--exp-primary':settings.primaryColor,'--exp-secondary':settings.secondaryColor,'--exp-bg':settings.backgroundColor,'--exp-scene':settings.sceneImageUrl? 'url("'+settings.sceneImageUrl+'")':'none'}}>
-     <div className="experience-preview-top"><span>{settings.logoUrl?<img src={settings.logoUrl} alt="Logo del comercio"/>:<><Icon size={17}/>{business?.name||'Mi negocio'}</>}</span><small>● EXPERIENCIA ACTIVA</small></div>
-     <div className="experience-preview-hero"><div className="experience-orbit orbit-one"/><div className="experience-orbit orbit-two"/><span className="experience-kicker">{settings.heroEyebrow||profile.label.toUpperCase()}</span><h2>{settings.heroTitle||selected.title}</h2><p>{settings.heroSubtitle||selected.subtitle}</p><div className="experience-preview-tags">{(settings.categories||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=><span key={x}>{x}</span>)}</div></div>
-     <div className="experience-preview-bottom"><div className="experience-preview-avatar">✦</div><div><b>{settings.assistantLabel||selected.assistant}</b><p>{settings.assistantWelcome}</p></div><span>↗</span></div>
-    </div><div className="experience-preview-note">La plantilla define el diseño y las secciones. Productos, carta, servicios, profesionales, turnos y contenido real deben configurarse en sus módulos correspondientes.</div>
-   </section>
+  <div className="page-heading"><div><h1>Tu local virtual</h1><p>{profile.label}. Completá los pasos y mirá el resultado en el teléfono.</p></div><div className="xs-row">{business?.slug&&<a className="outline-btn" href={'/c/'+business.slug} target="_blank" rel="noreferrer">Ver mi página</a>}<button className="primary-btn" onClick={save} disabled={saving}><Save size={16}/>{saving?'Guardando…':'Guardar'}</button></div></div>
+  <div className="xs">
+   <div className="xs-steps">
+    {tour&&<section className="panel xs-step"><b>Para que quede completa</b><ul className="xs-check">{checks.map(([ok,label])=><li key={label}>{ok?'✅':'⬜'} {label}</li>)}</ul></section>}
+    {tour?<section className="panel xs-step">{title('Tus fotos')}<p>Mejor en vertical. Se achican solas al subirlas.</p>
+      {photos.map(([name,label,help])=><div key={name} onClick={()=>setStage(name==='reception'?'host':name)}><PhotoField name={name} label={label} settings={settings} update={update} supabase={supabase} businessId={business.id} notify={notify}/><small>{help}</small></div>)}
+     </section>:<section className="panel xs-step">{title('Diseño')}<div className="xs-row">{profile.presets.map(p=><button type="button" className="outline-btn" key={p.id} aria-pressed={settings.template===p.id} onClick={()=>applyPreset(p.id)}>{p.name}</button>)}</div>{field('sceneImageUrl','Imagen de fondo (enlace HTTPS)')}</section>}
+    <section className="panel xs-step" onFocus={()=>setStage('entry')}>{title('La entrada')}
+     {tour&&<div className="xs-row"><small>Textos sugeridos:</small>{profile.presets.map(p=><button type="button" className="outline-btn" key={p.id} onClick={()=>{if(window.confirm('¿Reemplazar título y subtítulo?')){update('heroTitle',p.title);update('heroSubtitle',p.subtitle)}}}>{p.name}</button>)}</div>}
+     {field('heroTitle','Título',90)}{field('heroSubtitle','Subtítulo',160)}
+     {!tour&&field('categories','Secciones (separadas por coma)',180)}
+    </section>
+    <section className="panel xs-step" onFocus={()=>setStage('host')}>{title('La recepción')}<p>Quién saluda y qué dice.</p>{field('assistantLabel','Nombre',40)}{field('assistantWelcome','Saludo',300)}</section>
+    <section className="panel xs-step">{title('Tu marca')}{field('logoUrl','Logo (enlace HTTPS, opcional)')}
+     <div className="xs-row"><label>Color de botones<input type="color" value={settings.primaryColor} onChange={e=>update('primaryColor',e.target.value)}/></label><label>Color de fondo<input type="color" value={settings.backgroundColor} onChange={e=>update('backgroundColor',e.target.value)}/></label>{(!tour||businessCategory==='restaurant')&&<label>Color secundario<input type="color" value={settings.secondaryColor} onChange={e=>update('secondaryColor',e.target.value)}/></label>}</div>
+     {tour&&field('ambientSoundUrl','Sonido ambiente (enlace a MP3, opcional)')}
+    </section>
+    <div className="xs-row"><button className="outline-btn" onClick={reset}><RotateCcw size={14}/> Restaurar textos</button><button className="primary-btn" onClick={save} disabled={saving}><Save size={15}/> Guardar</button></div>
+   </div>
+   <aside className="xs-preview"><b><Eye size={16}/> Así lo ve tu cliente</b>
+    {tour&&<div className="xs-row">{[['entry','Entrada'],['host','Recepción'],['hall',businessCategory==='restaurant'?'Salón':'Turnos']].map(([id,l])=><button type="button" className="outline-btn" key={id} aria-pressed={stage===id} onClick={()=>setStage(id)}>{l}</button>)}</div>}
+    <div className="xs-phone"><iframe ref={frame} src="/preview" title="Vista previa"/></div>
+    <small>Incluye los cambios sin guardar. El chat no responde acá.</small>
+   </aside>
   </div>
  </div>;
 }

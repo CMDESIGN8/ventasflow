@@ -7,6 +7,7 @@ import ExperienceStudio from './ExperienceStudio.jsx';
 import ShowroomAvatar from './ShowroomAvatar.jsx';
 import { own } from './FloorPlan.jsx';
 import './style.css';
+import PreviewPage from './PreviewPage.jsx';
 import RestaurantTour from './RestaurantTour.jsx';
 import BusinessExperience from './BusinessExperience.jsx';
 
@@ -500,4 +501,4 @@ function App(){
  return <CRMApp business={business} user={session.user}/>;
 }
 
-createRoot(document.getElementById('root')).render(<App/>);
+createRoot(document.getElementById('root')).render(window.location.pathname==='/preview'?<PreviewPage/>:<App/>);

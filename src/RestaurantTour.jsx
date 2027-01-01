@@ -76,7 +76,7 @@ function Pros({ category, professionals, onPick }) {
 export default function RestaurantTour(props) {
   const { category = 'restaurant', professionals = [], onPick, rooms = [], businessName, experience = {}, welcome, host, onTalk, onReserve } = props;
   const goLabel = category === 'restaurant' ? 'Reservar mesa' : 'Sacar turno';
-  const [stage, setStage] = useState('entry');
+  const [stage, setStage] = useState(props.initialStage || 'entry');
   const [typing, setTyping] = useState(false);
   const [sound, setSound] = useState(true);
   const root = useRef(null), audio = useRef(null), tilting = useRef(null);
