@@ -239,3 +239,15 @@ test('enumera variantes disponibles cuando el cliente pide alternativas de talle
   assert.doesNotMatch(r.reply, /Azul/)
   assert.deepEqual(r.pending, [])
 })
+
+
+test('reconoce el modelo cuando el cliente omite la marca', async () => {
+  const inventory = [
+    { product_name: 'Buzo', brand: 'AURA XP', model: 'SHIELD', color: 'Azul', size: 'M', quantity: 2 },
+  ]
+  const r = await ask('¿Tienen buzo SHIELD azul talle M?', { inventory })
+  assert.match(r.reply, /AURA XP.*SHIELD.*Azul.*talle M.*2 disp/i)
+  assert.deepEqual(r.pending, [])
+  assert.equal(r.slots.modelo, 'SHIELD')
+  assert.equal(r.slots.marca, undefined)
+})
