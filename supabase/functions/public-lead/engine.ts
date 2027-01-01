@@ -144,7 +144,7 @@ async function lookup(intent: string, message: string, slots: Slots, facts: Fact
     // franjas horarias ni excepciones cargadas por el comercio.
     if (intent === 'hours') {
       return configured
-        .replace(/\\s+/g, ' ')
+        .replace(/\s+/g, ' ')
         .replace(/La atención comercial personalizada y la gestión de pedidos se realizan/gi, 'Atención y pedidos:')
         .replace(/El horario de atención es/gi, 'Atendemos:')
         .replace(/Nuestro horario de atención es/gi, 'Atendemos:')
@@ -371,10 +371,10 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const awaitingWhatsappNumber = previousTurnAssistantMessages.some((item) =>
     /(?:n[uú]mero|tel[eé]fono).{0,35}whatsapp|whatsapp.{0,35}(?:n[uú]mero|tel[eé]fono)/i.test(item.body || '')
   )
-  if (awaitingWhatsappNumber && message.replace(/\\D/g, '').length < 8) {
+  if (awaitingWhatsappNumber && message.replace(/\D/g, '').length < 8) {
     return done(say('Para contactarte por WhatsApp, necesito un número con característica. ¿Me lo compartís?', 'Para comunicarnos por WhatsApp, ¿podría indicarnos un número con característica?'))
   }
-  if (awaitingPurchaseContact && /\\bwhatsapp\\b|\\bpor wsp\\b|\\bpor wpp\\b/.test(text) && /^(?:no|no gracias|mejor no|por whatsapp|no por whatsapp|no por whatsapp por favor|no gracias por whatsapp|no,? por whatsapp(?: por favor)?)$/.test(text)) {
+  if (awaitingPurchaseContact && /\bwhatsapp\b|\bpor wsp\b|\bpor wpp\b/.test(text) && /^(?:no|no gracias|mejor no|por whatsapp|no por whatsapp|no por whatsapp por favor|no gracias por whatsapp|no,? por whatsapp(?: por favor)?)$/.test(text)) {
     return done(say('¡Claro! Te contactamos por WhatsApp. ¿A qué número podemos escribirte?', 'Por supuesto. ¿A qué número de WhatsApp podemos comunicarnos?'))
   }
   if (awaitingPurchaseContact && /^(?:no|no gracias|mejor no|ahora no)$/.test(text)) {
