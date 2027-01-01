@@ -10,3 +10,23 @@
 .business-world-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;width:min(1050px,100%);margin:auto auto 0;padding-top:16px;border-top:1px solid #ffffff20;color:#ffffff9a;font-size:10px}.business-world-footer>span,.business-world-footer button{display:flex;align-items:center;gap:7px}.business-world-footer button{padding:10px 14px;border:1px solid color-mix(in srgb,var(--world-primary) 55%,transparent);border-radius:999px;background:#ffffff0b;color:#fff;font-size:10px;font-weight:800;cursor:pointer}
 @media(max-width:700px){.business-world{gap:28px;padding:16px 16px 110px}.business-world-header{align-items:flex-start}.business-world-live{font-size:8px;letter-spacing:.1em;padding-top:8px}.business-world-hero{margin:10px auto 0}.business-world-hero h1{font-size:clamp(34px,10vw,52px)}.business-world-zones{grid-template-columns:1fr;gap:9px}.business-world-zone{min-height:132px;padding:15px;display:grid;grid-template-columns:42px 1fr auto;grid-template-rows:auto auto;column-gap:12px;align-items:center}.business-world-zone-icon{grid-row:1/3}.business-world-zone b{align-self:end}.business-world-zone small{align-self:start}.business-world-zone em{grid-column:3;grid-row:1/3;align-self:center}.business-world-footer{flex-wrap:wrap;justify-content:center;text-align:center}.business-world-footer>span:last-child{display:none}}
 @media(prefers-reduced-motion:reduce){.business-world-zone{transition:none}}
+
+
+/* Retail templates: distinguish a product catalogue from an immersive local. */
+.business-world-retail.business-world-catalog .business-world-zone{min-height:220px;background:linear-gradient(155deg,#ffffff18,#ffffff08);border-color:#ffffff30}
+.business-world-retail.business-world-catalog .business-world-zone-icon{width:48px;height:48px;border-radius:15px}
+.business-world-retail.business-world-catalog .business-world-zone em{color:var(--world-primary)}
+.business-world-healthy{--world-primary:#79b77a;--world-secondary:#d5e8a4}
+.business-world-healthy .business-world-backdrop{background-image:linear-gradient(110deg,rgba(10,31,23,.91),rgba(17,54,37,.76) 55%,rgba(12,35,26,.88)),var(--world-scene),radial-gradient(ellipse at 70% 22%,rgba(139,190,123,.28),transparent 48%)}
+.business-world-healthy:before{opacity:.09;background-size:64px 64px}
+.business-world-healthy .business-world-mark{border-color:#9acb91;color:#b9dfa7;background:rgba(221,242,208,.1)}
+.business-world-healthy .business-world-eyebrow,.business-world-healthy .business-world-section-heading small{color:#c4e5a8}
+.business-world-healthy .business-world-primary{background:#d5e8a4;color:#203c2b;box-shadow:0 10px 32px rgba(164,203,137,.2)}
+.business-world-healthy .business-world-zone{background:linear-gradient(145deg,rgba(226,242,216,.14),rgba(221,241,215,.045));border-color:rgba(211,235,195,.22)}
+.business-world-healthy .business-world-zone:hover,.business-world-healthy .business-world-zone:focus-visible{border-color:#b8d99c;background:rgba(196,226,175,.14)}
+.business-world-healthy .business-world-zone-icon{background:rgba(179,215,151,.16);color:#c8e6ad}
+.business-world-healthy .business-world-zone em{color:#d5e8a4}
+.business-world-healthy .business-world-live i{background:#b6dc91;box-shadow:0 0 12px #b6dc91}
+.business-world-healthy-note{display:flex;align-items:center;gap:10px;max-width:760px;margin:18px auto 0;padding:13px 16px;border:1px solid rgba(211,235,195,.18);border-radius:12px;background:rgba(218,240,205,.07);color:#d9e8d1;font-size:12px;line-height:1.5}
+.business-world-healthy-note svg{flex:none;color:#c4e5a8}
+@media(max-width:700px){.business-world-retail.business-world-catalog .business-world-zone{min-height:132px}.business-world-healthy-note{align-items:flex-start;margin-top:10px}}
