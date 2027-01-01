@@ -348,7 +348,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
     const stock = multiProductStock || inventoryAnswer('product', responseSlots, inventory)
     if (stock) answers.push(stock)
     answers.push('Para avanzar con el pedido, un asesor del comercio tiene que confirmar el proceso de compra. ¿Querés que te contacte por este medio?')
-    return done(answers.join('\\n'))
+    return done(answers.join('\n'))
   }
   for (const intent of intents) {
     if ((intent === 'pricing' || intent === 'product') && !slots.producto) {
