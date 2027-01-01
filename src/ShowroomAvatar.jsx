@@ -81,7 +81,7 @@ function EquippedAvatar({ outfit }) {
   </svg>;
 }
 
-export default function ShowroomAvatar({ inventory = [], onAsk }) {
+export default function ShowroomAvatar({ inventory = [], onAsk, experience = {} }) {
   const grouped = useMemo(() => {
     const result = {top:[],bottom:[],boots:[],accessories:[]};
     inventory.filter(item => Number(item.quantity) > 0).forEach(item => result[slotFor(item)].push(item));
@@ -114,7 +114,12 @@ export default function ShowroomAvatar({ inventory = [], onAsk }) {
     );
     onAsk?.(selected.length ? 'Estoy armando este conjunto: '+selected.join(' / ')+'. ¿Me pueden asesorar sobre talles, colores y disponibilidad?' : 'Quiero que me asesoren para armar un conjunto de futsal.');
   };
-  return <section className="aura-equip-room" aria-label="Probador virtual AURA XP">
+  return <section className="aura-equip-room" aria-label="Probador virtual AURA XP" style={{
+    '--aura-brand-primary': /^#[0-9a-f]{6}$/i.test(experience.primaryColor || '') ? experience.primaryColor : '#09BCEB',
+    '--aura-brand-secondary': /^#[0-9a-f]{6}$/i.test(experience.secondaryColor || '') ? experience.secondaryColor : '#90FF46',
+    '--aura-brand-background': /^#[0-9a-f]{6}$/i.test(experience.backgroundColor || '') ? experience.backgroundColor : '#0A0420',
+    '--aura-brand-ink': (() => { const hex = /^#[0-9a-f]{6}$/i.test(experience.backgroundColor || '') ? experience.backgroundColor : '#0A0420'; const rgb = hex.slice(1).match(/.{2}/g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4); return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.42?'#172331':'#F3F8FF'; })()
+  }}>
     <div className="aura-equip-heading aura-store-heading"><div><span className="aura-store-kicker"><Zap size={13}/> AURA XP / SPORT STORE</span><h2>Encontrá tu próximo outfit</h2><p>Explorá la colección, probá tus prendas y armá tu equipo.</p></div><div className="aura-item-count"><ShoppingBag size={15}/>{totalItems} productos</div></div>
     <div className="aura-equip-layout">
       <div className="aura-avatar-stage aura-store-display">
