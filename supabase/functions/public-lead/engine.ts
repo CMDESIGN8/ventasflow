@@ -371,7 +371,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const awaitingWhatsappNumber = previousTurnAssistantMessages.some((item) =>
     /(?:n[uú]mero|tel[eé]fono).{0,35}whatsapp|whatsapp.{0,35}(?:n[uú]mero|tel[eé]fono)/i.test(item.body || '')
   )
-  if (awaitingWhatsappNumber && !/\\b\\d{8,16}\\b/.test(message.replace(/\\D/g, ''))) {
+  if (awaitingWhatsappNumber && message.replace(/\\D/g, '').length < 8) {
     return done(say('Para contactarte por WhatsApp, necesito un número con característica. ¿Me lo compartís?', 'Para comunicarnos por WhatsApp, ¿podría indicarnos un número con característica?'))
   }
   if (awaitingPurchaseContact && /\\bwhatsapp\\b|\\bpor wsp\\b|\\bpor wpp\\b/.test(text) && /^(?:no|no gracias|mejor no|por whatsapp|no por whatsapp|no por whatsapp por favor|no gracias por whatsapp|no,? por whatsapp(?: por favor)?)$/.test(text)) {
