@@ -1,6 +1,6 @@
 // FLOWY · Public web chat with conversation context and confirmed business memory.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1'
-import { decide, intentsOf, isQuestion, normalize, purchaseItemsFromMessages, type Config } from './engine.ts'
+import { decide, intentsOf, isQuestion, normalize, postPurchaseClosingReply, purchaseItemsFromMessages, type Config } from './engine.ts'
 import { handlePublicBooking } from './reservations.ts'
 
 const corsHeaders = {
@@ -350,6 +350,11 @@ Deno.serve(async (req) => {
     },
     })
   }
+  // Close politely when the buyer declines further help after a purchase request
+  // has already been registered. Do not reopen contact capture or create new pending questions.
+  const closingReply = postPurchaseClosingReply(message, previousMessages)
+  if (closingReply) result = { ...result, reply: closingReply, pending: [], slots: {} }
+
   // When the buyer accepts a no-stock follow-up, enrich the profile with the
   // product context recovered from the conversation (the latest message may be only "Sí").
   // This records demand signals only; it never changes inventory or stock quantities.

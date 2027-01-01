@@ -335,3 +335,16 @@ test('si el cliente ya eligió WhatsApp, vuelve a pedir el número cuando falta'
   const r = await ask('chri@gmail.com', { messages })
   assert.match(r.reply, /número con característica/i)
 })
+
+
+test('se despide después de una solicitud de compra registrada sin reabrir la conversación', async () => {
+  const { postPurchaseClosingReply } = await import('./engine.ts')
+  const messages = [
+    { direction: 'outbound', body: '¡Gracias! Tu solicitud de compra quedó registrada. Un asesor revisará el stock y te contactará por WhatsApp.' },
+  ]
+  for (const message of ['no, gracias', 'eso es todo', 'nada más', 'listo, gracias', 'chau']) {
+    assert.match(postPurchaseClosingReply(message, messages) || '', /Gracias por tu compra.*asesor.*WhatsApp/i)
+  }
+  assert.equal(postPurchaseClosingReply('¿Cuándo me contactan?', messages), null)
+  assert.equal(postPurchaseClosingReply('no, gracias', [{ direction: 'outbound', body: '¿Querés que te contacte un asesor?' }]), null)
+})

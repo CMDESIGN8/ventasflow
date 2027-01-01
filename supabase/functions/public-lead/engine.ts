@@ -75,6 +75,19 @@ export function slotsOf(messages: Msg[]): Slots {
   return slots
 }
 
+
+export function postPurchaseClosingReply(message: string, messages: Msg[]) {
+  const text = normalize(message)
+  const isClosing = /^(?:no gracias|no muchas gracias|nada mas|eso es todo|listo gracias|perfecto gracias|muchas gracias|gracias|chau|adios|hasta luego|por ahora nada)$/.test(text)
+  if (!isClosing) return null
+  const purchaseWasRegistered = [...messages].reverse().some((item) =>
+    item.direction === 'outbound' && /solicitud de compra quedo registrada|pedido quedo registrado|solicitud.*registrada/i.test(normalize(item.body || ''))
+  )
+  return purchaseWasRegistered
+    ? '¡Perfecto! Gracias por tu compra. Un asesor se comunicará con vos por WhatsApp para coordinar el pedido. ¡Que tengas un excelente día!'
+    : null
+}
+
 export function isQuestion(value: string) {
   return /[?¿]/.test(value) || /^(y )?(hacen|tienen|tenes|envian|mandan|llegan|cuanto|como|donde|cuando|cual|hay|se puede|aceptan|venden|ofrecen|a que)\b/.test(normalize(value))
 }
