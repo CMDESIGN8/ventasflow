@@ -224,7 +224,6 @@ function inventoryAnswer(intent: string, slots: Slots, inventory: InventoryItem[
 export function productRequestsIn(message: string, inventory: InventoryItem[]) {
   const text = normalize(message)
   const matches = [...text.matchAll(new RegExp(PRODUCT.source, 'g'))]
-  if (matches.length < 2) return []
   const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
     .sort((a, b) => b.length - a.length)
   const knownModels = [...new Set(inventory.map((row) => String(row.model || '').trim()).filter(Boolean))]
@@ -262,7 +261,6 @@ export function purchaseItemsFromMessages(messages: Msg[], inventory: InventoryI
   const parsed = productRequestsIn(purchaseMessage.body || '', inventory)
   const requests = parsed.length ? parsed : (fallbackSlots.producto ? [fallbackSlots] : [])
   const norm = (value: unknown) => normalize(String(value || ''))
-  const rootKey = (value: string) => root(value)
   return requests.filter((slots) => Boolean(slots.producto)).map((slots) => {
     const candidates = inventory.filter((row) =>
       Number(row.quantity) >= 0 &&
