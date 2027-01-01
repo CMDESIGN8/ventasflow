@@ -256,9 +256,10 @@ function inventoryAnswerForEachProduct(intent: string, message: string, inventor
   if (requests.length < 2) return ''
   const answers = requests.map((slots) => {
     const answer = inventoryAnswer(intent, slots, inventory)
-    return answer ? slots.producto!.replace(/^./, (letter) => letter.toLocaleUpperCase('es')) + ': ' + answer : ''
-  }).filter(Boolean)
-  return answers.join('\n')
+    const label = slots.producto!.replace(/^./, (letter) => letter.toLocaleUpperCase('es'))
+    return label + ': ' + (answer || 'No tengo una variante confirmada con esos datos; un asesor puede verificarlo.')
+  })
+  return answers.join('\\n')
 }
 
 export async function decide(input: { message: string; messages: Msg[]; facts: Fact[]; config: Config; search: Search; inventory?: InventoryItem[]; tone?: string; today: string }) {
