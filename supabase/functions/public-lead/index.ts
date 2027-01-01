@@ -401,7 +401,7 @@ Deno.serve(async (req) => {
   if (!bookingReply && ['retail', 'other'].includes(businessCategory) && ingested?.has_contact) {
     const chatMessages = Array.isArray(context.messages) ? context.messages : []
     const purchaseMessage = [...chatMessages].reverse().find((item: { direction?: string; body?: string }) =>
-      item.direction === 'inbound' && /\\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\\b/.test(normalize(item.body || ''))
+      item.direction === 'inbound' && /\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\b/.test(normalize(item.body || ''))
     )
     if (purchaseMessage) {
       const items = purchaseItemsFromMessages(chatMessages, Array.isArray(inventoryRows) ? inventoryRows : [], result.slots || {})
@@ -419,18 +419,18 @@ Deno.serve(async (req) => {
             [item.product_name, item.brand, item.model, item.color, item.size ? 'talle ' + item.size : ''].filter(Boolean).join(' · ')
           const title = items.map(itemLabel).join(' + ').slice(0, 180)
           const marker = '[SOLICITUD DE COMPRA FLOWY]'
-          const note = marker + '\\n' + items.map((item: Record<string, unknown>) =>
+          const note = marker + '\n' + items.map((item: Record<string, unknown>) =>
             '- ' + itemLabel(item) + ' · Cantidad: ' + item.quantity +
             ' · Stock registrado: ' + (item.listed_stock == null ? 'sin coincidencia exacta' : item.listed_stock) +
             ' · Precio registrado: ' + (item.listed_price == null ? 'sin confirmar' : item.listed_price)
-          ).join('\\n') + '\\nPendiente de verificación del comercio. No es una venta confirmada.'
+          ).join('\n') + '\nPendiente de verificación del comercio. No es una venta confirmada.'
           let opportunityId = conversationRow.opportunity_id as string | null
           if (opportunityId) {
             const { data: currentOpportunity, error: opportunityReadError } = await supabase.from('opportunities')
               .select('id,notes').eq('business_id', context.business_id).eq('id', opportunityId).maybeSingle()
             if (opportunityReadError) console.error('Could not inspect purchase opportunity:', opportunityReadError.message)
             const existingNotes = String(currentOpportunity?.notes || '')
-            const mergedNotes = existingNotes.includes(marker) ? existingNotes : [existingNotes, note].filter(Boolean).join('\\n\\n')
+            const mergedNotes = existingNotes.includes(marker) ? existingNotes : [existingNotes, note].filter(Boolean).join('\n\n')
             const { error: opportunityUpdateError } = await supabase.from('opportunities').update({
               title, source, notes: mergedNotes, updated_at: new Date().toISOString(),
             }).eq('business_id', context.business_id).eq('id', opportunityId)
