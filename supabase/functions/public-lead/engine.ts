@@ -339,7 +339,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   // "Quiero comprar" acompaña una consulta informativa, pero si el cliente
   // pregunta explícitamente cómo hacer el pedido, hay que explicar el paso
   // siguiente además de confirmar la variante disponible.
-  const asksPurchaseProcess = /\\bcomo hago (?:el )?pedido\\b|\\bcomo puedo (?:hacer )?(?:el )?pedido\\b|\\bcomo (?:puedo )?comprar\\b/.test(text)
+  const asksPurchaseProcess = /\bcomo hago (?:el )?pedido\b|\bcomo puedo (?:hacer )?(?:el )?pedido\b|\bcomo (?:puedo )?comprar\b/.test(text)
   if (intents.includes('purchase') && !asksPurchaseProcess && intents.some((intent) => ['pricing', 'product', 'brands', 'shipping', 'payments'].includes(intent))) {
     intents = intents.filter((intent) => intent !== 'purchase')
   }
