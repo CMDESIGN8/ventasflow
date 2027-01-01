@@ -355,6 +355,22 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const awaitingRestockConfirmation = previousTurnAssistantMessages.some((item) =>
     /quer[eé]s que consultemos|quer[eé]s que te avisemos|consultemos si podemos conseguirlo|te avisamos cuando (?:tengamos novedades|ingrese|ingresen|haya)/i.test(item.body || '')
   )
+  // A purchase-contact offer is a separate conversational state from a restock notice.
+  // A short affirmative must advance to contact capture instead of falling through
+  // to the generic help response.
+  const awaitingPurchaseContact = previousTurnAssistantMessages.some((item) =>
+    /quer[eé]s que te contacte por este medio|quer[eé]s que te contactemos|asesor.{0,50}contacte/i.test(item.body || '')
+  )
+  const acceptsPurchaseContact = /^(?:si|si por favor|si quiero|si quiero que me contacten|si quiero que me contactes|dale|dale por favor|claro|obvio|ok|oka|perfecto|por supuesto|me interesa|quiero que me contacten|quiero que me contactes)$/.test(text)
+  if (awaitingPurchaseContact && acceptsPurchaseContact) {
+    return done(say(
+      '¡Perfecto! Para que un asesor te contacte, ¿me decís tu nombre y un teléfono o email?',
+      'Perfecto. Para que un asesor se comunique, ¿podría indicarnos su nombre y un teléfono o correo electrónico?'
+    ))
+  }
+  if (awaitingPurchaseContact && /^(?:no|no gracias|mejor no|ahora no)$/.test(text)) {
+    return done(say('¡No hay problema! Si cambiás de idea, escribime.', 'De acuerdo. Quedamos a su disposición si cambia de opinión.'))
+  }
   // El comprador puede aceptar el aviso con una frase completa y negativa
   // respecto de las alternativas ("No, avisame cuando ingrese el rojo").
   // En ese contexto, "no" rechaza ver alternativas, no recibir la notificación.
