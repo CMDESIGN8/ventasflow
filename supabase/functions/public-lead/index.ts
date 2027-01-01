@@ -401,7 +401,7 @@ Deno.serve(async (req) => {
   if (!bookingReply && ['retail', 'other'].includes(businessCategory) && ingested?.has_contact) {
     const chatMessages = Array.isArray(context.messages) ? context.messages : []
     const purchaseMessage = [...chatMessages].reverse().find((item: { direction?: string; body?: string }) =>
-      item.direction === 'inbound' && /\\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\\b/i.test(item.body || '')
+      item.direction === 'inbound' && /\\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\\b/.test(normalize(item.body || ''))
     )
     if (purchaseMessage) {
       const items = purchaseItemsFromMessages(chatMessages, Array.isArray(inventoryRows) ? inventoryRows : [], result.slots || {})
