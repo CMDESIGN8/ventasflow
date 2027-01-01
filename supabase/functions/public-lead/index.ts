@@ -415,11 +415,11 @@ Deno.serve(async (req) => {
           const source = conversationRow.channel === 'whatsapp' ? 'WhatsApp'
             : conversationRow.channel === 'instagram' ? 'Instagram'
               : conversationRow.channel === 'web' ? 'Formulario web' : 'Otro'
-          const itemLabel = (item: Record<string, unknown>) =>
+          const itemLabel = (item: (typeof items)[number]) =>
             [item.product_name, item.brand, item.model, item.color, item.size ? 'talle ' + item.size : ''].filter(Boolean).join(' · ')
           const title = items.map(itemLabel).join(' + ').slice(0, 180)
           const marker = '[SOLICITUD DE COMPRA FLOWY]'
-          const note = marker + '\n' + items.map((item: Record<string, unknown>) =>
+          const note = marker + '\n' + items.map((item) =>
             '- ' + itemLabel(item) + ' · Cantidad: ' + item.quantity +
             ' · Stock registrado: ' + (item.listed_stock == null ? 'sin coincidencia exacta' : item.listed_stock) +
             ' · Precio registrado: ' + (item.listed_price == null ? 'sin confirmar' : item.listed_price)
