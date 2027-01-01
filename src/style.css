@@ -1356,3 +1356,87 @@ body{overflow-x:clip}
     z-index:5!important;
   }
 }
+
+
+/* AURA XP · mobile advisor layout: explicit state class, no floating overlay */
+@media(max-width:760px){
+  .public-chat-page.advisor-open{
+    display:block!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:100dvh!important;
+    max-height:none!important;
+    padding:0!important;
+    overflow:visible!important;
+  }
+  .immersive-showroom.aura-showroom-home.advisor-open{
+    display:grid!important;
+    position:relative!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto!important;
+    align-content:start!important;
+    gap:14px!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:8px!important;
+    overflow:visible!important;
+  }
+  .immersive-showroom.aura-showroom-home.advisor-open > .aura-welcome-columns{
+    grid-column:1!important;
+    grid-row:1!important;
+    display:block!important;
+    width:100%!important;
+    height:540px!important;
+    min-height:540px!important;
+    max-height:540px!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  .immersive-showroom.aura-showroom-home.advisor-open > .aura-advisor-widget{
+    position:relative!important;
+    inset:auto!important;
+    grid-column:1!important;
+    grid-row:2!important;
+    display:flex!important;
+    width:100%!important;
+    height:540px!important;
+    min-width:0!important;
+    min-height:540px!important;
+    max-width:none!important;
+    margin:0!important;
+    padding:0!important;
+    align-items:stretch!important;
+    justify-content:stretch!important;
+    overflow:visible!important;
+    transform:none!important;
+  }
+  .immersive-showroom.aura-showroom-home.advisor-open .aura-advisor-panel,
+  .immersive-showroom.aura-showroom-home.advisor-open .aura-advisor-popover{
+    position:relative!important;
+    inset:auto!important;
+    display:flex!important;
+    width:100%!important;
+    height:540px!important;
+    min-height:540px!important;
+    max-height:540px!important;
+    max-width:none!important;
+    flex:1 1 auto!important;
+    margin:0!important;
+    transform:none!important;
+  }
+  .immersive-showroom.aura-showroom-home.advisor-open .aura-advisor-conversation{
+    min-height:0!important;
+    max-height:none!important;
+    flex:1 1 auto!important;
+    overflow-y:auto!important;
+  }
+  .immersive-showroom.aura-showroom-home.advisor-open .aura-advisor-launcher{
+    position:absolute!important;
+    right:10px!important;
+    bottom:10px!important;
+    z-index:5!important;
+  }
+}
