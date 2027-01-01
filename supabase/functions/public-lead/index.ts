@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
   // Read the previous turn before ingesting this one so a short reply like "Ana"
   // can be understood as the answer to the assistant's last contact question.
   const { data: previousContext } = await supabase.rpc('get_public_chat_context', {
-    p_slug: slug, p_session_id: sessionId, p_query: message,
+    p_slug: slug, p_session_id: sessionId, p_query: '',
   })
   const previousMessages = Array.isArray(previousContext?.messages) ? previousContext.messages : []
   const contact = extractContact(message, previousMessages)
@@ -219,7 +219,9 @@ Deno.serve(async (req) => {
   }
 
   const { data: context, error: contextError } = await supabase.rpc('get_public_chat_context', {
-    p_slug: slug, p_session_id: sessionId, p_query: message,
+    // Keep the full recent conversation so short confirmations ("sí", "dale")
+    // and contact details remain anchored to the preceding assistant prompt.
+    p_slug: slug, p_session_id: sessionId, p_query: '',
   })
 
   // Fail closed: if we cannot verify the conversation state, never let the bot
