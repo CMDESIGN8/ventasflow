@@ -271,14 +271,19 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const history = messages.at(-1)?.body === message ? messages : [...messages, { direction: 'inbound', body: message }]
   const slots = slotsOf(history)
   // Recover a brand mentioned naturally (e.g. "botines Nike") from the merchant's own inventory.
-  if (!slots.marca && slots.producto) {
-    // Recover the brand from the most recent inbound message that named this
-    // product, so short confirmations such as "Sí, avisame" retain it.
+  if (slots.producto) {
+    // Prefer the exact brand stored in inventory over a partial natural-language
+    // capture (e.g. "AURA" must resolve to the catalog brand "AURA XP").
     const productTurn = [...history].reverse().find((item) => item.direction === 'inbound' && PRODUCT.test(normalize(item.body || '')))
     const customerText = ' ' + normalize(productTurn?.body || message) + ' '
     const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
       .sort((a, b) => b.length - a.length)
-    slots.marca = knownBrands.find((brand) => customerText.includes(' ' + normalize(brand) + ' '))
+    const exactBrand = knownBrands.find((brand) => customerText.includes(' ' + normalize(brand) + ' '))
+    const partialBrand = slots.marca
+      ? knownBrands.find((brand) => normalize(brand).startsWith(normalize(slots.marca!)))
+      : undefined
+    if (exactBrand) slots.marca = exactBrand
+    else if (partialBrand) slots.marca = partialBrand
   }
   if (!slots.modelo) {
     const currentText = normalize(message)
@@ -328,7 +333,7 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   let intents = intentsOf(message)
   // "Quiero comprar" acompaña una consulta informativa, no genera una
   // segunda demanda de compra si el cliente pregunta precio/stock/talles.
-  if (intents.includes('purchase') && intents.some((intent) => ['pricing', 'brands', 'shipping', 'payments'].includes(intent))) {
+  if (intents.includes('purchase') && intents.some((intent) => ['pricing', 'product', 'brands', 'shipping', 'payments'].includes(intent))) {
     intents = intents.filter((intent) => intent !== 'purchase')
   }
   // "¿Y en negro?" o "talle 41" retoman la última consulta sobre el producto.
