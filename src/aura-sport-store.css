@@ -478,3 +478,17 @@
     touch-action:pan-y;
   }
 }
+
+
+/* Merchant brand tokens for the configurable showroom. */
+.aura-equip-room{background:var(--aura-brand-background,#0a0420);color:var(--aura-brand-ink,#f3f8ff);border-color:color-mix(in srgb,var(--aura-brand-primary) 30%,transparent)}
+.aura-equip-room .aura-store-kicker,.aura-equip-room .aura-store-display .aura-avatar-caption span,.aura-equip-room .aura-store-section-title div span,.aura-equip-room .aura-store-rack .aura-locker-tabs button i,.aura-equip-room .aura-store-rack .aura-item-info .aura-product-brand{color:var(--aura-brand-secondary)!important}
+.aura-equip-room .aura-store-display{background:radial-gradient(ellipse at 50% 28%,color-mix(in srgb,var(--aura-brand-primary) 25%,transparent),transparent 42%),linear-gradient(155deg,color-mix(in srgb,var(--aura-brand-background) 78%,var(--aura-brand-primary)),var(--aura-brand-background))!important;border-color:color-mix(in srgb,var(--aura-brand-primary) 42%,transparent)!important}
+.aura-equip-room .aura-store-rack{background:linear-gradient(180deg,color-mix(in srgb,var(--aura-brand-background) 82%,var(--aura-brand-primary)),var(--aura-brand-background))!important;border-color:color-mix(in srgb,var(--aura-brand-primary) 35%,transparent)!important}
+.aura-equip-room .aura-store-display .aura-avatar-halo{background:radial-gradient(ellipse,color-mix(in srgb,var(--aura-brand-primary) 32%,transparent),transparent 68%)!important}
+.aura-equip-room .aura-store-display .aura-avatar-caption{border-color:color-mix(in srgb,var(--aura-brand-secondary) 42%,transparent)!important}
+.aura-equip-room .aura-store-rack .aura-locker-tabs button.active,.aura-equip-room .aura-store-rack .aura-locker-item.equipped{border-color:var(--aura-brand-secondary)!important;background:linear-gradient(135deg,color-mix(in srgb,var(--aura-brand-secondary) 16%,transparent),color-mix(in srgb,var(--aura-brand-primary) 14%,transparent))!important}
+.aura-equip-room .aura-store-rack .aura-locker-item:hover{border-color:var(--aura-brand-primary)!important;background:color-mix(in srgb,var(--aura-brand-primary) 12%,transparent)!important}
+.aura-equip-room .aura-store-rack .aura-equip-state,.aura-equip-room .aura-store-footer>button{background:var(--aura-brand-primary)!important;color:var(--aura-brand-ink)!important}
+.aura-equip-room .aura-store-rack .aura-locker-item.equipped .aura-equip-state{background:var(--aura-brand-secondary)!important;color:#172331!important}
+.aura-equip-room .aura-store-rack .aura-item-info b,.aura-equip-room .aura-store-section-title div b{color:var(--aura-brand-ink)!important}
