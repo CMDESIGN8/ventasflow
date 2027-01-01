@@ -232,7 +232,7 @@ function productRequestsIn(message: string, inventory: InventoryItem[]) {
     return ({ azul: 'Azul', negr: 'Negro', blanc: 'Blanco', roj: 'Rojo', verd: 'Verde', gri: 'Gris' } as Record<string, string>)[key] || value
   }
   return matches.map((match, index) => {
-    const start = match.index || 0
+    const start = index === 0 ? 0 : (match.index || 0)
     const end = index + 1 < matches.length ? (matches[index + 1].index || text.length) : text.length
     const segment = text.slice(start, end)
     const colors = [...segment.matchAll(new RegExp(COLOR.source, 'g'))].map((item) => canonical(item[0]))
@@ -269,10 +269,16 @@ export async function decide(input: { message: string; messages: Msg[]; facts: F
   const slots = slotsOf(history)
   // Recover a brand mentioned naturally (e.g. "botines Nike") from the merchant's own inventory.
   if (!slots.marca && slots.producto) {
-    const customerText = ' ' + normalize(history.filter((item) => item.direction === 'inbound').map((item) => item.body || '').join(' ')) + ' '
+    const customerText = ' ' + normalize(message) + ' '
     const knownBrands = [...new Set(inventory.map((row) => String(row.brand || '').trim()).filter(Boolean))]
       .sort((a, b) => b.length - a.length)
     slots.marca = knownBrands.find((brand) => customerText.includes(' ' + normalize(brand) + ' '))
+  }
+  if (!slots.modelo) {
+    const currentText = normalize(message)
+    const knownModels = [...new Set(inventory.map((row) => String(row.model || '').trim()).filter(Boolean))]
+      .sort((a, b) => b.length - a.length)
+    slots.modelo = knownModels.find((model) => currentText.includes(normalize(model)))
   }
   const done = (reply: string, pending: Array<{ category: string }> = []) => ({ reply: reply.slice(0, 1800), pending, slots })
 
