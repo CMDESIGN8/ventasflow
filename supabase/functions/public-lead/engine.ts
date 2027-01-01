@@ -255,7 +255,7 @@ export function productRequestsIn(message: string, inventory: InventoryItem[]) {
 
 export function purchaseItemsFromMessages(messages: Msg[], inventory: InventoryItem[], fallbackSlots: Slots = {}) {
   const purchaseMessage = [...messages].reverse().find((item) =>
-    item.direction === 'inbound' && /\\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\\b/i.test(item.body || '')
+    item.direction === 'inbound' && /\\b(quiero comprar|voy a comprar|me interesa comprar|quiero pedir|quiero hacer el pedido|como hago (?:el )?pedido|como puedo comprar|encargar)\\b/.test(normalize(item.body || ''))
   )
   if (!purchaseMessage) return []
   const parsed = productRequestsIn(purchaseMessage.body || '', inventory)
